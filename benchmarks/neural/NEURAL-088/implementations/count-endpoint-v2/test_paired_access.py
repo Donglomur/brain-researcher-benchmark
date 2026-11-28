@@ -32,6 +32,18 @@ def fixture():
 
 
 class PairedAccessControls(unittest.TestCase):
+    def test_cli_refuses_output_aliases_before_all_input_reads(self):
+        # Reuse the shared real-filesystem cases for this distinct CLI entrypoint.
+        spec = importlib.util.spec_from_file_location('count_custody_controls', HERE / 'test_scorer.py')
+        controls = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(controls)
+        scratch = Path(os.environ['NEURAL088_TEST_TMP'])
+        self.assertFalse(scratch.is_symlink())
+        scratch.mkdir(mode=0o700, exist_ok=True)
+        self.assertTrue(scratch.is_dir())
+        controls.assert_output_preflight(self, paired.main, paired.scorer, '--submissions',
+                                         scratch=scratch)
+
     def test_complete_panel_signs_equal_neuron_weight_and_single_private_read(self):
         protocol, submissions, counts = fixture()
         calls = []

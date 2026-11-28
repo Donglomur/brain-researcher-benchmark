@@ -99,8 +99,9 @@ def main():
     parser.add_argument('--targets', required=True, help='Operator-only counts; read after both modes validate')
     parser.add_argument('--output', required=True, help='Operator-only comparison report')
     args = parser.parse_args()
+    scorer.validate_output_path(args.output, (args.protocol, args.submissions, args.targets))
     report = compare(scorer.read_json(args.protocol), scorer.read_json(args.submissions), lambda: scorer.read_json(args.targets))
-    Path(args.output).write_text(json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + '\n')
+    scorer.write_report(args.output, report)
     return 0 if report['status'] == 'scored' else 2
 
 

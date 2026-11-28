@@ -4,11 +4,13 @@ from decimal import Decimal, localcontext
 import importlib.util
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location('count_endpoint', HERE / 'scorer.py')
@@ -29,7 +31,93 @@ def fixture():
     return rows, candidate, references, targets
 
 
+def assert_output_preflight(test, main, endpoint, prediction_flag, scratch=None):
+    """Exercise each CLI with real aliases and forbid every input body read."""
+    cases = ('protocol', 'predictions', 'targets', 'relative', 'hardlink',
+             'symlink', 'existing_report', 'dangling_symlink', 'absent_target',
+             'absent_target_case', 'absent_target_unicode')
+    for case in cases:
+        with test.subTest(output=case), tempfile.TemporaryDirectory(dir=scratch) as folder:
+            root = Path(folder)
+            inputs = {role: root / (role + '.json') for role in ('protocol', 'predictions', 'targets')}
+            originals = {role: ('original-' + role).encode() for role in inputs}
+            for role, path in inputs.items():
+                path.write_bytes(originals[role])
+            output = root / 'report.json'
+            if case in inputs:
+                output = inputs[case]
+            elif case in ('relative', 'absent_target'):
+                (root / 'nested').mkdir()
+                output = root / 'nested' / '..' / 'targets.json'
+                if case == 'absent_target':
+                    inputs['targets'].unlink()
+            elif case in ('absent_target_case', 'absent_target_unicode'):
+                inputs['targets'].unlink()
+                target_name, output_name = (('TARGETS.json', 'targets.json') if case == 'absent_target_case'
+                                            else ('caf\u00e9.json', 'cafe\u0301.json'))
+                inputs['targets'] = root / target_name
+                output = root / output_name
+            elif case == 'hardlink':
+                os.link(inputs['targets'], output)
+            elif case == 'symlink':
+                output.symlink_to(inputs['targets'])
+            elif case == 'dangling_symlink':
+                output.symlink_to(root / 'not-created.json')
+            else:
+                output.write_bytes(b'original-report')
+            argv = ['scorer', '--protocol', str(inputs['protocol']), prediction_flag,
+                    str(inputs['predictions']), '--targets', str(inputs['targets']), '--output', str(output)]
+            with mock.patch.object(sys, 'argv', argv), mock.patch.object(
+                    endpoint, 'read_json', side_effect=AssertionError('Output refusal must precede every input read')):
+                with test.assertRaisesRegex(ValueError, 'Report output must'):
+                    main()
+            for role, path in inputs.items():
+                if case.startswith('absent_target') and role == 'targets':
+                    test.assertFalse(path.exists())
+                else:
+                    test.assertEqual(path.read_bytes(), originals[role])
+            if case == 'existing_report':
+                test.assertEqual(output.read_bytes(), b'original-report')
+            if case in ('symlink', 'dangling_symlink'):
+                test.assertTrue(output.is_symlink())
+            test.assertFalse((root / 'not-created.json').exists())
+
+
 class CountEndpointControls(unittest.TestCase):
+    def test_cli_refuses_output_aliases_before_all_input_reads(self):
+        assert_output_preflight(self, scorer.main, scorer, '--candidate')
+
+    def test_report_writer_refuses_destinations_created_after_preflight(self):
+        for kind in ('file', 'hardlink', 'symlink', 'dangling_symlink'):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                target, output = root / 'target.json', root / 'report.json'
+                target.write_bytes(b'protected-target')
+                scorer.validate_output_path(output, (target,))
+                if kind == 'file':
+                    output.write_bytes(b'existing-report')
+                elif kind == 'hardlink':
+                    os.link(target, output)
+                elif kind == 'symlink':
+                    output.symlink_to(target)
+                else:
+                    output.symlink_to(root / 'absent.json')
+                with self.assertRaises(FileExistsError):
+                    scorer.write_report(output, {'status': 'scored'})
+                self.assertEqual(target.read_bytes(), b'protected-target')
+                if kind == 'file':
+                    self.assertEqual(output.read_bytes(), b'existing-report')
+                if kind in ('symlink', 'dangling_symlink'):
+                    self.assertTrue(output.is_symlink())
+                self.assertFalse((root / 'absent.json').exists())
+
+    def test_report_encoding_failure_creates_no_output(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'report.json'
+            with self.assertRaises(ValueError):
+                scorer.write_report(output, {'invalid': float('nan')})
+            self.assertFalse(output.exists())
+
     def test_weighted_within_neuron_equal_between_neurons(self):
         rows, candidate, references, targets = fixture()
         result = scorer.grade(rows, candidate, references, lambda: targets, rate_floor=1e-9)
@@ -167,9 +255,11 @@ class CountEndpointControls(unittest.TestCase):
             (root / 'targets.json').unlink()
             candidate['anatomy'].pop()
             (root / 'candidate.json').write_text(json.dumps(candidate))
+            command[-1] = str(root / 'invalid-report.json')
             run = subprocess.run(command, capture_output=True, text=True, timeout=20)
             self.assertEqual(run.returncode, 2, run.stderr)
-            report = json.loads((root / 'report.json').read_text())
+            self.assertEqual(json.loads((root / 'report.json').read_text())['primary']['value'], 7.5)
+            report = json.loads((root / 'invalid-report.json').read_text())
             self.assertEqual(report['private_callback_invocations'], 0)
             (root / 'candidate.json').write_text('{"anatomy": [], "anatomy": []}')
             with self.assertRaises(ValueError):

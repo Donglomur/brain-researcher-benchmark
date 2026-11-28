@@ -121,7 +121,7 @@ jobs:
         run: |
           python3 -I -S -B - <<'PY'
           import hashlib, os, stat
-          pins = [{'path': 'scripts/maintenance/run_parallel_source_controls.py', 'bytes': 29993, 'sha256': 'c60f2db58bfd156a9a83c72eb35a8959d67763af70932f833ef98a2083b38e36'}, {'path': 'tests/maintenance/test_parallel_source_controls.py', 'bytes': 51098, 'sha256': '073f920a233d8853ceb1e2143c63a2a07692bae242937a1eafa743fbd8ce3141'}, {'path': 'benchmarks/integrity/parallel-source-controls.v1.json', 'bytes': 640216, 'sha256': 'e4fb7f964d6ef9666ae5ec4cf1076b8068469f884614e17b3afe1a9f24e68489'}]
+          pins = [{'path': 'scripts/maintenance/run_parallel_source_controls.py', 'bytes': 29993, 'sha256': 'c60f2db58bfd156a9a83c72eb35a8959d67763af70932f833ef98a2083b38e36'}, {'path': 'tests/maintenance/test_parallel_source_controls.py', 'bytes': 51098, 'sha256': '073f920a233d8853ceb1e2143c63a2a07692bae242937a1eafa743fbd8ce3141'}, {'path': 'benchmarks/integrity/parallel-source-controls.v1.json', 'bytes': 640216, 'sha256': '74cbccbdb41c22f5357bd3cd7fb9fa27867f23dca0fd3cb6b3a10a5e87479f08'}]
           for pin in pins:
               path, size, digest = pin['path'], pin['bytes'], pin['sha256']
               with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
@@ -1540,7 +1540,67 @@ jobs:
           N88_SCRATCH="$(mktemp -d "${RUNNER_TEMP}/neural88-generated.XXXXXX")"
           trap 'rm -rf -- "$N88_SCRATCH"' EXIT
           export NEURAL088_TEST_TMP="$N88_SCRATCH/fixtures"
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B benchmarks/neural/NEURAL-088/implementations/count-endpoint-v2/test_paired_access.py -v
+          export TMPDIR="$N88_SCRATCH"
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY_NEURAL088_CUSTODY'
+          import hashlib, importlib.util, json, os, stat, sys, unittest
+          from pathlib import Path
+          root = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          assert sys.platform == 'linux' and sys.implementation.name == 'cpython' and sys.version_info[:3] == (3, 11, 18)
+          pins = [{'path': 'benchmarks/neural/NEURAL-088/implementations/count-endpoint-v2/PAIRED_ACCESS.md', 'bytes': 7875, 'sha256': '09531ff6dc603677628c1833aa41b1ef0b7eb825873a8d3bdf54fa8e7abdfbf9'}, {'path': 'benchmarks/neural/NEURAL-088/implementations/count-endpoint-v2/PAIRED_SOURCES.json', 'bytes': 866, 'sha256': '20ec453a6b266aa04e36860503ed9f8b46e975f475050489111ec57b527721fc'}, {'path': 'benchmarks/neural/NEURAL-088/implementations/count-endpoint-v2/README.md', 'bytes': 8325, 'sha256': '63f5be04a213e0a1fe16da7a559daed634b6d56d5099d5e6aa4b8b902b3d63fb'}, {'path': 'benchmarks/neural/NEURAL-088/implementations/count-endpoint-v2/paired_access.py', 'bytes': 5949, 'sha256': '743baf26ce939718ebce9fa2c746bff220bb1484ae05e5d6dc3aeff79fb704bb'}, {'path': 'benchmarks/neural/NEURAL-088/implementations/count-endpoint-v2/scorer.py', 'bytes': 12814, 'sha256': 'b52cb6b21f2dbcd13af47a9581a2b283b0bfe9e347bfca841c5914f7d7a48894'}, {'path': 'benchmarks/neural/NEURAL-088/implementations/count-endpoint-v2/test_paired_access.py', 'bytes': 9141, 'sha256': 'e2656ccc0358a84fb19fdb516d75a86158bb61ca711a134853679194c20f55b8'}, {'path': 'benchmarks/neural/NEURAL-088/implementations/count-endpoint-v2/test_scorer.py', 'bytes': 16023, 'sha256': '13d32485cb6eec41d8d55022fcb41424de0bf855bbebb6108552419fccc2ab08'}]
+          for pin in pins:
+              path = root / pin['path']
+              assert not path.is_symlink() and all(not parent.is_symlink() for parent in path.parents if parent.is_relative_to(root)), pin['path']
+              before = path.lstat()
+              assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_size == pin['bytes'], pin['path']
+              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as stream:
+                  opened = os.fstat(stream.fileno())
+                  raw = stream.read(pin['bytes'] + 1)
+                  after = os.fstat(stream.fileno())
+              final = path.lstat()
+              fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+              assert all(getattr(before, key) == getattr(opened, key) == getattr(after, key) == getattr(final, key) for key in fields), pin['path']
+              assert len(raw) == pin['bytes'] and hashlib.sha256(raw).hexdigest() == pin['sha256'], pin['path']
+          package = root / 'benchmarks/neural/NEURAL-088/implementations/count-endpoint-v2'
+          expected = ['test_scorer.CountEndpointControls.test_cli_and_private_load_order', 'test_scorer.CountEndpointControls.test_cli_refuses_output_aliases_before_all_input_reads', 'test_scorer.CountEndpointControls.test_frozen_floor_and_raw_count_mae', 'test_scorer.CountEndpointControls.test_id_alignment_and_role_separation', 'test_scorer.CountEndpointControls.test_independent_decimal_precision', 'test_scorer.CountEndpointControls.test_invalid_candidates_never_load_targets', 'test_scorer.CountEndpointControls.test_invalid_operator_roster_references_and_targets_raise', 'test_scorer.CountEndpointControls.test_overflow_has_no_qualified_score_or_dropped_rows', 'test_scorer.CountEndpointControls.test_report_encoding_failure_creates_no_output', 'test_scorer.CountEndpointControls.test_report_writer_refuses_destinations_created_after_preflight', 'test_scorer.CountEndpointControls.test_weakened_candidate_anatomy_cannot_improve_primary', 'test_scorer.CountEndpointControls.test_weighted_reduction_extremes', 'test_scorer.CountEndpointControls.test_weighted_within_neuron_equal_between_neurons', 'test_paired_access.PairedAccessControls.test_both_modes_validate_before_any_target_read', 'test_paired_access.PairedAccessControls.test_cli_malformed_modes_never_open_absent_targets', 'test_paired_access.PairedAccessControls.test_cli_refuses_output_aliases_before_all_input_reads', 'test_paired_access.PairedAccessControls.test_complete_cardinality_and_matching_information_are_operator_requirements', 'test_paired_access.PairedAccessControls.test_complete_panel_signs_equal_neuron_weight_and_single_private_read', 'test_paired_access.PairedAccessControls.test_null_contrast_and_shuffled_key_order', 'test_paired_access.PairedAccessControls.test_one_overflow_arm_has_no_complete_paired_result', 'test_paired_access.PairedAccessControls.test_target_failure_does_not_score_a_subset']
+          loader = unittest.TestLoader()
+          suite = unittest.TestSuite()
+          for name, count in [('test_scorer', 13), ('test_paired_access', 8)]:
+              spec = importlib.util.spec_from_file_location(name, package / (name + '.py'))
+              module = importlib.util.module_from_spec(spec)
+              sys.modules[name] = module
+              spec.loader.exec_module(module)
+              assert Path(module.__file__).resolve() == package / (name + '.py')
+              part = loader.loadTestsFromModule(module)
+              assert not loader.errors and part.countTestCases() == count
+              suite.addTests(part)
+          assert Path(sys.modules['test_scorer'].scorer.__file__).resolve() == package / 'scorer.py'
+          assert Path(sys.modules['test_paired_access'].paired.__file__).resolve() == package / 'paired_access.py'
+          assert Path(sys.modules['test_paired_access'].paired.scorer.__file__).resolve() == package / 'scorer.py'
+          def flatten(item):
+              if isinstance(item, unittest.TestSuite):
+                  return [identifier for child in item for identifier in flatten(child)]
+              return [item.id()]
+          discovered = flatten(suite)
+          assert discovered == expected and len(set(discovered)) == suite.countTestCases() == 21
+          class CompleteResult(unittest.TextTestResult):
+              def __init__(self, *args, **kwargs):
+                  super().__init__(*args, **kwargs)
+                  self.started, self.stopped, self.succeeded = [], [], []
+              def startTest(self, case):
+                  self.started.append(case.id())
+                  super().startTest(case)
+              def stopTest(self, case):
+                  self.stopped.append(case.id())
+                  super().stopTest(case)
+              def addSuccess(self, case):
+                  self.succeeded.append(case.id())
+                  super().addSuccess(case)
+          result = unittest.TextTestRunner(verbosity=2, resultclass=CompleteResult).run(suite)
+          assert result.testsRun == 21 and result.started == result.stopped == result.succeeded == expected
+          assert not (result.failures or result.errors or result.skipped or result.expectedFailures or result.unexpectedSuccesses)
+          assert result.wasSuccessful()
+          print(json.dumps({'schema': 'neural088-hosted-complete21/v1', 'source_files': len(pins), 'source_bytes': sum(pin['bytes'] for pin in pins), 'scorer_tests': 13, 'paired_tests': 8, 'discovered': discovered, 'started': result.started, 'stopped': result.stopped, 'succeeded': result.succeeded, 'tests_run': result.testsRun, 'scientific_qualification': False}, sort_keys=True))
+          PY_NEURAL088_CUSTODY
       - name: "Check NEURAL-089 generated paired or observation controls"
         if: (matrix.group == 'stdlib-a') && matrix.shard == 0
         shell: bash
