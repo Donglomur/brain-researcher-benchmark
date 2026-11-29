@@ -96,9 +96,12 @@ def validate_case(case):
     need(type(case['output_identities']) is list and [x['key'] for x in case['output_identities']]==case['outputs'], 'all output identities in exact producer order')
     for item in case['output_identities']:validate_identity(case,item)
     need(type(case['uncertainty_requirements']) is list, 'required uncertainty identities')
+    requirement_ids=set()
     for requirement in case['uncertainty_requirements']:
         exact(requirement, ('id','target','kind','policy_sha256'), 'uncertainty requirement')
         ident(requirement['id']);sha(requirement['policy_sha256'])
+        need(requirement['id'] not in requirement_ids, 'unique uncertainty requirement IDs within each case')
+        requirement_ids.add(requirement['id'])
         need(requirement['kind'] in ('historical_absolute_trial_bootstrap','prospective_paired_gain'), 'supported uncertainty estimand, no implicit gain fallback')
         need(requirement['target'] in case['outputs'], 'uncertainty tied to output')
     if case['module']=='hyperparameter_sensitivity':

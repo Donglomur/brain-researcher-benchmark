@@ -17,6 +17,7 @@ PACKAGE = Path('benchmarks/paper/PAPER-paper-method-011/implementations/paper-me
 BINDING = Path('benchmarks/integrity/current-closures/numeric-motormint/CURRENT_INSPECTION.json')
 SCORING = 'runtime/mintbench/scoring.py'
 RECIPE = 'runtime/mintbench/bindings.py'
+REPORT = 'runtime/mintbench/report.py'
 
 
 def pin(body):
@@ -82,15 +83,15 @@ class MotorMintCurrentInspectionTests(unittest.TestCase):
         self.assertEqual(report['source_kind'], 'current_inspection_binding')
         self.assertEqual(report['current_source_selection'], 'explicit_inspection_only')
         binding = json.loads(self.binding_body)
-        self.assertEqual(len(binding['overrides']), 4)
+        self.assertEqual(len(binding['overrides']), 5)
         self.assertEqual({row['path'] for row in binding['overrides']},
-                         {'run.py', 'central_sources.py', SCORING, RECIPE})
+                         {'run.py', 'central_sources.py', SCORING, RECIPE, REPORT})
         self.assertEqual(report['historical_source_manifest'],
                          {key: binding['historical_manifest'][key] for key in ('bytes', 'sha256')})
         self.assertEqual(report['historical_runtime_manifest'],
                          pin((self.source / 'RUNTIME_MANIFEST.json').read_bytes()))
         self.assertEqual(report['current_runtime_overrides'],
-                         [row for row in binding['overrides'] if row['path'] in (SCORING, RECIPE)])
+                         [row for row in binding['overrides'] if row['path'] in (SCORING, RECIPE, REPORT)])
         self.assertEqual(len(report['deferred_dependency_descriptors']), 10)
         for key in ('execution_authority', 'scientific_execution', 'qualified', 'deferred_bodies_opened'):
             self.assertFalse(report[key])
@@ -126,7 +127,7 @@ runpy.run_path(entry, run_name='__main__')
 
     def test_same_size_source_tamper_is_refused_before_runtime_execution(self):
         self.copied_source()
-        for name in (SCORING, RECIPE):
+        for name in (SCORING, RECIPE, REPORT):
             with self.subTest(source=name):
                 source = self.source / name
                 body = source.read_bytes()
@@ -170,11 +171,14 @@ runpy.run_path(entry, run_name='__main__')
     def test_missing_or_extra_replacement_is_refused(self):
         self.copied_source()
         original = json.loads(self.binding_body)
-        missing = json.loads(json.dumps(original))
-        missing['overrides'] = [row for row in missing['overrides'] if row['path'] != RECIPE]
+        missing = []
+        for name in (RECIPE, REPORT):
+            value = json.loads(json.dumps(original))
+            value['overrides'] = [row for row in value['overrides'] if row['path'] != name]
+            missing.append(value)
         extra = json.loads(json.dumps(original))
         extra['overrides'].append(dict(extra['overrides'][-1], path='runtime/mintbench/catalog.py'))
-        for value in (missing, extra):
+        for value in (*missing, extra):
             with self.subTest(count=len(value['overrides'])):
                 self.rewrite_binding(value)
                 self.assert_refused(self.invoke(), 'exact current inspection replacement members')
