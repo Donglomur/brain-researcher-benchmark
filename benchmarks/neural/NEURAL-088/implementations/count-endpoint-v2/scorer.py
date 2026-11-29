@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import unicodedata
 
 VIEWS = ('anatomy', 'anatomy_plus_in_vivo')
 MAX_ROWS = 232985
@@ -203,6 +204,32 @@ def read_json(path):
     return json.loads(Path(path).read_text(), object_pairs_hook=_pairs, parse_constant=invalid_constant)
 
 
+def validate_output_path(path, inputs):
+    """Refuse input aliases and existing reports before any input body read.
+
+    The operator keeps these paths fixed. This metadata check does not provide
+    containment against concurrent changes to parent directories or symlinks.
+    """
+    output = Path(path)
+    require(not output.exists() and not output.is_symlink(), 'Report output must be a fresh path')
+    def spelling(item):
+        # Conservatively reject canonical caseless equivalents even on a
+        # case-sensitive filesystem. normcase alone is a no-op on POSIX.
+        resolved = str(Path(item).resolve(strict=False))
+        return unicodedata.normalize('NFD', unicodedata.normalize('NFD', resolved).casefold())
+    resolved = spelling(output)
+    require(all(resolved != spelling(item) for item in inputs),
+            'Report output must not alias an input path')
+
+
+def write_report(path, report):
+    # Encode before creating anything. Exclusive creation also refuses a file
+    # or link that appears at this destination after the earlier preflight.
+    encoded = json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + '\n'
+    with Path(path).open('x', encoding='utf-8') as stream:
+        stream.write(encoded)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--protocol', required=True, help='Operator JSON: rows, rate_floor, fixed_reference_views')
@@ -210,12 +237,13 @@ def main():
     parser.add_argument('--targets', required=True, help='Operator-only target JSON; read after candidate validation')
     parser.add_argument('--output', required=True, help='Operator-only report path outside public delivery')
     args = parser.parse_args()
+    validate_output_path(args.output, (args.protocol, args.candidate, args.targets))
     protocol = read_json(args.protocol)
     require(type(protocol) is dict and set(protocol) == {'rows', 'rate_floor', 'fixed_reference_views'}, 'Exact protocol fields required')
     report = grade(protocol['rows'], read_json(args.candidate), protocol['fixed_reference_views'],
                    lambda: read_json(args.targets), rate_floor=protocol['rate_floor'])
     report['protocol_sha256'] = hashlib.sha256(json.dumps(protocol, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
-    Path(args.output).write_text(json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + '\n')
+    write_report(args.output, report)
     return 0 if report['status'] == 'scored' else 2
 
 
