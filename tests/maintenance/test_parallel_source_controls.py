@@ -86,15 +86,15 @@ class ProcessControls(unittest.TestCase):
 
 
 class ManifestControls(unittest.TestCase):
-    def test_command_capacity_744_accepts_and_745_refuses(self):
+    def test_command_capacity_745_accepts_and_746_refuses(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);_,_,document=self.fixture(root)
             template=document['commands'][0]
-            document['commands']=[{**template,'id':'control%d'%index} for index in range(744)]
+            document['commands']=[{**template,'id':'control%d'%index} for index in range(745)]
             _,selected=launcher.validate_document(document,'stdlib')
             self.assertEqual(selected,document['commands'])
-            self.assertEqual(len(selected),744)
-            document['commands'].append({**template,'id':'control744','group':'other'})
+            self.assertEqual(len(selected),745)
+            document['commands'].append({**template,'id':'control745','group':'other'})
             with self.assertRaisesRegex(ValueError,'bounded command list required'):
                 launcher.validate_document(document,'stdlib')
 
@@ -451,7 +451,22 @@ class ShardControls(unittest.TestCase):
         self.assertEqual({g for g,_,_,_ in matrix},set(document['groups']))
         all_ids=[]; total_tests=0
         for group,profile in document['groups'].items():
-            rows=[r for r in document['commands'] if r['group']==group]
+            admitted_profile,rows=launcher.validate_document(document,group)
+            self.assertEqual(admitted_profile,profile)
+            # Exercise the real fixture-declaration guard for this exact manifest.
+            # Stop at transport construction after all declarations are validated.
+            with tempfile.TemporaryDirectory(prefix='parallel-declaration-') as tmp:
+                destination=Path(tmp).resolve()/'fixtures'
+                with patch.object(launcher.urllib.request,'build_opener',
+                        side_effect=RuntimeError('declarations admitted; transport disabled')) as builder:
+                    with self.assertRaisesRegex(RuntimeError,'declarations admitted; transport disabled'):
+                        launcher.prepare_fixtures(ROOT,document,group,destination)
+                builder.assert_called_once()
+                receipt=json.loads((destination/'acquisition-receipt.json').read_text())
+                self.assertEqual(receipt['response_bytes_read'],0)
+                self.assertEqual(receipt['responses'],[])
+                self.assertEqual(receipt['files'],[])
+                self.assertEqual(signal.getitimer(signal.ITIMER_REAL),(0.0,0.0))
             count={'stdlib-a':2,'stdlib-b':2,'numpy':4}.get(group,1)
             group_matrix=[(python,index,n) for g,python,index,n in matrix if g==group]
             self.assertEqual(group_matrix,[(profile['python'],index,count) for index in range(count)])
@@ -632,8 +647,8 @@ class Opener:
 
 
 class FixtureControls(unittest.TestCase):
-    def test_command_capacity_744_without_fixtures_and_745_refuses(self):
-        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(744)]}
+    def test_command_capacity_745_without_fixtures_and_746_refuses(self):
+        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(745)]}
         result,opener,_=self.run_fetch([])
         self.assertEqual(result['status'],'succeeded')
         self.assertEqual(result['response_bytes_read'],0)
