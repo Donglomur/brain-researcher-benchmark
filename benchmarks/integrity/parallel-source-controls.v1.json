@@ -10174,6 +10174,35 @@
       "id": "PAPER-paper-method-011.command-02"
     },
     {
+      "task_id": "PAPER-paper-method-011",
+      "argv": [
+        "${PYTHON}",
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "import importlib.util,json,sys,unittest\nfrom pathlib import Path\nroot=Path.cwd().resolve()\nname='motormint_case_coverage'\np=root / 'benchmarks/paper/PAPER-paper-method-011/implementations/uncertainty-reporting-v1/test_case_coverage.py'\nspec=importlib.util.spec_from_file_location(name,p)\nmodule=importlib.util.module_from_spec(spec)\nsys.modules[name]=module\nspec.loader.exec_module(module)\nexpected=['motormint_case_coverage.CaseUncertaintyCoverage.test_all_93_original_cases_admit_local_label_reuse', 'motormint_case_coverage.CaseUncertaintyCoverage.test_case_order_cannot_change_completeness_or_failed_identity', 'motormint_case_coverage.CaseUncertaintyCoverage.test_complete_result_must_match_target_kind_and_policy', 'motormint_case_coverage.CaseUncertaintyCoverage.test_duplicate_assessed_local_ids_do_not_choose_the_last_row', 'motormint_case_coverage.CaseUncertaintyCoverage.test_duplicate_requirement_ids_within_one_case_are_rejected', 'motormint_case_coverage.CaseUncertaintyCoverage.test_failed_case_cannot_borrow_another_cases_complete_result', 'motormint_case_coverage.CaseUncertaintyCoverage.test_missing_uncertainty_cannot_borrow_a_different_case', 'motormint_case_coverage.CaseUncertaintyCoverage.test_report_does_not_mutate_plan_or_assessment_metadata', 'motormint_case_coverage.CaseUncertaintyCoverage.test_unknown_local_result_is_rejected_and_failure_fallback_stays_incomplete']\nsuite=unittest.defaultTestLoader.loadTestsFromModule(module)\ndef flatten(items):\n    for item in items:\n        if isinstance(item,unittest.TestSuite):yield from flatten(item)\n        else:yield item.id()\nassert list(flatten(suite))==expected, 'Strict discovered method roster mismatch'\nmodules={'mintbench': 'benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/__init__.py', 'mintbench.bindings': 'benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/bindings.py', 'mintbench.catalog': 'benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/catalog.py', 'mintbench.report': 'benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/report.py', 'mintbench.numerics': 'benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/numerics.py', 'mintbench.validation': 'benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/validation.py'}\nloaded={key:str(Path(value.__file__).resolve()) for key,value in sys.modules.items() if key=='mintbench' or key.startswith('mintbench.')}\nassert loaded=={key:str((root/value).resolve()) for key,value in modules.items()}, 'Imported runtime closure mismatch'\nclass StrictResult(unittest.TextTestResult):\n    def __init__(self,*args,**kwargs):\n        super().__init__(*args,**kwargs);self.started=[];self.stopped=[];self.succeeded=[]\n    def startTest(self,test):\n        self.started.append(test.id());super().startTest(test)\n    def stopTest(self,test):\n        self.stopped.append(test.id());super().stopTest(test)\n    def addSuccess(self,test):\n        self.succeeded.append(test.id());super().addSuccess(test)\nresult=unittest.TextTestRunner(verbosity=2,resultclass=StrictResult).run(suite)\nassert result.testsRun==9 and result.started==expected and result.stopped==expected and result.succeeded==expected, 'Strict execution method roster mismatch'\nassert result.wasSuccessful() and not any([result.errors,result.failures,result.skipped,result.expectedFailures,result.unexpectedSuccesses]), 'Non-successful required control'\nprint(json.dumps({'strict_methods':expected,'started':result.started,'stopped':result.stopped,'succeeded':result.succeeded,'scientific_qualification':False},sort_keys=True))\n"
+      ],
+      "cwd": ".",
+      "expected_tests": 9,
+      "expected_skips": 0,
+      "test_paths": [
+        "benchmarks/paper/PAPER-paper-method-011/implementations/uncertainty-reporting-v1/test_case_coverage.py",
+        "benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/__init__.py",
+        "benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/bindings.py",
+        "benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/catalog.py",
+        "benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/report.py",
+        "benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/numerics.py",
+        "benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/mintbench/validation.py",
+        "benchmarks/paper/PAPER-paper-method-011/implementations/paper-method-011/full-motormint-v1/runtime/SCOPE.json"
+      ],
+      "timeout_seconds": 180,
+      "runner": "unittest",
+      "fixtures": [],
+      "group": "stdlib-a",
+      "id": "PAPER-paper-method-011.command-03"
+    },
+    {
       "task_id": "PAPER-paper-method-031",
       "argv": [
         "${PYTHON}",
