@@ -95,6 +95,13 @@ python3 -I -S -B "$component_dir/test_build_antlr.py"
 These four generated-fixture controls cover vendored versus outer metadata,
 `RECORD` corruption, native content hidden behind a pure-wheel tag, and path
 traversal. They require no downloaded packages, container, backend build or
-scientific data. Hosted CI runs these controls only; it does not acquire or
-build packages. `SOFTWARE_BUILD.json` records the accepted two-build evidence
+scientific data. The existing source-control CI job runs these controls only;
+the separate runtime workflow below acquires software and builds packages.
+`SOFTWARE_BUILD.json` records the accepted two-build evidence
 and its precise scope.
+
+## Separate Linux amd64 runtime target
+
+The builder also admits exactly Linux x86_64 with CPython 3.10.22 for the [CPU runtime qualification](../../runtime/cp310-linux-cpu-v1/README.md). It rechecks the authenticated build-tool Python and dependency requirements against that actual target before backend execution. Both target routes must produce the existing 144,591-byte wheel with SHA256 `29502b806f612f7921d029d31144a2ac1a67cd9013829bcf7b1b46707a965fb9`; changed bytes fail.
+
+`SOURCE.json`, `TOOL_LOCK.json` and `SOFTWARE_BUILD.json` retain the original ARM/Python 3.11.18 provenance and observation. They do not report execution of the added target. Its actual construction and runtime-import evidence comes from the separately bounded hosted workflow for the exact repository revision. The new target controls require authenticated packaging 24.2; the original four integrity controls remain stdlib-only.

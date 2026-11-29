@@ -25,7 +25,56 @@ LOCK_SHA = 'ab0a8775f808dbafb9864e1a22238aec04500245c177a2e5a97aae05ceb538aa'
 TOOLS = {'setuptools': '75.8.0', 'wheel': '0.45.1', 'packaging': '24.2'}
 SOURCE_ROOT = 'antlr4-python3-runtime-4.9.3'
 WHEEL_NAME = 'antlr4_python3_runtime-4.9.3-py3-none-any.whl'
+WHEEL_BYTES = 144591
+WHEEL_SHA = '29502b806f612f7921d029d31144a2ac1a67cd9013829bcf7b1b46707a965fb9'
 EPOCH = 315532800
+TOOL_CONSTRAINTS = r'''
+def validate_tool_requirements(metadata_by_name, environment, versions):
+    from packaging.requirements import Requirement
+    from packaging.specifiers import SpecifierSet
+    from packaging.utils import canonicalize_name
+    from packaging.version import Version
+    required_fields = {'implementation_name', 'implementation_version', 'os_name',
+                       'platform_machine', 'platform_python_implementation', 'platform_release',
+                       'platform_system', 'platform_version', 'python_full_version',
+                       'python_version', 'sys_platform', 'extra'}
+    if set(environment) != required_fields or any(not isinstance(value, str) for value in environment.values()):
+        raise ValueError('complete explicit actual target marker environment required')
+    if environment['extra'] != '' or set(metadata_by_name) != set(versions):
+        raise ValueError('exact no-extra build-tool inventory required')
+    target_python = Version(environment['python_full_version'])
+    selected = {canonicalize_name(name): Version(version) for name, version in versions.items()}
+    if len(selected) != len(versions):
+        raise ValueError('duplicate canonical build-tool name')
+    checked = {}
+    for name, metadata in metadata_by_name.items():
+        if (len(metadata.get_all('Name', [])) != 1 or len(metadata.get_all('Version', [])) != 1
+                or canonicalize_name(metadata['Name']) != canonicalize_name(name)
+                or Version(metadata['Version']) != selected[canonicalize_name(name)]):
+            raise ValueError('build-tool metadata identity mismatch: ' + name)
+        python_constraints = metadata.get_all('Requires-Python', [])
+        if len(python_constraints) > 1:
+            raise ValueError('duplicate Requires-Python: ' + name)
+        if python_constraints and not SpecifierSet(python_constraints[0]).contains(target_python):
+            raise ValueError('build-tool Python constraint conflicts: ' + name)
+        active, inactive = [], 0
+        for raw in metadata.get_all('Requires-Dist', []):
+            requirement = Requirement(raw)
+            if requirement.url:
+                raise ValueError('build-tool direct URL requirement forbidden')
+            if requirement.marker and not requirement.marker.evaluate(environment=environment):
+                inactive += 1
+                continue
+            if requirement.extras:
+                raise ValueError('active build-tool extras are not selected')
+            child = canonicalize_name(requirement.name)
+            if child not in selected or not requirement.specifier.contains(selected[child]):
+                raise ValueError('active build-tool dependency conflicts: ' + raw)
+            active.append(raw)
+        checked[name] = {'requires_python': python_constraints[0] if python_constraints else None,
+                         'active_requires_dist': active, 'inactive_requires_dist_count': inactive}
+    return checked
+'''
 BOOTSTRAP = r'''
 import importlib.metadata, json, os, pathlib, runpy, sys
 assert sys.flags.isolated == 1 and sys.flags.no_site == 1 and sys.dont_write_bytecode
@@ -40,8 +89,17 @@ for name, (version, module) in selected.items():
     assert location.is_relative_to(tools.resolve()), (name, str(location))
     assert importlib.metadata.version(name) == version, name
     observed[name] = {'version': version, 'module': str(location.relative_to(tools))}
+''' + TOOL_CONSTRAINTS + r'''
+from packaging.markers import default_environment
+actual_environment = default_environment()
+actual_environment['extra'] = ''
+tool_constraints = validate_tool_requirements(
+    {name: importlib.metadata.distribution(name).metadata for name in selected},
+    actual_environment, {name: version for name, (version, module) in selected.items()})
 assert 'antlr4' not in sys.modules
 print('BUILD_TOOL_MODULES=' + json.dumps(observed, sort_keys=True), flush=True)
+print('BUILD_TOOL_CONSTRAINTS=' + json.dumps(tool_constraints, sort_keys=True), flush=True)
+print('BUILD_TOOL_ENVIRONMENT=' + json.dumps(actual_environment, sort_keys=True), flush=True)
 print('HASH_SEED=uncontrolled_under_isolated_startup', flush=True)
 os.chdir(setup.parent)
 sys.argv = [str(setup), 'bdist_wheel', '--dist-dir', str(output)]
@@ -57,6 +115,16 @@ def need(condition, message):
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def validate_builder_target(version, system, machine):
+    need((version, system, machine) in {
+        ('3.11.18', 'linux', 'aarch64'), ('3.11.18', 'linux', 'arm64'),
+        ('3.10.22', 'linux', 'x86_64')}, 'selected exact Linux builder target required')
+
+
+def validate_output_identity(raw):
+    need(len(raw) == WHEEL_BYTES and sha(raw) == WHEEL_SHA, 'accepted ANTLR wheel size/SHA256 required')
 
 
 def bounded(path, limit):
@@ -204,6 +272,7 @@ def build_once(label, source, tools_dir, output, work):
     need(len(wheels) == 1 and wheels[0].name == WHEEL_NAME, 'exact output wheel identity')
     need({x.name for x in dist.iterdir()} == {WHEEL_NAME, 'build.log'}, 'unexpected output files')
     raw = bounded(wheels[0], 1048576)
+    validate_output_identity(raw)
     inspection = zip_inventory(raw, 'antlr4_python3_runtime-4.9.3.dist-info', output_wheel=True)
     need(inspection['name'] == 'antlr4-python3-runtime' and inspection['version'] == '4.9.3', 'output name/version')
     requirements = [re.sub(r'\s+', '', x).replace('"', "'") for x in inspection['requires_dist']]
@@ -225,8 +294,7 @@ def main():
     start = time.monotonic()
     try:
         need(sys.flags.isolated == 1 and sys.flags.no_site == 1 and sys.dont_write_bytecode, 'isolated no-site startup')
-        need(platform.python_version() == '3.11.18' and sys.platform == 'linux'
-             and platform.machine() in ('aarch64', 'arm64'), 'selected ARM Python builder only')
+        validate_builder_target(platform.python_version(), sys.platform, platform.machine())
         os.umask(0o022)
         work = pathlib.Path('/work')
         need(work.is_dir() and not any(work.iterdir()), 'fresh bounded tmpfs required')
