@@ -42,8 +42,12 @@ integer `connected` in `{"schema_version":1,"targets":[...]}`.
 
 Before any input body is read, a metadata-only preflight rejects aliases
 between the target and every earlier input role, and between the output and
-every input role. It checks resolved paths and existing-file identity, including
-symlinks and hardlinks. Both complete submissions are then validated before the
+every input role. It compares resolved names after canonical Unicode
+normalization and case folding, and checks existing-file identity, including
+symlinks and hardlinks. This also protects an absent target whose spelling differs
+from the output only by case or composed/decomposed Unicode. The comparison is
+conservative: these spelling pairs are refused even on case-sensitive filesystems,
+and it does not model every possible filesystem alias. Both complete submissions are then validated before the
 target file is opened.
 Malformed predictions return exit 2 with an invalid-submission result and zero
 private reads. Invalid operator bindings, roster or targets raise errors and
@@ -142,7 +146,8 @@ python3 -B reference_compare.py \
 
 The CLI reuses the unchanged complete 6691-pair roster binding and inherited
 endpoint-partition checks. Its metadata preflight also rejects reference/target
-and output/input aliases, including existing hardlinks. It validates all four
+and output/input aliases, including existing hardlinks and the same conservative
+canonical-caseless spelling policy for absent paths. It validates all four
 complete probability vectors before one protected target-file read. A bad
 operator reference raises an error without a score; a malformed candidate
 produces an invalid-submission result with zero target reads. The in-memory

@@ -200,6 +200,32 @@ class FixedReferenceTests(unittest.TestCase):
                 with mock.patch.object(rc, 'load_bound_roster', side_effect=AssertionError('body opened')):
                     with self.assertRaises(ValueError): rc.main(args)
 
+    def test_absent_case_and_unicode_output_aliases_reject_before_body_reads(self):
+        for target_name, output_name in (('TARGETS.json', 'targets.json'), ('caf\u00e9.json', 'cafe\u0301.json')):
+            with self.subTest(target=target_name), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                values = {role: root / (role + '.json')
+                          for role in ('binding', 'roster', 'anatomy', 'joint', 'reference', 'targets', 'output')}
+                values.update(targets=root / target_name, output=root / output_name)
+                args = SimpleNamespace(**values, binding_sha256='a' * 64, reference_sha256='b' * 64)
+                with mock.patch.object(rc, 'load_bound_roster', side_effect=AssertionError('body opened')):
+                    with self.assertRaisesRegex(ValueError, 'Output role alias: output and targets'):
+                        rc.main(args)
+                self.assertFalse(values['targets'].exists())
+                self.assertFalse(values['output'].exists())
+
+    def test_distinct_absent_names_still_reach_binding_admission(self):
+        with tempfile.TemporaryDirectory() as folder:
+            values = {role: Path(folder) / (role + '.json')
+                      for role in ('binding', 'roster', 'anatomy', 'joint', 'reference', 'targets', 'output')}
+            args = SimpleNamespace(**values, binding_sha256='a' * 64, reference_sha256='b' * 64)
+            with mock.patch.object(rc, 'load_bound_roster', side_effect=RuntimeError('binding admission')) as load:
+                with self.assertRaisesRegex(RuntimeError, 'binding admission'):
+                    rc.main(args)
+                load.assert_called_once()
+            self.assertFalse(values['targets'].exists())
+            self.assertFalse(values['output'].exists())
+
     def test_duplicate_json_reference_field_rejected_before_private_read(self):
         body, _ = body_and_hash(self.reference)
         bad = b'{"task_id":"NEURAL-087",'+body[1:]

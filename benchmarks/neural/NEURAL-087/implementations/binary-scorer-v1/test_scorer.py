@@ -9,11 +9,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from contract import COUNTS, VIEWS, binary_count, node_role
 from io_utils import decode
 from score import load_bound_roster
+import score as operator_score
 from scorer import average_precision, grade, log_loss
 
 
@@ -127,6 +130,34 @@ class ArithmeticTests(unittest.TestCase):
         for raw in (b'{"a":1,"a":2}', b'{"a":NaN}', b'{"a":Infinity}'):
             with self.assertRaises(ValueError):
                 decode(raw)
+
+
+class PathSpellingTests(unittest.TestCase):
+    def test_absent_case_and_unicode_output_aliases_reject_before_body_reads(self):
+        for target_name, output_name in (('TARGETS.json', 'targets.json'), ('caf\u00e9.json', 'cafe\u0301.json')):
+            with self.subTest(target=target_name), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                values = {role: root / (role + '.json')
+                          for role in ('binding', 'roster', 'anatomy', 'joint', 'targets', 'output')}
+                values.update(targets=root / target_name, output=root / output_name)
+                args = SimpleNamespace(**values, binding_sha256='a' * 64)
+                with mock.patch.object(operator_score, 'load_bound_roster', side_effect=AssertionError('body opened')):
+                    with self.assertRaisesRegex(ValueError, 'Output role alias: output and targets'):
+                        operator_score.main(args)
+                self.assertFalse(values['targets'].exists())
+                self.assertFalse(values['output'].exists())
+
+    def test_distinct_absent_names_still_reach_binding_admission(self):
+        with tempfile.TemporaryDirectory() as folder:
+            values = {role: Path(folder) / (role + '.json')
+                      for role in ('binding', 'roster', 'anatomy', 'joint', 'targets', 'output')}
+            args = SimpleNamespace(**values, binding_sha256='a' * 64)
+            with mock.patch.object(operator_score, 'load_bound_roster', side_effect=RuntimeError('binding admission')) as load:
+                with self.assertRaisesRegex(RuntimeError, 'binding admission'):
+                    operator_score.main(args)
+                load.assert_called_once()
+            self.assertFalse(values['targets'].exists())
+            self.assertFalse(values['output'].exists())
 
 
 class OperatorTests(unittest.TestCase):
