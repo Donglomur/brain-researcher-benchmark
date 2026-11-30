@@ -87,15 +87,15 @@ class ProcessControls(unittest.TestCase):
 
 
 class ManifestControls(unittest.TestCase):
-    def test_command_capacity_754_accepts_and_755_refuses(self):
+    def test_command_capacity_755_accepts_and_756_refuses(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);_,_,document=self.fixture(root)
             template=document['commands'][0]
-            document['commands']=[{**template,'id':'control%d'%index} for index in range(754)]
+            document['commands']=[{**template,'id':'control%d'%index} for index in range(755)]
             _,selected=launcher.validate_document(document,'stdlib')
             self.assertEqual(selected,document['commands'])
-            self.assertEqual(len(selected),754)
-            document['commands'].append({**template,'id':'control754','group':'other'})
+            self.assertEqual(len(selected),755)
+            document['commands'].append({**template,'id':'control755','group':'other'})
             with self.assertRaisesRegex(ValueError,'bounded command list required'):
                 launcher.validate_document(document,'stdlib')
 
@@ -1045,8 +1045,8 @@ class ShardControls(unittest.TestCase):
     def test_current_matrix_is_exhaustive_disjoint_and_uses_exact_interpreters(self):
         document=json.loads((ROOT/'benchmarks/integrity/parallel-source-controls.v1.json').read_text())
         # The shared finite cap reserves all six selected later source suites.
-        self.assertEqual(launcher.MAX_COMMANDS,754)
-        self.assertGreaterEqual(len(document['commands']),750)
+        self.assertEqual(launcher.MAX_COMMANDS,755)
+        self.assertGreaterEqual(len(document['commands']),755)
         self.assertLessEqual(len(document['commands']),launcher.MAX_COMMANDS)
         self.assertEqual(len(document['groups']),15)
         selected=[row for row in document['commands'] if row['id']=='PAPER-paper-method-029.command-04']
@@ -1169,6 +1169,33 @@ class ShardControls(unittest.TestCase):
             self.assertEqual(ast.dump(fields[key], include_attributes=False),
                              ast.dump(ast.parse(expression, mode='eval').body, include_attributes=False))
         self.assertIs(ast.literal_eval(fields['scientific_qualification']), False)
+        # Preserve the N062 complete direct numerical source companion enrollment.
+        selected = [item for item in document['commands'] if item['id'] == 'NEURAL-062.command-02']
+        self.assertEqual(len(selected), 1)
+        selected_row = selected[0]
+        self.assertEqual({key: value for key, value in selected_row.items() if key != 'argv'}, {'id': 'NEURAL-062.command-02', 'task_id': 'NEURAL-062', 'group': 'stdlib-a', 'runner': 'unittest', 'cwd': '.', 'test_paths': ['benchmarks/neural/NEURAL-062/implementations/direct-numeric-response-v1/direct_response.py', 'benchmarks/neural/NEURAL-062/implementations/direct-numeric-response-v1/test_direct_response.py', 'benchmarks/neural/NEURAL-062/implementations/direct-numeric-response-v1/SOURCE_PINS.json', 'benchmarks/neural/NEURAL-062/implementations/direct-numeric-response-v1/README.md', 'benchmarks/neural/NEURAL-062/implementations/phase-access-v1/phase_input.py', 'benchmarks/neural/NEURAL-062/implementations/registered-runtime/source/public/protocol.py', 'benchmarks/neural/NEURAL-062/implementations/registered-runtime/source/public/delivery_io.py'], 'expected_tests': 24, 'expected_skips': 0, 'timeout_seconds': 120, 'fixtures': []})
+        self.assertEqual(selected_row['argv'][:5], ['${PYTHON}', '-I', '-S', '-B', '-c'])
+        self.assertEqual(selected_row['argv'][6:], ['${ARTIFACT_DIR}'])
+        self.assertEqual(len(selected_row['argv']), 7)
+        wrapper = ast.parse(selected_row['argv'][5])
+        literals = {node.targets[0].id: node.value for node in wrapper.body
+                    if isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name)}
+        expected = ['n062_direct_controls.DirectResponseTests.test_captured_participant_state_only', 'n062_direct_controls.DirectResponseTests.test_complete_census_544_outputs', 'n062_direct_controls.DirectResponseTests.test_cross_panel_query_support_required', 'n062_direct_controls.DirectResponseTests.test_detached_projection_and_state_integrity', 'n062_direct_controls.DirectResponseTests.test_duplicate_final_refused', 'n062_direct_controls.DirectResponseTests.test_empty_infer_cells_retained', 'n062_direct_controls.DirectResponseTests.test_fit_classes_weights_group_runs', 'n062_direct_controls.DirectResponseTests.test_fit_excludes_queries', 'n062_direct_controls.DirectResponseTests.test_fit_failure_blocks_infer_and_replacement', 'n062_direct_controls.DirectResponseTests.test_float32_missing_signed_zero_lossless', 'n062_direct_controls.DirectResponseTests.test_full_panel_completion_required', 'n062_direct_controls.DirectResponseTests.test_full_phase_rows_match_original_helper', 'n062_direct_controls.DirectResponseTests.test_infer_excludes_fit_transcripts', 'n062_direct_controls.DirectResponseTests.test_infer_failure_retains_first_response', 'n062_direct_controls.DirectResponseTests.test_missing_duplicate_or_extra_cells', 'n062_direct_controls.DirectResponseTests.test_no_implicit_context_carryover', 'n062_direct_controls.DirectResponseTests.test_original_probability_grammar_preflight', 'n062_direct_controls.DirectResponseTests.test_source_pin_drift', 'n062_direct_controls.DirectResponseTests.test_state_byte_boundary_and_one_over', 'n062_direct_controls.DirectResponseTests.test_state_case_panel_binding', 'n062_direct_controls.DirectResponseTests.test_state_serialization_capacity_worst_case', 'n062_direct_controls.DirectResponseTests.test_status_preserves_scientific_holds', 'n062_direct_controls.DirectResponseTests.test_whole_condition_capacity_before_exposure', 'n062_direct_controls.DirectResponseTests.test_wrong_feature_width_or_phase_binding']
+        self.assertEqual(ast.literal_eval(literals['EXPECTED']), expected)
+        self.assertEqual(ast.literal_eval(literals['PINS']), [{'path': 'benchmarks/neural/NEURAL-062/implementations/direct-numeric-response-v1/direct_response.py', 'bytes': 17260, 'sha256': '8c0abeba4ee4abef221e3650cbdeb136f235b8903255304d74bbcb041e8e03ad'}, {'path': 'benchmarks/neural/NEURAL-062/implementations/direct-numeric-response-v1/test_direct_response.py', 'bytes': 20089, 'sha256': '8cf7cf07dc0de18923d2e0ad161770024c85deda2f129c19f4c01f1116510d0d'}, {'path': 'benchmarks/neural/NEURAL-062/implementations/direct-numeric-response-v1/SOURCE_PINS.json', 'bytes': 1069, 'sha256': '21bbc78e155e89352f2aa3c5db6ca4de44a8db45ae5ee75ea36191198e85e358'}, {'path': 'benchmarks/neural/NEURAL-062/implementations/direct-numeric-response-v1/README.md', 'bytes': 8065, 'sha256': '2ce6370462fb5bb289630f164f6f4e4707d7344964de02cf34d25d69197a3bfe'}, {'path': 'benchmarks/neural/NEURAL-062/implementations/phase-access-v1/phase_input.py', 'bytes': 11013, 'sha256': 'ea34fe7eeaff8a36ee52533975ca748f3de0e19ad62380ddcaa49581fba95184'}, {'path': 'benchmarks/neural/NEURAL-062/implementations/registered-runtime/source/public/protocol.py', 'bytes': 2282, 'sha256': 'e02a6c6b93e2c4f2c8bfd4792ee7d1318a41fc5cf83092f1011dc67ea9234ea4'}, {'path': 'benchmarks/neural/NEURAL-062/implementations/registered-runtime/source/public/delivery_io.py', 'bytes': 7332, 'sha256': '1c6171e9abc8f732fe8ab190af040251a6ad0253e74bbecbb4c046ec967c375b'}])
+        self.assertEqual(ast.literal_eval(literals['MODULE_NAME']), 'n062_direct_controls')
+        self.assertEqual(ast.literal_eval(literals['TEST_PATH']), 'benchmarks/neural/NEURAL-062/implementations/direct-numeric-response-v1/test_direct_response.py')
+        declared_source = ast.parse((ROOT / 'benchmarks/neural/NEURAL-062/implementations/direct-numeric-response-v1/test_direct_response.py').read_text())
+        declared = sorted('n062_direct_controls' + '.' + case.name + '.' + method.name
+                          for case in declared_source.body if isinstance(case, ast.ClassDef)
+                          for method in case.body if isinstance(method, ast.FunctionDef)
+                          and method.name.startswith('test_'))
+        self.assertEqual(declared, expected)
+        self.assertEqual(len(expected), 24)
+        self.assertEqual(document['groups']['stdlib-a']['python'], '3.11.18')
+        self.assertEqual(document['groups']['stdlib-a']['packages'], {})
+        self.assertEqual(hashlib.sha256(selected_row['argv'][5].encode()).hexdigest(), 'a0a81016ccbc6e32cc621262b83d973822319029b61d02c377347ef00854fe73')
         before=json.dumps(document,sort_keys=True)
         workflow=(ROOT/'.github/workflows/parallel-source-controls.yml').read_text()
         section=workflow.split('        include:\n',1)[1].split('    env:\n',1)[0]
@@ -1379,8 +1406,8 @@ class Opener:
 
 
 class FixtureControls(unittest.TestCase):
-    def test_command_capacity_754_without_fixtures_and_755_refuses(self):
-        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(754)]}
+    def test_command_capacity_755_without_fixtures_and_756_refuses(self):
+        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(755)]}
         result,opener,_=self.run_fetch([])
         self.assertEqual(result['status'],'succeeded')
         self.assertEqual(result['response_bytes_read'],0)
