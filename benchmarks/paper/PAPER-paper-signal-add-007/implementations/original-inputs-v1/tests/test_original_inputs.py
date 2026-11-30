@@ -636,6 +636,146 @@ class ReducedTimeAllCasesRuntimeControls(unittest.TestCase):
                     self.assertAlmostEqual(unit[metric], 100.0, places=10)
         self.assertEqual(sum(len(row["by_unit"]) for row in result["cases"]), 3476 * 4)
 
+    def test_cf_companion_full_identity_join_capture_and_unchanged_scores(self):
+        public, reference, prediction = (copy.deepcopy(x) for x in
+                                         (self.public, self.reference, self.prediction))
+        expected = {}
+        for ai, animal in enumerate(ANIMALS):
+            # Ties, descending values and interior mask gaps defeat sorting or
+            # zipping a filtered CF array against original column positions.
+            mask = np.roll(np.isfinite(cf_values()[ai]), 13 + ai)
+            values = 7000.0 + 100.0 * ai - (np.arange(N_UNITS) % 11)
+            values[~mask] = -np.inf
+            expected[str(animal)] = values.copy()
+            public["animals"][str(animal)]["characteristic_frequencies"] = independent_array(
+                self.public_root, f"joined_cf_{animal}.npy", values)
+            reference["animals"][str(animal)]["eligible_mask"] = mask.tolist()
+        pin = hashlib.sha256((json.dumps(public, sort_keys=True, allow_nan=False) + "\n").encode()).hexdigest()
+        reference["public_manifest_sha256"] = prediction["public_manifest_sha256"] = pin
+        manifest = self.assembled(public=public, reference=reference, prediction=prediction)
+        captured = copy.deepcopy(manifest["captured_characteristic_frequencies"])
+        # Change the original paths after capture: grading must use the captured
+        # values and hashes, with no CF reopen or alias to the original arrays.
+        for animal in ANIMALS:
+            independent_array(self.public_root, f"joined_cf_{animal}.npy", np.zeros(N_UNITS))
+        with mock.patch.object(grade, "load_array", side_effect=AssertionError("CF reopened")):
+            result = grade.grade(manifest, self.root)
+        self.assertEqual(manifest["captured_characteristic_frequencies"], captured)
+        self.assertEqual(len(result["cases"]), 28)
+        self.assertEqual(sum(len(c["by_unit"]) for c in result["cases"]), 4 * 3476)
+        for sound in SOUNDS:
+            self.assertEqual(sum(len(c["by_unit"]) for c in result["cases"] if c["sound"] == sound), 3476)
+        for case in result["cases"]:
+            animal = str(case["animal"])
+            self.assertEqual(result["characteristic_frequency_sources"][animal],
+                             captured["animals"][animal]["source_array"])
+            for row in case["by_unit"]:
+                column = row["column_zero_based"]
+                self.assertEqual(row["unit_id"], f"animal_{animal}:original_column_{column}")
+                self.assertEqual(row["characteristic_frequency_hz"], expected[animal][column])
+        # Independent direct invocation of the byte-pinned, unchanged scorer.
+        path = HERE.parent / "source-equations-v1" / "scorer.py"
+        body = path.read_bytes()
+        self.assertEqual(hashlib.sha256(body).hexdigest(), grade.SCORER_SHA256)
+        namespace = {"__file__": str(path), "__name__": "cf_parity_oracle"}
+        exec(compile(body, str(path), "exec"), namespace)
+        original = namespace["score_panel"](manifest, self.root)
+        original.update(input_adapter_schema="icnet-original-inputs/v1", retained_scorer_sha256=grade.SCORER_SHA256)
+        stripped = copy.deepcopy(result)
+        del stripped["characteristic_frequency_sources"], stripped["characteristic_frequency_scope"]
+        for case in stripped["cases"]:
+            for row in case["by_unit"]: del row["characteristic_frequency_hz"]
+        self.assertEqual(stripped, original)
+        self.assertEqual(json.dumps(stripped, sort_keys=True, allow_nan=False),
+                         json.dumps(original, sort_keys=True, allow_nan=False))
+        self.assertIn("3406_unit_trim_and_associations_not_evaluated", result["characteristic_frequency_scope"])
+
+    def test_cf_snapshot_missing_tampered_and_late_identity_refused(self):
+        original = self.assembled()
+        mutants = []
+        m = copy.deepcopy(original); del m["captured_characteristic_frequencies"]; mutants.append(m)
+        m = copy.deepcopy(original); del m["captured_characteristic_frequencies"]["animals"]["9"]; mutants.append(m)
+        m = copy.deepcopy(original); m["captured_characteristic_frequencies"]["animals"]["9"]["units"].pop(); mutants.append(m)
+        m = copy.deepcopy(original); m["captured_characteristic_frequencies"]["animals"]["9"]["units"][-1]["column_zero_based"] -= 1; mutants.append(m)
+        m = copy.deepcopy(original); m["captured_characteristic_frequencies"]["animals"]["9"]["units"][-1]["unit_id"] = "animal_3:original_column_499"; mutants.append(m)
+        m = copy.deepcopy(original); m["captured_characteristic_frequencies"]["animals"]["9"]["source_array"]["sha256"] = "missing"; mutants.append(m)
+        for value in (float("nan"), float("inf"), 0, -1, True):
+            m = copy.deepcopy(original)
+            m["captured_characteristic_frequencies"]["animals"]["9"]["units"][-1]["characteristic_frequency_hz"] = value
+            mutants.append(m)
+        for manifest in mutants:
+            with self.assertRaises(source.InputError): grade.grade(manifest, self.root)
+        m = copy.deepcopy(original)
+        m["captured_characteristic_frequencies"]["animals"]["9"]["units"][-1]["characteristic_frequency_hz"] += 1
+        with self.assertRaisesRegex(source.InputError, "changed after assembly"): grade.grade(m, self.root)
+        # Complete CF does not license dropping the final animal/sound case.
+        m = copy.deepcopy(original); m["cases"].pop()
+        with self.assertRaisesRegex(ValueError, "exactly one case"): grade.grade(m, self.root)
+
+    def test_cf_missing_nonfinite_extent_hash_and_unit_identity_inputs_refused(self):
+        descriptors = [{"path": "absent_cf.npy", "sha256": "0" * 64},
+                       {"path": "animal_9_cf.npy", "sha256": "0" * 64}, {}]
+        for index, value in enumerate((float("nan"), float("inf"), 0.0, -1.0, -float("inf"))):
+            values = cf_values()[-1].copy(); values[499] = value
+            descriptors.append(independent_array(self.public_root, f"bad_late_cf_{index}.npy", values))
+        descriptors.append(independent_array(self.public_root, "short_late_cf.npy", cf_values()[-1][:-1]))
+        for descriptor in descriptors:
+            public, reference, prediction = (copy.deepcopy(x) for x in
+                                             (self.public, self.reference, self.prediction))
+            public["animals"]["9"]["characteristic_frequencies"] = descriptor
+            pin = hashlib.sha256((json.dumps(public, sort_keys=True, allow_nan=False) + "\n").encode()).hexdigest()
+            reference["public_manifest_sha256"] = prediction["public_manifest_sha256"] = pin
+            with self.assertRaises((source.InputError, OSError)):
+                self.assembled(public=public, reference=reference, prediction=prediction)
+        public = copy.deepcopy(self.public)
+        public["animals"]["9"]["unit_ids"][-1] = "animal_9:original_column_0"
+        with self.assertRaises(source.InputError): self.assembled(public=public)
+
+    def test_cf_companion_keeps_undefined_metric_units_and_diagnostics(self):
+        reference, prediction = copy.deepcopy(self.reference), copy.deepcopy(self.prediction)
+        for document, root in ((reference, self.private_root), (prediction, self.prediction_root)):
+            case = next(c for c in document["cases"] if c["animal"] == 9 and c["sound"] == SOUNDS[-1])
+            for name in case["arrays"]:
+                dtype = np.float64 if name.startswith("expected") else np.int8
+                case["arrays"][name] = independent_array(root, "constant_" + name + ".npy", np.zeros((8, N_UNITS), dtype=dtype))
+        result = grade.grade(self.assembled(reference=reference, prediction=prediction), self.root)
+        self.assertEqual(sum(len(c["by_unit"]) for c in result["cases"]), 4 * 3476)
+        case = next(c for c in result["cases"] if c["animal"] == 9 and c["sound"] == SOUNDS[-1])
+        self.assertEqual(len(case["by_unit"]), 500)
+        for row in case["by_unit"]:
+            self.assertIsNone(row["correlation_explained_percent"])
+            self.assertIsNone(row["variance_explained_percent"])
+            self.assertIsNone(row["trial_reliability"])
+            self.assertEqual(row["mean_count"], 0)
+            self.assertTrue(row["diagnostics"])
+            self.assertEqual(row["characteristic_frequency_hz"], cf_values()[-1][row["column_zero_based"]])
+        for flag in ("reproduction_evaluated", "improvement_evaluated", "native_author_baseline_reproduced", "paper_win_evaluated"):
+            self.assertIs(result[flag], False)
+
+    def test_one_admitted_cf_change_affects_only_its_join_and_source_pins(self):
+        before = grade.grade(self.assembled(), self.root)
+        public, reference, prediction = (copy.deepcopy(x) for x in
+                                         (self.public, self.reference, self.prediction))
+        values = cf_values()[-1].copy(); values[499] += 17.0
+        public["animals"]["9"]["characteristic_frequencies"] = independent_array(self.public_root, "changed_one_cf.npy", values)
+        pin = hashlib.sha256((json.dumps(public, sort_keys=True, allow_nan=False) + "\n").encode()).hexdigest()
+        reference["public_manifest_sha256"] = prediction["public_manifest_sha256"] = pin
+        after = grade.grade(self.assembled(public=public, reference=reference, prediction=prediction), self.root)
+        changed = []
+        for left, right in zip(before["cases"], after["cases"]):
+            for old, new in zip(left["by_unit"], right["by_unit"]):
+                if old["characteristic_frequency_hz"] != new["characteristic_frequency_hz"]:
+                    changed.append((right["animal"], right["sound"], new["column_zero_based"], new["unit_id"]))
+                    self.assertEqual(new["characteristic_frequency_hz"] - old["characteristic_frequency_hz"], 17)
+                del old["characteristic_frequency_hz"], new["characteristic_frequency_hz"]
+        self.assertEqual(changed, [(9, sound, 499, "animal_9:original_column_499") for sound in SOUNDS])
+        self.assertNotEqual(before["characteristic_frequency_sources"]["9"], after["characteristic_frequency_sources"]["9"])
+        for result in (before, after):
+            del result["characteristic_frequency_sources"]
+            for key in ("public_manifest_sha256", "private_reference_sha256", "prediction_freeze_sha256"):
+                del result["preparation_pins"][key]
+        self.assertEqual(before, after)
+
     def test_unpatched_production_rejects_reduced_time_artifact(self):
         with self.assertRaises(source.InputError):
             predictions.validate_public(self.public)
