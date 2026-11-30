@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import unicodedata
 
 from contract import COUNTS, VIEWS, need, node_role
 from io_utils import capture, decode, write_json
@@ -20,16 +21,23 @@ def digest(value):
     return value
 
 
+def canonical_path_spelling(path):
+    """Conservative resolved-name key, not a complete filesystem identity."""
+    resolved = str(Path(path).resolve(strict=False))
+    return unicodedata.normalize('NFD', unicodedata.normalize('NFD', resolved).casefold())
+
+
 def validate_role_paths(args):
     """Reject aliases with metadata only, before opening any input body.
 
-    Resolved names include symlinks and relative spelling; samefile also catches
-    hardlinks. This assumes a trusted operator freezes paths during execution;
+    Canonical caseless resolved names cover absent case/Unicode aliases;
+    samefile also catches existing hardlinks. This conservatively refuses some
+    distinct names on case-sensitive filesystems. The operator freezes paths;
     it is not protection against concurrent hostile filesystem mutation.
     """
     inputs = ('binding', 'roster', 'anatomy', 'joint', 'targets')
     paths = {role: Path(getattr(args, role)) for role in (*inputs, 'output')}
-    resolved = {role: path.resolve() for role, path in paths.items()}
+    resolved = {role: canonical_path_spelling(path) for role, path in paths.items()}
 
     def aliases(left, right):
         if resolved[left] == resolved[right]:

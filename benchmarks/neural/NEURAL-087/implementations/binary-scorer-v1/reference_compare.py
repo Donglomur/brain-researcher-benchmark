@@ -12,7 +12,7 @@ from pathlib import Path
 
 from contract import VIEWS, need
 from io_utils import capture, decode, write_json
-from score import digest, load_bound_roster
+from score import canonical_path_spelling, digest, load_bound_roster
 from scorer import difference, encoded, grade, roster, summaries, validate_submission
 
 REFERENCE_SCHEMA = 'neural087_fixed_reference_predictions_v1'
@@ -113,7 +113,7 @@ def validate_comparison_paths(args):
     """Metadata-only alias check before reading any input body."""
     roles = ('binding', 'roster', 'anatomy', 'joint', 'reference', 'targets', 'output')
     paths = {role: Path(getattr(args, role)) for role in roles}
-    resolved = {role: path.resolve() for role, path in paths.items()}
+    resolved = {role: canonical_path_spelling(path) for role, path in paths.items()}
 
     def aliases(left, right):
         if resolved[left] == resolved[right]:
