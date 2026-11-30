@@ -58,6 +58,8 @@ This preserved declaration is lineage, not current execution qualification. Its 
   Scope: This is the source package currently selected by the published catalog; current does not assert executable/scientific qualification.
 - [Neural034 portable](implementations/neural034-portable) — Task implementation source.
   Scope: Existing published source retained with its scientific scope. Source ownership does not establish equivalence to the complete task contract or current execution qualification.
+- [Direct visual v1](implementations/direct-visual-v1) — Reviewed source component.
+  Scope: Accepted direct visual combined calcium-plus-behavior source and19 generated controls only. Each fresh fold exposes120 labeled training and20 unlabeled query images;7 folds give140 scored cases and980 image exposures. Static projection and first-supplied-response collection preserve original context target, complete support and grader schema. No authentic/provider/reset/no-tools/native/scientific qualification or neural-only causal claim. The six new component files were absent at the accepted integration/derivation base and are introduced by this publication. source\_commit identifies that base; it is not evidence that these new files existed there.
 - [Fold viewer v1](implementations/fold-viewer-v1) — Reviewed task source component.
   Scope: Accepted source and generated-control evidence only. Artifact enrollment does not change task IDs, access modes, runtime selection, submission readiness, reproduction or improvement qualification.
 - [Viewer grading memory512 v1](implementations/viewer-grading-memory512-v1) — Reviewed source component.
