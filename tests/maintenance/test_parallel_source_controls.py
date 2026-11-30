@@ -648,6 +648,128 @@ class ManifestControls(unittest.TestCase):
                         (root / affected).write_bytes(generated)
         self.assertEqual(len(self.neural003_admission_evidence['cases']), 2 * len(conditions))
 
+    def test_neural004_runtime_dependencies_gate_complete_group(self):
+        first='benchmarks/neural/NEURAL-004/implementations/paired-contrasts-v1/'
+        parent=('benchmarks/neural/NEURAL-004/implementations/programme-source/'
+                'implementation-v1/central-integration/successor-v3/effective-parent/')
+        expected_paths=[first+'test_paired_contrasts.py',first+'paired_contrasts.py']+[
+            parent+name for name in ('__init__.py','grading.py','common.py','investigator.py',
+                'physical/__init__.py','physical/wire.py','policies.py','execution.py',
+                'physical/investigator_wire.py','failures.py','physical/transport.py',
+                'authority.py','physical/store.py')]
+        raw=(ROOT/'benchmarks/integrity/parallel-source-controls.v1.json').read_bytes()
+        production=json.loads(raw)
+        group='stdlib-a';identifier='NEURAL-004.command-01'
+        complete_rows=[row for row in production['commands'] if row['group']==group]
+        target_rows=[row for row in complete_rows if row['id']==identifier]
+        self.assertEqual(len(target_rows),1)
+        self.assertEqual(target_rows[0]['test_paths'],expected_paths)
+        expected_row={'argv':['${PYTHON}','-I','-B',expected_paths[0],'-v'],
+            'cwd':'.','expected_tests':8,'expected_skips':0,'runner':'unittest',
+            'timeout_seconds':180,'id':identifier,'task_id':'NEURAL-004','group':group,
+            'test_paths':expected_paths,'fixtures':[]}
+        self.assertEqual(target_rows[0],expected_row)
+        # Preserve the whole current group, including unrelated commands and fixtures.
+        # Only these generated admission fixtures use the actual local interpreter.
+        after=json.loads(json.dumps(production))
+        after['commands']=json.loads(json.dumps(complete_rows))
+        after['groups'][group]={'python':sys.version.split()[0],'packages':{},
+            'scope':'Generated admission fixture only; production profile unchanged.'}
+        generated=b'# generated N004 source\n'
+        generated_pin={'bytes':len(generated),'sha256':hashlib.sha256(generated).hexdigest()}
+        required=sorted({name for row in complete_rows for name in row['fixtures']})
+        for name in required:
+            after['fixtures'][name].update(generated_pin)
+        before=json.loads(json.dumps(after))
+        next(row for row in before['commands'] if row['id']==identifier)['test_paths']=expected_paths[:1]
+        before_paths={name for row in before['commands'] for name in row['test_paths']}
+        after_paths={name for row in after['commands'] for name in row['test_paths']}
+        self.assertEqual([row['id'] for row in before['commands']],
+                         [row['id'] for row in complete_rows])
+        compare=json.loads(json.dumps(before))
+        next(row for row in compare['commands'] if row['id']==identifier)['test_paths']=expected_paths
+        self.assertEqual(compare,after)
+        manifest_bodies={name:json.dumps(value,sort_keys=True).encode()
+                         for name,value in (('before',before),('after',after))}
+        inventory_body=json.dumps({'files':[dict(path=name,**generated_pin)
+                                           for name in sorted(after_paths)]},sort_keys=True).encode()
+        conditions=[(None,'healthy')]+[(name,defect) for name in expected_paths
+                                      for defect in ('changed','missing')]
+        # Upper bounds include repeated real admission reads, not only fixture sizes.
+        per_variant_reads={name:len(manifest_bodies[name])+1+len(inventory_body)+1+
+            (sum(len(row['test_paths']) for row in value['commands'])+len(required))*(len(generated)+1)
+            for name,value in (('before',before),('after',after))}
+        write_bound=(sum(map(len,manifest_bodies.values()))+len(inventory_body)+
+                     (len(after_paths)+len(required)+3*len(expected_paths))*len(generated))
+        evidence={'schema':'neural004-complete-group-admission/v1',
+            'production_manifest':{'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()},
+            'group':group,'command_ids':[row['id'] for row in complete_rows],
+            'before_source_paths':len(before_paths),'after_source_paths':len(after_paths),
+            'fixture_ids':required,'production_profile':production['groups'][group],
+            'generated_profile':after['groups'][group],
+            'conditions':len(conditions),'planned_launcher_calls':2*len(conditions),
+            'generated_fixture_write_bound':write_bound,
+            'generated_admission_read_bound':len(raw)+len(conditions)*sum(per_variant_reads.values()),
+            'before_runtime_coverage':{name:name in before_paths for name in expected_paths[1:]},
+            'mocked_function':'launcher.run_command','benchmark_calls':0,'cases':[]}
+        self._neural004_runtime_admission_evidence=evidence
+        class Neural004FirstLaunchReached(RuntimeError):
+            pass
+        with tempfile.TemporaryDirectory(prefix='neural004-complete-group-') as tmp:
+            base=Path(tmp).resolve();root=base/'repo';root.mkdir()
+            fixture_root=base/'fixtures';fixture_root.mkdir()
+            for name in sorted(after_paths):
+                member=root/name;member.parent.mkdir(parents=True,exist_ok=True)
+                member.write_bytes(generated)
+            for row in complete_rows:
+                (root/row['cwd']).mkdir(parents=True,exist_ok=True)
+            for name in required:
+                member=fixture_root/after['fixtures'][name]['filename']
+                member.parent.mkdir(parents=True,exist_ok=True);member.write_bytes(generated)
+            inventory=root/'benchmarks/integrity/source-ownership.json'
+            inventory.parent.mkdir(parents=True,exist_ok=True);inventory.write_bytes(inventory_body)
+            manifests={}
+            for name,body in manifest_bodies.items():
+                path=base/(name+'.json');path.write_bytes(body);manifests[name]=path
+            for index,(affected,defect) in enumerate(conditions):
+                member=root/affected if affected is not None else None
+                try:
+                    if defect=='changed':
+                        member.write_bytes(generated.replace(b'generated',b'Generated'))
+                    elif defect=='missing':
+                        member.unlink()
+                    for variant in ('before','after'):
+                        with self.subTest(source=affected,defect=defect,variant=variant):
+                            # Future independent coverage may make the old group refuse too.
+                            expect_launch=(affected is None or
+                                           (variant=='before' and affected not in before_paths))
+                            output=base/('output-%d-%s'%(index,variant));calls=[]
+                            def reached(argv,cwd,environment,log,seconds):
+                                calls.append(log.stem)
+                                raise Neural004FirstLaunchReached('generated first-launch sentinel')
+                            with patch.object(launcher,'run_command',side_effect=reached) as execute:
+                                if expect_launch:
+                                    with self.assertRaises(Neural004FirstLaunchReached):
+                                        launcher.run(root,manifests[variant],group,output,fixture_root)
+                                    execute.assert_called_once()
+                                    self.assertEqual(calls,[complete_rows[0]['id']])
+                                    self.assertTrue(output.is_dir())
+                                    self.assertEqual(list(output.iterdir()),[])
+                                    output.rmdir();outcome='first_launch_sentinel'
+                                else:
+                                    with self.assertRaises((ValueError,OSError)) as refusal:
+                                        launcher.run(root,manifests[variant],group,output,fixture_root)
+                                    if defect=='changed':
+                                        self.assertIn('source pin mismatch',str(refusal.exception))
+                                    execute.assert_not_called();self.assertEqual(calls,[])
+                                    self.assertFalse(output.exists());outcome='refused_before_output'
+                            evidence['cases'].append({'source':affected,'defect':defect,
+                                'variant':variant,'expected_launch':expect_launch,'outcome':outcome})
+                finally:
+                    if member is not None:
+                        member.write_bytes(generated)
+        self.assertEqual(len(evidence['cases']),2*len(conditions))
+
 class AggregateControls(unittest.TestCase):
     PASS='import unittest\nclass Checks(unittest.TestCase):\n def test_one(self): self.assertTrue(True)\nif __name__=="__main__": unittest.main()\n'
     SKIP='import unittest\nclass Checks(unittest.TestCase):\n @unittest.skip("generated skipped control")\n def test_one(self): pass\nif __name__=="__main__": unittest.main()\n'
