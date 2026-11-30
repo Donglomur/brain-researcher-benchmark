@@ -498,6 +498,156 @@ class ManifestControls(unittest.TestCase):
         self.assertEqual(sum(row['command_launches'] for row in observed),
                          2 + 2 * len(uncovered_before))
 
+    def test_neural003_runtime_dependencies_gate_complete_group(self):
+        """Generated group admission only; never import or launch task implementations."""
+        group = 'stdlib-b'
+        identifier = 'NEURAL-003.command-01'
+        prefix = 'benchmarks/neural/NEURAL-003/implementations/'
+        source_paths = [prefix + suffix for suffix in (
+            'original-identity-v2/test_identity.py',
+            'original-identity-v2/neural003_identity/__init__.py',
+            'original-identity-v2/neural003_identity/partition.py',
+            'original-identity-v2/neural003_identity/reference.py',
+            'causal-reaction-time/neural003/partition.py',
+            'causal-reaction-time/neural003/prediction_schema.py',
+            'causal-reaction-time/neural003/reference.py')]
+        current = json.loads((ROOT / 'benchmarks/integrity/parallel-source-controls.v1.json').read_text())
+        rows = [row for row in current['commands'] if row['group'] == group]
+        targets = [row for row in rows if row['id'] == identifier]
+        self.assertEqual(len(targets), 1)
+        expected = {
+            'argv': ['${PYTHON}', '-I', '-B', source_paths[0], '-v'],
+            'cwd': '.', 'expected_tests': 9, 'expected_skips': 0,
+            'runner': 'unittest', 'timeout_seconds': 180, 'id': identifier,
+            'task_id': 'NEURAL-003', 'group': group, 'test_paths': source_paths,
+            'fixtures': []}
+        self.assertEqual(targets[0], expected)
+        before_rows = json.loads(json.dumps(rows))
+        next(row for row in before_rows if row['id'] == identifier)['test_paths'] = source_paths[:1]
+        before_members = {name for row in before_rows for name in row['test_paths']}
+        after_members = {name for row in rows for name in row['test_paths']}
+        self.assertEqual(after_members, before_members | set(source_paths))
+        required_fixtures = {name for row in rows for name in row.get('fixtures', [])}
+        generated = b'# generated N003 admission source\n'
+        changed = generated.replace(b'generated', b'Generated', 1)
+        self.assertEqual(len(generated), len(changed))
+        self.assertNotEqual(generated, changed)
+        fixture_bodies = {name: ('generated fixture: ' + name + '\n').encode()
+                          for name in required_fixtures}
+        documents = {}
+        encoded = {}
+        for version, selected_rows in (('before', before_rows), ('after', rows)):
+            document = json.loads(json.dumps(current))
+            document['commands'] = selected_rows
+            # Only this generated admission fixture uses the local interpreter.
+            # The production document and all command descriptors remain unchanged.
+            document['groups'][group]['python'] = sys.version.split()[0]
+            document['groups'][group]['packages'] = {}
+            for name, body in fixture_bodies.items():
+                document['fixtures'][name]['bytes'] = len(body)
+                document['fixtures'][name]['sha256'] = hashlib.sha256(body).hexdigest()
+            documents[version] = document
+            encoded[version] = json.dumps(document).encode()
+        before_comparison = json.loads(encoded['before'])
+        next(row for row in before_comparison['commands'] if row['id'] == identifier)['test_paths'] = source_paths
+        self.assertEqual(before_comparison, documents['after'])
+        inventory_rows = [{'path': name, 'bytes': len(generated),
+                           'sha256': hashlib.sha256(generated).hexdigest()}
+                          for name in sorted(after_members)]
+        inventory_body = json.dumps({'files': inventory_rows}).encode()
+        self.assertNotIn('benchmarks/integrity/source-ownership.json', after_members)
+        conditions = [(None, 'healthy')] + [
+            (name, defect) for name in source_paths for defect in ('changed', 'missing')]
+        source_read_bounds = {
+            version: sum(len(generated) for row in document['commands'] for _ in row['test_paths'])
+            for version, document in documents.items()}
+        fixture_read_bound = sum(map(len, fixture_bodies.values()))
+        logical_read_bound = sum(
+            len(encoded[version]) + len(inventory_body) + source_read_bounds[version] + fixture_read_bound
+            for _ in conditions for version in ('before', 'after'))
+        cumulative_write_bound = (sum(map(len, encoded.values())) + len(inventory_body)
+                                  + len(after_members) * len(generated) + fixture_read_bound
+                                  + 3 * len(source_paths) * len(generated))
+        self.neural003_admission_evidence = {
+            'scope': 'generated complete-group source admission only',
+            'group': group, 'group_command_ids': [row['id'] for row in rows],
+            'group_commands': len(rows), 'before_source_members': len(before_members),
+            'after_source_members': len(after_members),
+            'fixture_ids': sorted(required_fixtures),
+            'uncovered_before': [name for name in source_paths if name not in before_members],
+            'fixture_logical_read_bound': logical_read_bound,
+            'fixture_cumulative_write_bound': cumulative_write_bound,
+            'cases': [], 'task_commands_executed': 0, 'scientific_qualification': False}
+
+        class FirstLaunchReached(Exception):
+            pass
+
+        with tempfile.TemporaryDirectory(prefix='neural003-group-admission-') as temporary:
+            base = Path(temporary).resolve()
+            root, fixtures, outputs = (base / name for name in ('repo', 'fixtures', 'outputs'))
+            root.mkdir(); fixtures.mkdir(); outputs.mkdir()
+            for name in sorted(after_members):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(generated)
+            for row in rows:
+                (root / row['cwd']).mkdir(parents=True, exist_ok=True)
+            inventory = root / 'benchmarks/integrity/source-ownership.json'
+            inventory.parent.mkdir(parents=True, exist_ok=True)
+            inventory.write_bytes(inventory_body)
+            for name, body in fixture_bodies.items():
+                path = fixtures / current['fixtures'][name]['filename']
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(body)
+            manifests = {}
+            for version, body in encoded.items():
+                manifests[version] = base / (version + '.json')
+                manifests[version].write_bytes(body)
+            for index, (affected, defect) in enumerate(conditions):
+                try:
+                    if defect == 'changed':
+                        (root / affected).write_bytes(changed)
+                    elif defect == 'missing':
+                        (root / affected).unlink()
+                    for version in ('before', 'after'):
+                        output = outputs / ('%02d-%s' % (index, version))
+                        expected_launch = (defect == 'healthy' or
+                                           (version == 'before' and affected not in before_members))
+                        sentinel = FirstLaunchReached('N003 first mocked command reached')
+                        with self.subTest(path=affected, defect=defect, version=version):
+                            observed = None
+                            reason = None
+                            with patch.object(launcher, 'run_command', side_effect=sentinel) as execute:
+                                try:
+                                    launcher.run(root, manifests[version], group, output, fixtures)
+                                except FirstLaunchReached as error:
+                                    self.assertIs(error, sentinel)
+                                    observed = 'first_mocked_launch'
+                                except ValueError as error:
+                                    observed = 'source_refused'
+                                    reason = str(error)
+                                else:
+                                    self.fail('The generated probe must stop at admission or mocked first launch')
+                                record = {'condition': index, 'path': affected, 'defect': defect,
+                                          'version': version, 'expected_launch': expected_launch,
+                                          'observed': observed, 'reason': reason,
+                                          'mock_calls': execute.call_count, 'output_exists': output.exists()}
+                                self.neural003_admission_evidence['cases'].append(record)
+                                self.assertEqual(observed, 'first_mocked_launch' if expected_launch else 'source_refused')
+                                self.assertEqual(execute.call_count, 1 if expected_launch else 0)
+                                self.assertEqual(output.exists(), expected_launch)
+                                if expected_launch:
+                                    self.assertEqual(execute.call_args.args[3].stem, rows[0]['id'])
+                                    self.assertEqual(list(output.iterdir()), [])
+                                else:
+                                    expected_reason = ('source pin mismatch' if defect == 'changed'
+                                                       else 'missing control path: ' + affected)
+                                    self.assertEqual(reason, expected_reason)
+                finally:
+                    if affected is not None:
+                        (root / affected).write_bytes(generated)
+        self.assertEqual(len(self.neural003_admission_evidence['cases']), 2 * len(conditions))
+
 class AggregateControls(unittest.TestCase):
     PASS='import unittest\nclass Checks(unittest.TestCase):\n def test_one(self): self.assertTrue(True)\nif __name__=="__main__": unittest.main()\n'
     SKIP='import unittest\nclass Checks(unittest.TestCase):\n @unittest.skip("generated skipped control")\n def test_one(self): pass\nif __name__=="__main__": unittest.main()\n'
