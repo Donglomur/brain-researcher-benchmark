@@ -121,7 +121,7 @@ jobs:
         run: |
           python3 -I -S -B - <<'PY'
           import hashlib, os, stat
-          pins = [{'path': 'scripts/maintenance/run_parallel_source_controls.py', 'bytes': 29993, 'sha256': 'f72a808ed1435d5cd6903cc95d8fa1e23a8d21b80a549104d011c8aeab8d9a55'}, {'path': 'tests/maintenance/test_parallel_source_controls.py', 'bytes': 52233, 'sha256': '2d20b155ffadb86a0564048185fbd015c99dacac7df5bd343d9834897b617748'}, {'path': 'benchmarks/integrity/parallel-source-controls.v1.json', 'bytes': 655146, 'sha256': '9b5e268ca9c90aa8479de43824e81351fb60f7313f072b3598e2fab5fda860eb'}]
+          pins = [{'path': 'scripts/maintenance/run_parallel_source_controls.py', 'bytes': 29993, 'sha256': 'f72a808ed1435d5cd6903cc95d8fa1e23a8d21b80a549104d011c8aeab8d9a55'}, {'path': 'tests/maintenance/test_parallel_source_controls.py', 'bytes': 55589, 'sha256': 'c047a0f0b1d2e1e1b28dbae77144084dcef60ab72d5de4308ce9deff2145088c'}, {'path': 'benchmarks/integrity/parallel-source-controls.v1.json', 'bytes': 655790, 'sha256': 'b38af2d9d75f6014086a2ae18871aed79fc222a3a17d76c1b5f9ab3ee6756e49'}]
           for pin in pins:
               path, size, digest = pin['path'], pin['bytes'], pin['sha256']
               with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:

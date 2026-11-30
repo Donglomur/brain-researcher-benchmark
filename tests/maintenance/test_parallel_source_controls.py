@@ -262,6 +262,56 @@ class ManifestControls(unittest.TestCase):
                 launcher.run(root,manifest,'stdlib',base/'results')
             self.assertFalse((base/'results').exists())
 
+        # N001's projection suite executes a predecessor packet/metric closure.
+        # Authenticate those runtime members before any command can start.
+        prefix='benchmarks/neural/NEURAL-001/implementations/'
+        expected_paths=[prefix+suffix for suffix in (
+            'opaque-delivery-v1/test_delivery_projection.py',
+            'opaque-delivery-v1/delivery_projection.py',
+            'programme-source/implementation-v1/correction-v3/package/support/__init__.py',
+            'programme-source/implementation-v1/correction-v3/package/support/packets.py',
+            'programme-source/implementation-v1/correction-v3/package/support/score_core.py',
+            'programme-source/implementation-v1/correction-v3/package/support/store-v1/packet_store.py')]
+        current=json.loads((ROOT/'benchmarks/integrity/parallel-source-controls.v1.json').read_text())
+        rows=[row for row in current['commands'] if row['id']=='NEURAL-001.command-01']
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]['test_paths'],expected_paths)
+        generated=b'# generated dependent source\n'
+        cases=[(None,None)]+[(path,defect) for path in expected_paths for defect in ('changed','missing')]
+        for affected,defect in cases:
+            with self.subTest(path=affected,defect=defect), tempfile.TemporaryDirectory() as tmp:
+                base=Path(tmp).resolve();root=base/'repo';root.mkdir()
+                files=[]
+                for name in expected_paths:
+                    member=root/name;member.parent.mkdir(parents=True,exist_ok=True)
+                    member.write_bytes(generated)
+                    files.append({'path':name,'bytes':len(generated),
+                                  'sha256':hashlib.sha256(generated).hexdigest()})
+                inventory=root/'benchmarks/integrity/source-ownership.json'
+                inventory.parent.mkdir(parents=True)
+                inventory.write_text(json.dumps({'files':files}))
+                # This synthetic admission probe never imports benchmark code or NumPy.
+                # The actual command's interpreter/package profile is unchanged.
+                document={'schema':'parallel-source-controls/v1',
+                    'groups':{'numpy':{'python':sys.version.split()[0],'packages':{}}},
+                    'fixtures':{},'commands':rows}
+                manifest=root/'manifest.json';manifest.write_text(json.dumps(document))
+                if defect=='changed':
+                    (root/affected).write_bytes(generated.replace(b'generated',b'Generated'))
+                elif defect=='missing':
+                    (root/affected).unlink()
+                output=base/'results'
+                with patch.object(launcher,'run_command',return_value=('Ran 7 tests in 0.001s\n\nOK\n',0.001)) as execute:
+                    if defect is None:
+                        result=launcher.run(root,manifest,'numpy',output)
+                        execute.assert_called_once()
+                        self.assertEqual((result[0]['tests'],result[0]['skips']),(7,0))
+                    else:
+                        with self.assertRaises((ValueError,OSError)):
+                            launcher.run(root,manifest,'numpy',output)
+                        execute.assert_not_called()
+                        self.assertFalse(output.exists())
+
     def test_missing_fixture_fails_before_launch(self):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp);root=base/'repo';root.mkdir()
