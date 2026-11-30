@@ -37,6 +37,118 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11.18'
+      - name: Strict scientific-image source controls (31 methods)
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 30s python -I -S -B - <<'PY_SMC_IMAGE_SOURCE'
+          import hashlib
+          import importlib.util
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          import unittest
+          
+          if sys.version_info[:3] != (3, 11, 18):
+              raise RuntimeError('Python 3.11.18 required for admitted scientific-image source controls')
+          os.umask(0o022)
+          rows = [{'path': 'benchmarks/paper/PAPER-SMC-RNN-2024/implementations/source-matched-nlb-v1/runtime/cp310-linux-cpu-v1/scientific-image-v1/produce_image.py', 'bytes': 38163, 'sha256': '2940899cb063f857436af352d06d12af655adec16207ac32ad663428abf4d108'}, {'path': 'benchmarks/paper/PAPER-SMC-RNN-2024/implementations/source-matched-nlb-v1/runtime/cp310-linux-cpu-v1/scientific-image-v1/install_generic.py', 'bytes': 33759, 'sha256': 'a192c86129360cf8b475c3af6d1d687bf4e10ed3402351d04beb84371690b22a'}, {'path': 'benchmarks/paper/PAPER-SMC-RNN-2024/implementations/source-matched-nlb-v1/runtime/cp310-linux-cpu-v1/scientific-image-v1/probe_generic.py', 'bytes': 25262, 'sha256': '1b4c8b81f50b9acb7e005f33dfa698b9f7182f9f3cb3e13e81a2f11f9350c967'}, {'path': 'benchmarks/paper/PAPER-SMC-RNN-2024/implementations/source-matched-nlb-v1/runtime/cp310-linux-cpu-v1/scientific-image-v1/test_produce_image.py', 'bytes': 27843, 'sha256': 'f92259d033d062b78cfc7f7a87835f5a6466b147557b71f90123c1200d8b10be'}, {'path': 'benchmarks/paper/PAPER-SMC-RNN-2024/implementations/source-matched-nlb-v1/runtime/cp310-linux-cpu-v1/scientific-image-v1/README.md', 'bytes': 8822, 'sha256': '0bb9b15742bae41052ae25e505975e83745f7707c428b9ba82a592e101aeeca6'}]
+          packages = ['benchmarks/paper/PAPER-SMC-RNN-2024/implementations/source-matched-nlb-v1/runtime/cp310-linux-cpu-v1/scientific-image-v1']
+          assert len(rows) == 5
+          assert sum(row['bytes'] for row in rows) == 133849
+          root = Path.cwd().resolve(strict=True)
+          package = root / packages[0]
+          if package.is_symlink() or not package.is_dir() or package.resolve() != package:
+              raise RuntimeError('Ordinary exact scientific-image source directory required')
+          physical = []
+          for member in package.iterdir():
+              info = member.lstat()
+              if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                  raise RuntimeError('Only the five ordinary source files are admitted')
+              physical.append(member.relative_to(root).as_posix())
+              if len(physical) > 5:
+                  raise RuntimeError('Scientific-image source namespace exceeds five files')
+          if sorted(physical) != sorted(row['path'] for row in rows):
+              raise RuntimeError('Scientific-image source namespace differs from exact pinned closure')
+          for row in rows:
+              path = root / row['path']
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+              try:
+                  before = os.fstat(fd)
+                  if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size != row['bytes']:
+                      raise RuntimeError('Source file type or size differs: ' + row['path'])
+                  chunks = []
+                  remaining = row['bytes'] + 1
+                  while remaining:
+                      block = os.read(fd, min(65536, remaining))
+                      if not block:
+                          break
+                      chunks.append(block)
+                      remaining -= len(block)
+                  body = b''.join(chunks)
+                  after = os.fstat(fd)
+                  fields = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+                  if fields(before) != fields(after) or len(body) != row['bytes'] or hashlib.sha256(body).hexdigest() != row['sha256']:
+                      raise RuntimeError('Source file identity differs: ' + row['path'])
+              finally:
+                  os.close(fd)
+          
+          spec = importlib.util.spec_from_file_location('smc_image_source_controls', package / 'test_produce_image.py')
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          suite = unittest.defaultTestLoader.loadTestsFromModule(module)
+          
+          def flatten(value):
+              for item in value:
+                  if isinstance(item, unittest.TestSuite):
+                      yield from flatten(item)
+                  else:
+                      yield item
+          
+          expected = ['smc_image_source_controls.FilesystemControls.test_closed_report_and_claims', 'smc_image_source_controls.FilesystemControls.test_exact_fixture_and_payload_tamper', 'smc_image_source_controls.FilesystemControls.test_extra_author_payload_and_empty_directory_refused', 'smc_image_source_controls.FilesystemControls.test_payload_symlink_hardlink_and_permissions_refused', 'smc_image_source_controls.FilesystemControls.test_preserved_interpreter_bytes_required', 'smc_image_source_controls.GenericDataControls.test_installed_manual_record_exact_relocation_and_escape_refusal', 'smc_image_source_controls.GenericDataControls.test_only_frozen_sympy_manpage_relocation', 'smc_image_source_controls.GenericDataControls.test_preexisting_data_and_unsafe_parent_refused_before_reset', 'smc_image_source_controls.GenericDataControls.test_probe_manual_origin_inventory_and_tamper', 'smc_image_source_controls.LayerControls.test_archive_traversal_duplicate_and_unsupported_format', 'smc_image_source_controls.LayerControls.test_digest_prefix_and_file_tamper_refused', 'smc_image_source_controls.LayerControls.test_extra_payload_link_and_whiteout_refused', 'smc_image_source_controls.LayerControls.test_inner_and_outer_opaque_trailers_refused', 'smc_image_source_controls.LayerControls.test_sparse_header_refused_before_payload_expansion', 'smc_image_source_controls.LayerControls.test_sparse_outer_layer_refused_before_extractfile', 'smc_image_source_controls.LayerControls.test_stream_and_member_limits', 'smc_image_source_controls.LayerControls.test_streamed_save_hashes_and_exact_payload', 'smc_image_source_controls.LayerControls.test_tar_end_padding_requires_two_blocks_and_alignment', 'smc_image_source_controls.LayerControls.test_unreviewed_pax_refused_before_payload', 'smc_image_source_controls.LifecycleControls.test_exact_missing_object_raw_response', 'smc_image_source_controls.LifecycleControls.test_exact_owned_resources_removed_or_deliberately_retained', 'smc_image_source_controls.LifecycleControls.test_foreign_container_or_shared_image_never_removed', 'smc_image_source_controls.LifecycleControls.test_hosted_reserve_cannot_be_selected_without_hosted_context', 'smc_image_source_controls.LifecycleControls.test_inspect_does_not_turn_mixed_errors_into_cleanup_proof', 'smc_image_source_controls.LifecycleControls.test_no_pull_network_and_actual_worker_abi', 'smc_image_source_controls.LifecycleControls.test_owned_cleanup_preserves_unknown_commit', 'smc_image_source_controls.WheelControls.test_authenticated_zip_with_forged_record_refused', 'smc_image_source_controls.WheelControls.test_escape_and_startup_hook_refused', 'smc_image_source_controls.WheelControls.test_host_has_no_reset_capability', 'smc_image_source_controls.WheelControls.test_locked_wheel_identity_required', 'smc_image_source_controls.WheelControls.test_pinned_fixture_allowed_and_installed_record_verified']
+          loaded = [test.id() for test in flatten(suite)]
+          if len(expected) != 31 or len(set(expected)) != 31 or loaded != expected:
+              raise RuntimeError('Exact nonempty ordered 31-method scientific-image source roster required')
+          
+          class StrictResult(unittest.TextTestResult):
+              def __init__(self, *args, **kwargs):
+                  super().__init__(*args, **kwargs)
+                  self.started_ids = []
+                  self.stopped_ids = []
+                  self.successful_ids = []
+          
+              def startTest(self, test):
+                  self.started_ids.append(test.id())
+                  super().startTest(test)
+          
+              def stopTest(self, test):
+                  self.stopped_ids.append(test.id())
+                  super().stopTest(test)
+          
+              def addSuccess(self, test):
+                  self.successful_ids.append(test.id())
+                  super().addSuccess(test)
+          
+          result = unittest.TextTestRunner(verbosity=2, failfast=True, resultclass=StrictResult).run(suite)
+          passed = (result.testsRun == 31 and result.started_ids == expected and result.stopped_ids == expected
+                    and result.successful_ids == expected and not result.errors and not result.failures
+                    and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses
+                    and result.wasSuccessful())
+          report = {'controls': 'smc-scientific-image-source', 'verified_bytes': 133849,
+                    'source_files': len(rows), 'interpreter': sys.version.split()[0],
+                    'status': 'PASS' if passed else 'FAIL', 'discovered_ids': loaded,
+                    'testsRun': result.testsRun, 'started_ids': result.started_ids,
+                    'stopped_ids': result.stopped_ids, 'successful_ids': result.successful_ids,
+                    'errors': len(result.errors), 'failures': len(result.failures),
+                    'skips': len(result.skipped), 'expectedFailures': len(result.expectedFailures),
+                    'unexpectedSuccesses': len(result.unexpectedSuccesses), 'scientific_qualification': False}
+          print(json.dumps(report, sort_keys=True))
+          if not passed:
+              raise RuntimeError('All 31 scientific-image source controls must start, stop and succeed exactly once with zero exceptional outcomes')
+          PY_SMC_IMAGE_SOURCE
       - name: Offline acquisition and isolation controls
         run: |
           python -I -S -B benchmarks/paper/PAPER-SMC-RNN-2024/implementations/source-matched-nlb-v1/runtime/cp310-linux-cpu-v1/test_qualify_runtime.py
