@@ -243,6 +243,11 @@ def compare_author_replay(result, bundle, collection, component, replay_result,
     mean = equal_sessions(author_scores, records)
     _close(component['equal_session_balanced_accuracy'], mean,
            'source-API equal-session aggregate agrees with pooled confusion')
+    # Retain the complete source-API reference, not only its equal-session mean.
+    output['author_api_reference_sessions'] = [
+        {'session_id': row['session_id'], 'source_member': row['source_member'],
+         'balanced_accuracy': author_scores[row['session_id']]}
+        for row in records]
     output['author_replay'] = mean
     output['author_replay_scope'] = {
         'kind': 'source_API_real_label_component_metadata',
@@ -263,6 +268,13 @@ def compare_author_replay(result, bundle, collection, component, replay_result,
         panel = result['hidden_label_improvement'][method]['sessions']
         differences = {sid: panel[sid]['balanced_accuracy'] - author_scores[sid]
                        for sid in ids}
+        # Preparation order binds each candidate score to the same author session.
+        output['methods'][method]['author_api_session_comparison'] = [
+            {'session_id': row['session_id'], 'source_member': row['source_member'],
+             'candidate_balanced_accuracy': panel[row['session_id']]['balanced_accuracy'],
+             'author_api_balanced_accuracy': author_scores[row['session_id']],
+             'balanced_accuracy_difference': differences[row['session_id']]}
+            for row in records]
         output['methods'][method]['difference_from_author_api_replay'] = equal_sessions(
             differences, records)
         output['methods'][method]['author_api_rat_descriptive_stability'] = animal_description(

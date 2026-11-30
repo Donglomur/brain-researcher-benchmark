@@ -72,7 +72,7 @@ No legacy runtime declaration is linked to this registered ID. The current imple
 ## Implementation artifacts
 
 - [Foraging programme](implementations/foraging-programme) — Calibration only.
-  Scope: Keep mixed current/source-predecessor/context members together; this map does not select a new operative version or qualify execution. Retained historical reproduction/calibration component; this implementation does not establish source-paper improvement success.
+  Scope: Keep mixed current/source-predecessor/context members together; this map does not select a new operative version or qualify execution. Retained historical reproduction/calibration component; this implementation does not establish source-paper improvement success. The current metadata-only endpoint comparison retains all40 ordered source-author session scores and five separate method-minus-author session vectors. Published0.7271 and equation-generated references remain distinct; probability arrays are not reopened, and no population interval, native author reproduction, paper-win or readiness claim is added.
 
 Package-local task IDs do not override this registered definition; ownership links alone do not establish equivalent scientific scope.
 
