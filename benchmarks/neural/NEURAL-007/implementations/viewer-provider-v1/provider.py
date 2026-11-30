@@ -81,7 +81,8 @@ class Bridge:
     record receives private exact bodies (never HTTP headers) before any action
     emission. It must durably retain them or raise. No default sender exists.
     """
-    def __init__(self, *, task, condition, model, budget, send_json, input_token_bound, record):
+    def __init__(self, *, task, condition, model, budget, send_json, input_token_bound, record,
+                 policy_factory=None):
         need(type(model) is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}', model), 'Explicit model identity')
         need(type(budget) is Budget, 'Explicit budget')
         budget.validate()
@@ -90,7 +91,29 @@ class Bridge:
         self.rolling = condition == ROLLING_CONDITION
         need(not self.rolling or task == 'NEURAL-007', 'Rolling condition is sleep-only')
         need(not self.rolling or budget.max_images == 32, 'Prospective rolling condition fixes 32 image slots')
-        self.p, self.model, self.b = policy.Policy(task, SLEEP_CONDITION if self.rolling else condition), model, budget
+        selected_condition = SLEEP_CONDITION if self.rolling else condition
+        if policy_factory is None:
+            selected = policy.Policy(task, selected_condition)
+        else:
+            # Operator-owned dependency injection only. Participant JSON never
+            # selects or imports factory code; rolling remains the legacy route.
+            need(callable(policy_factory) and not self.rolling, 'Trusted non-rolling policy factory')
+            selected = policy_factory(task, selected_condition, budget=budget)
+            need(getattr(selected, 'task', None) == task
+                 and getattr(selected, 'condition', None) == selected_condition,
+                 'Factory policy task/condition mismatch')
+            need(all(callable(getattr(selected, name, None))
+                     for name in ('ready', 'schema', 'action', 'observe')),
+                 'Factory policy interface')
+            transport = getattr(selected, 't', None)
+            prefix = getattr(transport, 'PREFIX', None)
+            need(getattr(prefix, 'size', None) == 8 and callable(getattr(prefix, 'unpack', None))
+                 and callable(getattr(transport, 'unpack', None))
+                 and all(type(getattr(transport, name, None)) is int
+                         and getattr(transport, name) > 0 for name in ('HEADER_MAX', 'PNG_MAX')),
+                 'Factory policy frame interface')
+            need(getattr(selected, 'episode', False) is None, 'Fresh factory policy required')
+        self.p, self.model, self.b = selected, model, budget
         self.send_json, self.input_token_bound, self.record = send_json, input_token_bound, record
         self.used, self.sink_failed = False, False
         self.history, self.images, self.turns, self.provider_bytes = [], 0, 0, 0

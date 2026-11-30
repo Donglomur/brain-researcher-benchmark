@@ -19,10 +19,10 @@ PARSER_BINDING = 'pinned_previous_initializer_removed_v1'
 SOURCE_BASE = 'd15803fb8ab39d377563f56c99d3a21a81f65f1f'
 EXPECTED = {
     'epoch_provider': {'bytes': 16962, 'sha256': '4205f7d9c8ee6bd7c3ac6968bab5576f4c13a0d4944a2acb45d57356393b5d47'},
-    'epoch_visual': {'bytes': 15668, 'sha256': '003bc12b1e9340d56daa2de767ba9156574409361a9da4e953978a23fd0f5828'},
+    'epoch_visual': {'bytes': 15668, 'sha256': '5c974b5e9c853e3a35f4d1d54d12a4a001b8deb629d91bd3aa05826f7fd42e67'},
     'reasoning_provider': {'bytes': 10359, 'sha256': '02f30555f6c0ec317581d88e9bbed9d481396f5c0d668f574ea6d6bb6c6d3e77'},
-    'reasoning_bindings': {'bytes': 487, 'sha256': '6d216c24d45109531c774a7eecac61317b6f79547a567ed1495657ef7c8f03a9'},
-    'previous_provider': {'bytes': 18476, 'sha256': 'a41bff305cfbcba79c4317be59f97c5cbe7f68d3cbd06a942a523ffc491655fb'},
+    'reasoning_bindings': {'bytes': 487, 'sha256': '323406a52b294027a96cb1163c079f6632bb02230b3d6352580bd57f67da7e89'},
+    'previous_provider': {'bytes': 19949, 'sha256': 'd7dace4926354048a829189aa3d2a0ef98972fd315d33104ebecc7813815d56e'},
     'previous_policy': {'bytes': 12079, 'sha256': '4201c0cc95b8db65da3bb034651e0abe5fd9f0ac2456ad81c0ad0a79c0241cb2'},
     'previous_bindings': {'bytes': 885, 'sha256': '7a5cfab381098d0562fbfaecfeceefd7fb2da9b262cd91718b24a01d887f56cf'},
 }

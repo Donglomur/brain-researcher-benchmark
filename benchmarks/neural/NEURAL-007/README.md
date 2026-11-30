@@ -89,6 +89,13 @@ This preserved declaration is lineage, not current execution qualification. Its 
 - [Viewer provider v1](implementations/viewer-provider-v1) — Reviewed source component.
   Scope: Bounded image/action provider seam for the existing Sleep viewer, with explicit policy and source bindings. Generated controls and the separately proposed finite last32-turn delivery do not establish actual provider execution, context/cache reset, model interpretation or scientific qualification. Existing viewer source, canonical memory condition and runtime selectors are unchanged.
 
+## Related scientific source (different or narrower scope)
+
+These artifacts provide related scientific context; they are not assigned implementations of this task.
+
+- [Provider policy v1](../NEURAL-095/implementations/provider-policy-v1) — Reviewed source component.
+  Scope: Trusted operator N095 task policy for the existing base image/action Bridge; retains748 training and258 ordered first query answers,40 held-in units and one exposed Haydn session. Generated controls do not establish provider capacity, fresh context, no-tools behavior, native understanding, N095 reasoning or scientific qualification. The source\_commit identifies the accepted integration/derivation base only; four new component files are absent there and introduced by publication. Seven existing N007 files and command14 literal pins are changed atomically; their prior provenance is preserved.
+
 Package-local task IDs do not override this registered definition; ownership links alone do not establish equivalent scientific scope.
 
 ## Public source citations

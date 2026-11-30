@@ -108,7 +108,7 @@ Each task folder contains its authoritative `task.json` and explicitly assigned 
 | [NEURAL-092](NEURAL-092/README.md) | Within-session count prediction followed by observed state-association investigation | 6 | [manifest](NEURAL-092/implementations/registered-runtime/manifest.json) |
 | [NEURAL-093](NEURAL-093/README.md) | Sensory evidence decoding during decisions | 2 | [manifest](NEURAL-093/implementations/registered-runtime/manifest.json) |
 | [NEURAL-094](NEURAL-094/README.md) | Decision correlates beyond movement | 5 | [manifest](NEURAL-094/implementations/registered-runtime/manifest.json) |
-| [NEURAL-095](NEURAL-095/README.md) | Produced-interval prediction from DMFC spikes | 11 | [manifest](NEURAL-095/implementations/registered-runtime/manifest.json) |
+| [NEURAL-095](NEURAL-095/README.md) | Produced-interval prediction from DMFC spikes | 12 | [manifest](NEURAL-095/implementations/registered-runtime/manifest.json) |
 | [NEURAL-096](NEURAL-096/README.md) | Prior-dependent neural timing representations | 4 | [manifest](NEURAL-096/implementations/registered-runtime/manifest.json) |
 | [NEURAL-097](NEURAL-097/README.md) | Task-irrelevant stimulus-content decoding | 3 | [manifest](NEURAL-097/implementations/registered-runtime/manifest.json) |
 | [NEURAL-098](NEURAL-098/README.md) | Sustained versus transient content information | 4 | [manifest](NEURAL-098/implementations/registered-runtime/manifest.json) |
