@@ -21,7 +21,7 @@ import time
 ORIGINAL_OPERATION_ENABLED = False
 SCHEMA = "n007_epoch_host_preflight_v1"
 CASES = (("development-001", 2780), ("development-002", 2670))
-VISUAL_PIN = {"bytes": 15668, "sha256": "003bc12b1e9340d56daa2de767ba9156574409361a9da4e953978a23fd0f5828"}
+VISUAL_PIN = {"bytes": 15668, "sha256": "5c974b5e9c853e3a35f4d1d54d12a4a001b8deb629d91bd3aa05826f7fd42e67"}
 MAX_READ = 2 * 2**30
 MAX_WRITE = 32 * 2**20
 TERMINAL_RESERVE = 65536
