@@ -74,6 +74,7 @@ def assemble(public_path, reference_path, predictions_path, workspace_root, *, v
                 "generated source descriptors cannot be relabeled as publisher-authenticated")
     require(set(reference["animals"]) == {str(a) for a in ANIMALS}, "all source animals required")
     eligible = 0
+    captured_cf = {}
     for animal in ANIMALS:
         ref = reference["animals"][str(animal)]
         require(set(ref) == {"unit_ids", "eligible_mask"}
@@ -86,6 +87,11 @@ def assemble(public_path, reference_path, predictions_path, workspace_root, *, v
         require(np.all((np.isfinite(cf) & (cf > 0)) | np.isneginf(cf))
                 and np.array_equal(np.asarray(mask), np.isfinite(cf)),
                 "private mask does not match the authenticated public source CF columns")
+        captured_cf[str(animal)] = {
+            "source_array": dict(public["animals"][str(animal)]["characteristic_frequencies"]),
+            "units": [{"column_zero_based": column, "unit_id": ref["unit_ids"][column],
+                       "characteristic_frequency_hz": float(cf[column])}
+                      for column in range(UNITS) if mask[column]]}
         eligible += sum(mask)
     require(eligible == 3476, "original 3476-unit population is incomplete")
     public_cases, references, predictions = map(_cases, (public["cases"], reference["cases"], prediction["cases"]))
@@ -138,19 +144,82 @@ def assemble(public_path, reference_path, predictions_path, workspace_root, *, v
                 "public_manifest_sha256": public_pin,
                 "private_reference_sha256": reference_pin,
                 "scope": "operator_policy_declarations_are_not_independently_authenticated"},
-            "animals": reference["animals"], "cases": cases}
+            "animals": reference["animals"], "cases": cases,
+            "captured_characteristic_frequencies": {
+                "animals": captured_cf, "sha256": _canonical_hash(captured_cf)}}
+
+
+def _captured_cf(manifest):
+    """Validate the captured source-column join; never reopen a CF array.
+
+    The snapshot hash detects changes after assembly, not independent source
+    provenance. The existing public/source preparation pins retain that scope.
+    """
+    capture = manifest.get("captured_characteristic_frequencies")
+    require(type(capture) is dict and set(capture) == {"animals", "sha256"}
+            and is_sha(capture["sha256"]), "captured source CF companion required")
+    animals = capture["animals"]
+    require(type(animals) is dict and set(animals) == {str(a) for a in ANIMALS},
+            "complete source CF animal support required")
+    joined = {}
+    for animal in ANIMALS:
+        key = str(animal)
+        ref = manifest["animals"][key]
+        ids, mask = ref["unit_ids"], ref["eligible_mask"]
+        require(ids == [f"animal_{animal}:original_column_{c}" for c in range(UNITS)]
+                and type(mask) is list and len(mask) == UNITS
+                and all(type(v) is bool for v in mask), "source CF column identity changed")
+        captured = animals[key]
+        require(type(captured) is dict and set(captured) == {"source_array", "units"},
+                "invalid captured source CF fields")
+        descriptor = captured["source_array"]
+        require(type(descriptor) is dict and set(descriptor) == {"path", "sha256"}
+                and type(descriptor["path"]) is str and descriptor["path"]
+                and not Path(descriptor["path"]).is_absolute()
+                and is_sha(descriptor["sha256"]), "missing captured source CF identity")
+        rows = captured["units"]
+        columns = [c for c in range(UNITS) if mask[c]]
+        require(type(rows) is list and len(rows) == len(columns),
+                "complete source CF unit support required")
+        values = {}
+        for column, row in zip(columns, rows):
+            require(type(row) is dict and set(row) == {
+                "column_zero_based", "unit_id", "characteristic_frequency_hz"}
+                and type(row["column_zero_based"]) is int
+                and row["column_zero_based"] == column and row["unit_id"] == ids[column],
+                "captured CF unit/column identity changed")
+            value = row["characteristic_frequency_hz"]
+            require(type(value) in (float, int) and math.isfinite(value) and value > 0,
+                    "eligible source CF must be positive finite Hz")
+            values[(column, row["unit_id"])] = value
+        joined[key] = values
+    require(capture["sha256"] == _canonical_hash(animals), "captured source CF changed after assembly")
+    return joined
 
 
 def grade(manifest, workspace_root):
     path = Path(__file__).resolve().parent.parent / "source-equations-v1" / "scorer.py"
     scorer_bytes = path.read_bytes()
     require(hashlib.sha256(scorer_bytes).hexdigest() == SCORER_SHA256, "retained source-equation scorer changed")
+    cf_by_identity = _captured_cf(manifest)
     spec = importlib.util.spec_from_file_location("icnet_retained_source_equations", path)
     scorer = importlib.util.module_from_spec(spec)
     exec(compile(scorer_bytes, str(path), "exec"), scorer.__dict__)
     result = scorer.score_panel(manifest, workspace_root)
     result["input_adapter_schema"] = "icnet-original-inputs/v1"
     result["retained_scorer_sha256"] = SCORER_SHA256
+    for case in result["cases"]:
+        values = cf_by_identity[str(case["animal"])]
+        identities = [(row["column_zero_based"], row["unit_id"]) for row in case["by_unit"]]
+        require(len(identities) == len(values) and set(identities) == set(values),
+                "scored unit support differs from captured source CF")
+        for row, identity in zip(case["by_unit"], identities):
+            row["characteristic_frequency_hz"] = values[identity]
+    result["characteristic_frequency_sources"] = {
+        animal: dict(row["source_array"])
+        for animal, row in manifest["captured_characteristic_frequencies"]["animals"].items()}
+    result["characteristic_frequency_scope"] = (
+        "untrimmed_source_eligible_units; Fig4e_3406_unit_trim_and_associations_not_evaluated")
     return result
 
 

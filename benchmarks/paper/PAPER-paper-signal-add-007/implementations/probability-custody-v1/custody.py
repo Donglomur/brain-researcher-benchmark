@@ -19,7 +19,7 @@ import numpy as np
 PINS = {
     "original-inputs-v1/source.py": "9533cb8fc55f0185a80522081af258122f4788fb973fee7011551efd43b3284c",
     "original-inputs-v1/predictions.py": "84b0215d549c282f0d8a7683b49214c5b146d1ebab0d3d8395ea2571cb468b94",
-    "original-inputs-v1/grade.py": "63aed8d64d3670567234873cc5d11233a587f5edab344151228e84066b426778",
+    "original-inputs-v1/grade.py": "a98f2f9860dac345d36ed799f79220f474126b2ebc733cb443069da1574b56ec",
     "source-equations-v1/scorer.py": "c2643973762868391ea1d32b9c7ed54f546740f615db65bb2c920bc4ca9a493a",
 }
 SCHEMA = "icnet-probability-custody/v1"
