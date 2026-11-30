@@ -380,6 +380,10 @@ class VisualFull32Controls(unittest.TestCase):
         self.assertTrue(data['_session']._closed)
         self.assertIsNone(data['rows']._record)
 
+    # Reproduce the retained one-ULP deadline failure at its exact clock value.
+    # The method-scoped patch keeps generated HTTP custody on the same clock
+    # and restores the shared clock even when the test raises.
+    @patch.object(time, 'monotonic', new=lambda: float.fromhex('0x1.8b07d3599d99fp+6'))
     def test_09_real_session_transport_custody_audit_and_tamper(self):
         e = self.e; v, t, client, provider = e['v'], e['t'], e['client'], e['deps']['provider']
         data, deps, ordinal = e['data'], e['deps'], 29
@@ -420,7 +424,7 @@ class VisualFull32Controls(unittest.TestCase):
             v.write_new(root/'transport/END.json', v.encode(end))
         started = time.monotonic()
         cfg = provider.configuration(deps, session.query['trial_id'], 'generated-model', 100,
-                                     started + 28, limits, data)
+                                     min(started + limits['query_seconds'], manifest['deadline']) - 2, limits, data)
         config_body = client.encoded(cfg)
         g.write(proot / 'CONFIG.json', config_body)
         fd = os.open(custody, os.O_RDONLY | os.O_DIRECTORY)
