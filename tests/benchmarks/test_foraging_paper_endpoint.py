@@ -309,5 +309,138 @@ class ForagingEndpointTests(unittest.TestCase):
                 self.endpoint.main(incomplete)
 
 
+    def test_source_api_vectors_preserve_order_and_separate_comparators(self):
+        inputs = self.fixture()
+        component, replay = self.author_fixture(inputs[1])
+        component['sessions'] = dict(reversed(list(component['sessions'].items())))
+        replay['probabilities'] = dict(reversed(list(replay['probabilities'].items())))
+        for panel in inputs[0]['hidden_label_improvement'].values():
+            panel['sessions'] = dict(reversed(list(panel['sessions'].items())))
+        replay['author_component'].update(self.pin(component))
+        before = copy.deepcopy((inputs, component, replay))
+        report = self.compare(inputs, component, replay)
+        expected = [{'session_id': row['session_id'], 'source_member': row['source_member'],
+                     'balanced_accuracy': .5} for row in inputs[1]['records']]
+        self.assertEqual(report['author_api_reference_sessions'], expected)
+        for method in self.endpoint.METHODS:
+            pairs = report['methods'][method]['author_api_session_comparison']
+            self.assertEqual(len(pairs), 40)
+            for pair, source in zip(pairs, inputs[1]['records']):
+                candidate = inputs[0]['hidden_label_improvement'][method]['sessions'][source['session_id']]['balanced_accuracy']
+                self.assertEqual(pair, {'session_id': source['session_id'],
+                    'source_member': source['source_member'],
+                    'candidate_balanced_accuracy': candidate,
+                    'author_api_balanced_accuracy': .5,
+                    'balanced_accuracy_difference': candidate - .5})
+            self.assertEqual(sum(row['balanced_accuracy_difference'] for row in pairs) / 40,
+                             report['methods'][method]['difference_from_author_api_replay'])
+        self.assertEqual(report['operator_bnb_reconstruction'], .75)
+        self.assertEqual(report['author_replay'], .5)
+        self.assertEqual(report['methods']['A']['difference_from_operator_bnb'], .25)
+        self.assertEqual(report['methods']['A']['difference_from_author_api_replay'], .5)
+        self.assertEqual(report['author_replay_scope']['component'], self.pin(component))
+        self.assertFalse(report['author_replay_scope']['source_or_execution_authenticated_by_this_check'])
+        self.assertFalse(report['author_calibration_established'])
+        self.assertFalse(report['improvement_ready'])
+        self.assertIsNone(report['paper_win'])
+        self.assertIsNone(report['uncertainty']['population_interval'])
+        self.assertEqual((inputs, component, replay), before)
+        plain = self.endpoint.score_endpoint(*inputs)
+        self.assertNotIn('author_api_reference_sessions', plain)
+        self.assertTrue(all('author_api_session_comparison' not in row
+                            for row in plain['methods'].values()))
+
+    def test_source_api_vector_identity_retains_all_forty_zero_differences(self):
+        inputs = self.fixture()
+        component, replay = self.author_fixture(inputs[1])
+        candidate = inputs[0]['hidden_label_improvement']['A']
+        candidate['sessions'] = copy.deepcopy(component['sessions'])
+        candidate['equal_session']['balanced_accuracy'] = .5
+        report = self.compare(inputs, component, replay)
+        pairs = report['methods']['A']['author_api_session_comparison']
+        self.assertEqual([row['session_id'] for row in pairs],
+                         [row['session_id'] for row in inputs[1]['records']])
+        self.assertEqual([row['balanced_accuracy_difference'] for row in pairs], [0.] * 40)
+        self.assertEqual([row['candidate_balanced_accuracy'] for row in pairs], [.5] * 40)
+        self.assertEqual(report['methods']['A']['difference_from_author_api_replay'], 0.)
+        self.assertEqual(len(report['author_api_reference_sessions']), 40)
+
+    def test_source_api_vectors_expose_cancellation_hidden_by_old_summaries(self):
+        reports = []
+        for correct_counts in ((6, 4), (4, 6)):
+            inputs = self.fixture()
+            component, replay = self.author_fixture(inputs[1])
+            candidate = inputs[0]['hidden_label_improvement']['A']
+            candidate['sessions'] = copy.deepcopy(component['sessions'])
+            candidate['equal_session']['balanced_accuracy'] = .5
+            for source, correct in zip(inputs[1]['records'][-2:], correct_counts):
+                row = candidate['sessions'][source['session_id']]
+                self.assertEqual(row['class_counts'], [10, 10])
+                row.update(confusion_counts=[[correct, 10-correct], [10-correct, correct]],
+                           avoidance_recall=correct/10, escape_recall=correct/10,
+                           balanced_accuracy=correct/10)
+            reports.append(self.compare(inputs, component, replay))
+        first, second = (report['methods']['A']['author_api_session_comparison']
+                         for report in reports)
+        self.assertNotEqual(first, second)
+        self.assertEqual(first[-2]['balanced_accuracy_difference'], -first[-1]['balanced_accuracy_difference'])
+        self.assertGreater(first[-2]['balanced_accuracy_difference'], 0)
+        self.assertLess(second[-2]['balanced_accuracy_difference'], 0)
+        self.assertEqual(first[-2]['session_id'], second[-2]['session_id'])
+        for report in reports:
+            self.assertEqual(report['methods']['A']['difference_from_author_api_replay'], 0.)
+            self.assertFalse(report['methods']['A']['author_api_rat_descriptive_stability']['available'])
+            report.pop('author_api_reference_sessions')
+            for row in report['methods'].values():
+                row.pop('author_api_session_comparison')
+        # These distinct full vectors are indistinguishable through every old field.
+        self.assertEqual(reports[0], reports[1])
+
+    def test_source_api_vectors_refuse_missing_or_invalid_final_session(self):
+        for mutation in ('candidate', 'author', 'probability_descriptor', 'member', 'counts'):
+            inputs = self.fixture()
+            component, replay = self.author_fixture(inputs[1])
+            sid = inputs[1]['records'][-1]['session_id']
+            if mutation == 'candidate': inputs[0]['hidden_label_improvement']['A']['sessions'].pop(sid)
+            if mutation == 'author': component['sessions'].pop(sid)
+            if mutation == 'probability_descriptor': replay['probabilities'].pop(sid)
+            if mutation == 'member': component['sessions'][sid]['source_member'] = 'another_session.mat'
+            if mutation == 'counts': component['sessions'][sid]['confusion_counts'][1][0] -= 1
+            replay['author_component'].update(self.pin(component))
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                self.compare(inputs, component, replay)
+
+    def test_source_api_cli_late_session_failure_never_publishes_partial_vector(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            result, bundle, collection = self.fixture()
+            component, replay = self.author_fixture(bundle)
+            sid = bundle['records'][-1]['session_id']
+            component['sessions'][sid]['escape_recall'] = .1
+            replay['author_component'].update(self.pin(component))
+            def write(name, obj):
+                path = root/name
+                path.write_bytes((json.dumps(obj)+'\n').encode())
+                return path, self.pin(obj)
+            bp, bd = write('prepared.json', bundle)
+            collection['prepared'] = bd
+            cp, cd = write('collection.json', collection)
+            result['collection'] = cd
+            rp, rd = write('result.json', result)
+            ap, ad = write('AUTHOR_COMPONENT.json', component)
+            xp, xd = write('COMPONENT_RESULT.json', replay)
+            output = root/'comparison.json'
+            args = ['--result', str(rp), '--result-sha256', rd['sha256'],
+                    '--prepared', str(bp), '--prepared-sha256', bd['sha256'],
+                    '--collection', str(cp), '--collection-sha256', cd['sha256'],
+                    '--author-component', str(ap), '--author-component-sha256', ad['sha256'],
+                    '--author-result', str(xp), '--author-result-sha256', xd['sha256'],
+                    '--output', str(output)]
+            with self.assertRaisesRegex(ValueError, 'escape recall agrees with confusion'):
+                self.endpoint.main(args)
+            self.assertFalse(output.exists())
+            self.assertEqual(list(root.glob('*.f64')), [])
+
+
 if __name__ == '__main__':
     unittest.main()
