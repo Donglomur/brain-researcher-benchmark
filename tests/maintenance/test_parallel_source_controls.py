@@ -87,15 +87,15 @@ class ProcessControls(unittest.TestCase):
 
 
 class ManifestControls(unittest.TestCase):
-    def test_command_capacity_748_accepts_and_749_refuses(self):
+    def test_command_capacity_754_accepts_and_755_refuses(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);_,_,document=self.fixture(root)
             template=document['commands'][0]
-            document['commands']=[{**template,'id':'control%d'%index} for index in range(748)]
+            document['commands']=[{**template,'id':'control%d'%index} for index in range(754)]
             _,selected=launcher.validate_document(document,'stdlib')
             self.assertEqual(selected,document['commands'])
-            self.assertEqual(len(selected),748)
-            document['commands'].append({**template,'id':'control748','group':'other'})
+            self.assertEqual(len(selected),754)
+            document['commands'].append({**template,'id':'control754','group':'other'})
             with self.assertRaisesRegex(ValueError,'bounded command list required'):
                 launcher.validate_document(document,'stdlib')
 
@@ -1044,9 +1044,9 @@ class ShardControls(unittest.TestCase):
 
     def test_current_matrix_is_exhaustive_disjoint_and_uses_exact_interpreters(self):
         document=json.loads((ROOT/'benchmarks/integrity/parallel-source-controls.v1.json').read_text())
-        # The shared finite cap also reserves one row each for the selected N034/APCx successors.
-        self.assertEqual(launcher.MAX_COMMANDS,748)
-        self.assertGreaterEqual(len(document['commands']),746)
+        # The shared finite cap reserves all six selected later source suites.
+        self.assertEqual(launcher.MAX_COMMANDS,754)
+        self.assertGreaterEqual(len(document['commands']),749)
         self.assertLessEqual(len(document['commands']),launcher.MAX_COMMANDS)
         self.assertEqual(len(document['groups']),15)
         selected=[row for row in document['commands'] if row['id']=='PAPER-paper-method-029.command-04']
@@ -1075,6 +1075,53 @@ class ShardControls(unittest.TestCase):
                         and method.name.startswith('test_'))
         self.assertEqual(declared,expected)
         self.assertEqual(len(expected),28)
+        # Preserve the accepted DeepCaImX source row and its real success-report operands.
+        selected = [item for item in document['commands'] if item['id'] == 'PAPER-paper-method-013.command-03']
+        self.assertEqual(len(selected), 1)
+        selected_row = selected[0]
+        self.assertEqual({key: value for key, value in selected_row.items() if key != 'argv'}, {'id': 'PAPER-paper-method-013.command-03', 'task_id': 'PAPER-paper-method-013', 'group': 'scientific', 'runner': 'unittest', 'cwd': '.', 'expected_tests': 27, 'expected_skips': 0, 'timeout_seconds': 180, 'test_paths': ['benchmarks/paper/PAPER-paper-method-013/implementations/segmentation-comparison-v1/compare.py', 'benchmarks/paper/PAPER-paper-method-013/implementations/segmentation-comparison-v1/SOURCE_BINDINGS.json', 'benchmarks/paper/PAPER-paper-method-013/implementations/segmentation-comparison-v1/README.md', 'benchmarks/paper/PAPER-paper-method-013/implementations/segmentation-comparison-v1/tests/test_comparison.py', 'benchmarks/paper/PAPER-paper-method-013/implementations/source-panel-v1/source_panel.py', 'benchmarks/paper/PAPER-paper-method-013/implementations/source-panel-v1/roi_sources.json', 'benchmarks/paper/PAPER-paper-method-013/implementations/initial-evaluator-v1/evaluator.py'], 'fixtures': []})
+        self.assertEqual(selected_row['argv'][:4], ['${PYTHON}', '-I', '-B', '-c'])
+        self.assertEqual(selected_row['argv'][5:], ['${ARTIFACT_DIR}'])
+        self.assertEqual(len(selected_row['argv']), 6)
+        wrapper = ast.parse(selected_row['argv'][4])
+        literals = {node.targets[0].id: node.value for node in wrapper.body
+                    if isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name)}
+        expected = ['deepcaimx_comparison_ci.ComparisonTests.test_actual_prediction_loader_rejects_hash_mismatch_for_either_role', 'deepcaimx_comparison_ci.ComparisonTests.test_ambiguous_shared_detection_remains_fail_closed', 'deepcaimx_comparison_ci.ComparisonTests.test_author_label_and_successful_arithmetic_cannot_promote_scientific_status', 'deepcaimx_comparison_ci.ComparisonTests.test_complete_roster_and_late_depth_are_required_before_targets', 'deepcaimx_comparison_ci.ComparisonTests.test_complete_serialization_precedes_fresh_output_and_respects_byte_bound', 'deepcaimx_comparison_ci.ComparisonTests.test_empty_detections_keep_all_failed_videos_and_original_denominators', 'deepcaimx_comparison_ci.ComparisonTests.test_fixture_resource_admission_is_explicit_and_within_selected_caps', 'deepcaimx_comparison_ci.ComparisonTests.test_frame_shape_coordinate_policy_and_reference_changes_are_refused', 'deepcaimx_comparison_ci.ComparisonTests.test_fresh_output_and_cli_rejection_do_not_run_a_child_or_replace_report', 'deepcaimx_comparison_ci.ComparisonTests.test_identity_swap_and_shuffled_manifests_preserve_key_pairing', 'deepcaimx_comparison_ci.ComparisonTests.test_late_empty_reference_or_invalid_prediction_cannot_drop_a_video', 'deepcaimx_comparison_ci.ComparisonTests.test_late_source_failure_never_writes_partial_output', 'deepcaimx_comparison_ci.ComparisonTests.test_manifest_replacement_after_capture_cannot_change_pairing', 'deepcaimx_comparison_ci.ComparisonTests.test_mask_inputs_and_common_reference_are_not_mutated', 'deepcaimx_comparison_ci.ComparisonTests.test_mask_path_replacement_after_capture_does_not_change_scored_snapshot', 'deepcaimx_comparison_ci.ComparisonTests.test_method_identity_and_mask_submission_cannot_be_replaced_by_summaries', 'deepcaimx_comparison_ci.ComparisonTests.test_npy_parser_rejects_wrong_geometry_nonbinary_nonfinite_and_empty_roi', 'deepcaimx_comparison_ci.ComparisonTests.test_opposite_changes_survive_macro_cancellation_and_differ_from_roi_pooling', 'deepcaimx_comparison_ci.ComparisonTests.test_real_pair_is_identical_to_both_unchanged_single_method_scores', 'deepcaimx_comparison_ci.ComparisonTests.test_segmentation_requires_no_fake_traces_or_runtime', 'deepcaimx_comparison_ci.ComparisonTests.test_self_declared_changed_cache_hash_cannot_replace_original_target', 'deepcaimx_comparison_ci.ComparisonTests.test_source_injection_and_eight_donor_dependence_remain_explicit', 'deepcaimx_comparison_ci.ComparisonTests.test_source_mat_tamper_is_rejected_before_decode', 'deepcaimx_comparison_ci.ComparisonTests.test_strict_half_threshold_and_above_half_use_real_metric', 'deepcaimx_comparison_ci.ComparisonTests.test_strict_manifest_json_refuses_duplicate_and_nonfinite_before_target_read', 'deepcaimx_comparison_ci.DependencyTests.test_each_dependency_pin_refuses_tamper', 'deepcaimx_comparison_ci.DependencyTests.test_missing_dependency_is_not_a_partial_admission']
+        self.assertEqual(ast.literal_eval(literals['EXPECTED']), expected)
+        self.assertEqual(ast.literal_eval(literals['PINS']), [{'path': 'benchmarks/paper/PAPER-paper-method-013/implementations/segmentation-comparison-v1/compare.py', 'bytes': 12980, 'sha256': 'b5695b0cd8246bc036a06944d0c37997cc79bba1248968818c6e8bfed28c75ea'}, {'path': 'benchmarks/paper/PAPER-paper-method-013/implementations/segmentation-comparison-v1/SOURCE_BINDINGS.json', 'bytes': 2449, 'sha256': '1a87c438d5e156002aa804967de1d8ffac14a2d9bb3e80af314cc8730d11925e'}, {'path': 'benchmarks/paper/PAPER-paper-method-013/implementations/segmentation-comparison-v1/README.md', 'bytes': 4311, 'sha256': '9471a79a91f60a44174ffffdd54872a7bc296d11435e254021bd6d3abf57729a'}, {'path': 'benchmarks/paper/PAPER-paper-method-013/implementations/segmentation-comparison-v1/tests/test_comparison.py', 'bytes': 33073, 'sha256': '342ed117147602ae7df3a4f2e9bad77944f3fe1cc4ee153a62c7f76c78eec6ab'}, {'path': 'benchmarks/paper/PAPER-paper-method-013/implementations/source-panel-v1/source_panel.py', 'bytes': 13387, 'sha256': '44af5fc21105d956806fa57746a4ce9b3d0fbca505af4d770a95aceca27aac6b'}, {'path': 'benchmarks/paper/PAPER-paper-method-013/implementations/source-panel-v1/roi_sources.json', 'bytes': 3255, 'sha256': '1be99b9055a9dac1c7be20380aac204fe815e7be796c8cf6569e992f2e93499c'}, {'path': 'benchmarks/paper/PAPER-paper-method-013/implementations/initial-evaluator-v1/evaluator.py', 'bytes': 19913, 'sha256': 'd4c42871688a1e8f72a77db824ca16652840ddbb484b3bef0902d95172339c1c'}])
+        self.assertEqual(ast.literal_eval(literals['MODULE_NAME']), 'deepcaimx_comparison_ci')
+        self.assertEqual(ast.literal_eval(literals['TEST_PATH']), 'benchmarks/paper/PAPER-paper-method-013/implementations/segmentation-comparison-v1/tests/test_comparison.py')
+        declared_source = ast.parse((ROOT / 'benchmarks/paper/PAPER-paper-method-013/implementations/segmentation-comparison-v1/tests/test_comparison.py').read_text())
+        declared = sorted('deepcaimx_comparison_ci' + '.' + case.name + '.' + method.name
+                          for case in declared_source.body if isinstance(case, ast.ClassDef)
+                          for method in case.body if isinstance(method, ast.FunctionDef)
+                          and method.name.startswith('test_'))
+        self.assertEqual(declared, expected)
+        self.assertEqual(len(expected), 27)
+        self.assertEqual(document['groups']['scientific']['python'], '3.11.18')
+        self.assertEqual(document['groups']['scientific']['packages']['numpy'], '2.4.6')
+        self.assertEqual(document['groups']['scientific']['packages']['scipy'], '1.17.1')
+        final = wrapper.body[-1]
+        self.assertIsInstance(final, ast.Expr)
+        self.assertIsInstance(final.value, ast.Call)
+        self.assertIsInstance(final.value.func, ast.Name)
+        self.assertEqual(final.value.func.id, 'print')
+        self.assertEqual(len(final.value.args), 1)
+        serialization = final.value.args[0]
+        self.assertIsInstance(serialization, ast.Call)
+        self.assertIsInstance(serialization.func, ast.Attribute)
+        self.assertEqual(ast.dump(serialization.func, include_attributes=False),
+                         ast.dump(ast.parse('json.dumps', mode='eval').body, include_attributes=False))
+        self.assertIsInstance(serialization.args[0], ast.Dict)
+        fields = {ast.literal_eval(key): value for key, value in zip(
+            serialization.args[0].keys, serialization.args[0].values)}
+        for key, expression in {'strict_methods': 'observed', 'started': 'result.started_ids',
+                                'stopped': 'result.stopped_ids', 'succeeded': 'result.successful_ids'}.items():
+            self.assertIn(key, fields)
+            self.assertEqual(ast.dump(fields[key], include_attributes=False),
+                             ast.dump(ast.parse(expression, mode='eval').body, include_attributes=False))
+        self.assertIs(ast.literal_eval(fields['scientific_qualification']), False)
         before=json.dumps(document,sort_keys=True)
         workflow=(ROOT/'.github/workflows/parallel-source-controls.yml').read_text()
         section=workflow.split('        include:\n',1)[1].split('    env:\n',1)[0]
@@ -1285,8 +1332,8 @@ class Opener:
 
 
 class FixtureControls(unittest.TestCase):
-    def test_command_capacity_748_without_fixtures_and_749_refuses(self):
-        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(748)]}
+    def test_command_capacity_754_without_fixtures_and_755_refuses(self):
+        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(754)]}
         result,opener,_=self.run_fetch([])
         self.assertEqual(result['status'],'succeeded')
         self.assertEqual(result['response_bytes_read'],0)
