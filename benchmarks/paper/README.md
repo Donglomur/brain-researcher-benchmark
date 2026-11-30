@@ -88,7 +88,7 @@ Each task folder contains its authoritative `task.json` and explicitly assigned 
 | [PAPER-paper-method-020](PAPER-paper-method-020/README.md) | Neuro-Symbolic Decoding of Neural Activity | source_unresolved | source_unresolved | 3 | not linked |
 | [PAPER-paper-method-023](PAPER-paper-method-023/README.md) | EEGPT: Pretrained Transformer for Universal and Reliable Representation of EEG Signals | source_unresolved | source_unresolved | 3 | not linked |
 | [PAPER-paper-method-024](PAPER-paper-method-024/README.md) | CBraMod: A Criss-Cross Brain Foundation Model for EEG Decoding | source_unresolved | source_unresolved | 3 | not linked |
-| [PAPER-paper-method-029](PAPER-paper-method-029/README.md) | Inter-individual and inter-site neural code conversion without shared stimuli | source_unresolved | source_unresolved | 4 | not linked |
+| [PAPER-paper-method-029](PAPER-paper-method-029/README.md) | Inter-individual and inter-site neural code conversion without shared stimuli | source_unresolved | source_unresolved | 5 | not linked |
 | [PAPER-paper-method-030](PAPER-paper-method-030/README.md) | Robust self-supervised denoising of voltage imaging data using CellMincer | source_unresolved | source_unresolved | 4 | not linked |
 | [PAPER-paper-method-031](PAPER-paper-method-031/README.md) | Real-time self-supervised denoising for high-speed fluorescence neural imaging | source_unresolved | source_unresolved | 3 | not linked |
 | [PAPER-paper-method-032](PAPER-paper-method-032/README.md) | MindEye2: Shared-Subject Models Enable fMRI-To-Image With 1 Hour of Data | source_unresolved | design_ready | 2 | not linked |

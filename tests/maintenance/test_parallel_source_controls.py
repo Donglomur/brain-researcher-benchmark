@@ -1,4 +1,5 @@
 """Generated launcher controls; never import a benchmark implementation."""
+import ast
 import hashlib
 import importlib.util
 import io
@@ -86,15 +87,15 @@ class ProcessControls(unittest.TestCase):
 
 
 class ManifestControls(unittest.TestCase):
-    def test_command_capacity_745_accepts_and_746_refuses(self):
+    def test_command_capacity_748_accepts_and_749_refuses(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);_,_,document=self.fixture(root)
             template=document['commands'][0]
-            document['commands']=[{**template,'id':'control%d'%index} for index in range(745)]
+            document['commands']=[{**template,'id':'control%d'%index} for index in range(748)]
             _,selected=launcher.validate_document(document,'stdlib')
             self.assertEqual(selected,document['commands'])
-            self.assertEqual(len(selected),745)
-            document['commands'].append({**template,'id':'control745','group':'other'})
+            self.assertEqual(len(selected),748)
+            document['commands'].append({**template,'id':'control748','group':'other'})
             with self.assertRaisesRegex(ValueError,'bounded command list required'):
                 launcher.validate_document(document,'stdlib')
 
@@ -487,6 +488,37 @@ class ShardControls(unittest.TestCase):
 
     def test_current_matrix_is_exhaustive_disjoint_and_uses_exact_interpreters(self):
         document=json.loads((ROOT/'benchmarks/integrity/parallel-source-controls.v1.json').read_text())
+        # The shared finite cap also reserves one row each for the selected N034/APCx successors.
+        self.assertEqual(launcher.MAX_COMMANDS,748)
+        self.assertGreaterEqual(len(document['commands']),746)
+        self.assertLessEqual(len(document['commands']),launcher.MAX_COMMANDS)
+        self.assertEqual(len(document['groups']),15)
+        selected=[row for row in document['commands'] if row['id']=='PAPER-paper-method-029.command-04']
+        self.assertEqual(len(selected),1)
+        row=selected[0]
+        self.assertEqual((row['task_id'],row['group'],row['runner'],row['cwd']),
+                         ('PAPER-paper-method-029','numpy','unittest','.'))
+        self.assertEqual((row['expected_tests'],row['expected_skips'],row['timeout_seconds']),(28,0,180))
+        self.assertEqual(row['fixtures'],[])
+        self.assertEqual(row['test_paths'],['benchmarks/paper/PAPER-paper-method-029/implementations/published-bootstrap-companions-v1/tests/test_bootstrap_companions.py', 'benchmarks/paper/PAPER-paper-method-029/implementations/published-bootstrap-companions-v1/bootstrap_companions.py', 'benchmarks/paper/PAPER-paper-method-029/implementations/published-bootstrap-companions-v1/SOURCE_BINDINGS.json', 'benchmarks/paper/PAPER-paper-method-029/implementations/published-reference-v1/published_reference.py', 'benchmarks/paper/PAPER-paper-method-029/implementations/published-reference-continuous-v1/continuous.py', 'benchmarks/paper/PAPER-paper-method-029/implementations/initial-evaluator-v1/ncc_evaluator.py'])
+        self.assertEqual(document['groups']['numpy']['python'],'3.11.18')
+        self.assertEqual(document['groups']['numpy']['packages']['numpy'],'2.4.6')
+        self.assertEqual(row['argv'][:4],['${PYTHON}','-I','-B','-c'])
+        self.assertEqual(len(row['argv']),5)
+        wrapper=ast.parse(row['argv'][4])
+        rosters=[node.value for node in wrapper.body if isinstance(node,ast.Assign)
+                 and len(node.targets)==1 and isinstance(node.targets[0],ast.Name)
+                 and node.targets[0].id=='EXPECTED']
+        self.assertEqual(len(rosters),1)
+        expected=['paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_asymmetric_fixture_discriminates_rng_and_both_first_occurrence_orders', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_caller_cannot_change_bootstrap_seed_or_replicate_count', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_cancelling_late_pair_changes_remain_visible_in_full_support', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_complete_480_inputs_24_groups_and_72_unique_companions', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_empty_or_undefined_late_feature_support_is_not_omitted', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_every_companion_matches_independent_index_sampler_and_linear_quantiles', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_extra_or_relabelled_reference_support_is_refused_before_math', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_generated_arithmetic_cannot_promote_reference_or_scientific_status', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_global_numpy_rng_is_not_changed', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_identity_replay_has_480_and_72_exact_zero_differences', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_input_order_does_not_change_original_group_or_pair_correspondence', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_invalid_late_normalized_values_are_not_dropped_or_clipped', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_missing_late_reference_member_and_group_are_refused_before_math', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_replacement_self_rejection_and_bootstrap_mean_are_distinct', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_replay_cannot_omit_duplicate_or_replace_the_late_member', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_replay_provenance_and_population_declarations_are_required', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_runtime_records_exact_source_recipe_and_distinct_reduction_claims', 'paper029_bootstrap_companions_ci.BootstrapCompanionTests.test_summary_only_replay_cannot_replace_the_480_pair_values', 'paper029_bootstrap_companions_ci.DependencyAndBoundaryTests.test_all_three_exact_dependency_bodies_load_from_relocated_root', 'paper029_bootstrap_companions_ci.DependencyAndBoundaryTests.test_captured_inputs_are_parsed_without_reopening_mutated_paths', 'paper029_bootstrap_companions_ci.DependencyAndBoundaryTests.test_cli_rejects_bad_source_and_caller_bootstrap_options_without_child_processes', 'paper029_bootstrap_companions_ci.DependencyAndBoundaryTests.test_existing_output_is_never_replaced_even_on_failed_admission', 'paper029_bootstrap_companions_ci.DependencyAndBoundaryTests.test_late_invalid_replay_cannot_publish_a_partial_report', 'paper029_bootstrap_companions_ci.DependencyAndBoundaryTests.test_serialization_and_size_refusal_leave_no_output', 'paper029_bootstrap_companions_ci.DependencyAndBoundaryTests.test_strict_replay_json_fails_before_dependencies_or_output', 'paper029_bootstrap_companions_ci.DependencyAndBoundaryTests.test_tampering_each_dependency_body_is_refused', 'paper029_bootstrap_companions_ci.DependencyAndBoundaryTests.test_unauthenticated_source_csv_cannot_produce_an_output', 'paper029_bootstrap_companions_ci.DependencyAndBoundaryTests.test_unavailable_dependency_is_refused']
+        self.assertEqual(ast.literal_eval(rosters[0]),expected)
+        source=ast.parse((ROOT/row['test_paths'][0]).read_text())
+        declared=sorted('paper029_bootstrap_companions_ci.'+case.name+'.'+method.name
+                        for case in source.body if isinstance(case,ast.ClassDef)
+                        for method in case.body if isinstance(method,ast.FunctionDef)
+                        and method.name.startswith('test_'))
+        self.assertEqual(declared,expected)
+        self.assertEqual(len(expected),28)
         before=json.dumps(document,sort_keys=True)
         workflow=(ROOT/'.github/workflows/parallel-source-controls.yml').read_text()
         section=workflow.split('        include:\n',1)[1].split('    env:\n',1)[0]
@@ -697,8 +729,8 @@ class Opener:
 
 
 class FixtureControls(unittest.TestCase):
-    def test_command_capacity_745_without_fixtures_and_746_refuses(self):
-        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(745)]}
+    def test_command_capacity_748_without_fixtures_and_749_refuses(self):
+        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(748)]}
         result,opener,_=self.run_fetch([])
         self.assertEqual(result['status'],'succeeded')
         self.assertEqual(result['response_bytes_read'],0)

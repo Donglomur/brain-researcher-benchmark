@@ -1,0 +1,111 @@
+{
+  "schema": "deeprecon-source-bootstrap-bindings/v1",
+  "task_id": "PAPER-paper-method-029",
+  "source_commit": "c264167c2b5a0fa71709a58ae5b50a042f6d7a79",
+  "inspection_commit": "ba8c454b0e671fd30f3899af5b565875382edc40",
+  "publication_base_bound": false,
+  "dependency_pins": {
+    "reference": {
+      "path": "../published-reference-v1/published_reference.py",
+      "bytes": 12446,
+      "sha256": "3e4d5d23fbd740999f60b8deaaa9689db72bc3821f07259639716b70d60263f8"
+    },
+    "continuous": {
+      "path": "../published-reference-continuous-v1/continuous.py",
+      "bytes": 6327,
+      "sha256": "15e8a3a07ca7a26c925fda201aa5a1803c52646ccb19adf71066657ab66fd8aa"
+    },
+    "kernel": {
+      "path": "../initial-evaluator-v1/ncc_evaluator.py",
+      "bytes": 22288,
+      "sha256": "94555aa2dc263dbbd2887ec242a133d9cea437be606b71b4c24c4fb867617b6b"
+    }
+  },
+  "author_source": {
+    "url": "https://github.com/KamitaniLab/InterSiteNeuralCodeConversion/blob/c264167c2b5a0fa71709a58ae5b50a042f6d7a79/evaluation/conversion_accuracy/plot_figure.py",
+    "bytes": 11647,
+    "sha256": "638811c8038d1c0d43e03577d7ddd2243eb2bf9c5b061412288add7e51fd8566",
+    "function": "aggregate_results",
+    "lines": [
+      70,
+      142
+    ],
+    "license": "MIT; existing notice ../initial-evaluator-v1/SOURCE_LICENSE.txt"
+  },
+  "publisher_csv": {
+    "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs43588-025-00826-5/MediaObjects/43588_2025_826_MOESM4_ESM.csv",
+    "bytes": 15637,
+    "sha256": "f6beffbcad700f3e24208016daabe18d802805404f32a0585e2f9333fd4968fb",
+    "rows": 240,
+    "pair_axis_values": 480,
+    "redistributed_by_this_component": false
+  },
+  "complete_endpoint": {
+    "subjects": [
+      "sub01",
+      "sub02",
+      "sub03",
+      "sub04",
+      "sub05"
+    ],
+    "directed_nonself_pairs": 20,
+    "rois": [
+      "VC",
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "HVC"
+    ],
+    "methods": [
+      "brain_loss",
+      "content_loss"
+    ],
+    "axes": [
+      "pattern",
+      "profile"
+    ],
+    "groups": 24,
+    "statistics": [
+      "bootstrap_mean",
+      "percentile_2_5",
+      "percentile_97_5"
+    ],
+    "companions": 72
+  },
+  "sampling": {
+    "engine": "NumPy legacy RandomState; not default_rng",
+    "seed_per_group": 42,
+    "replicates": 1000,
+    "accepted_pairs_per_replicate": 20,
+    "source_order": [
+      "sub01",
+      "sub02",
+      "sub03",
+      "sub04",
+      "sub05"
+    ],
+    "target_order": [
+      "sub02",
+      "sub03",
+      "sub04",
+      "sub05",
+      "sub01"
+    ],
+    "draw_order": "source then target; replacement true; consume both before rejecting self pair",
+    "source_replicate_mean": "pandas.Series.mean",
+    "kernel_replicate_mean": "numpy.mean",
+    "summary_mean": "numpy.mean of 1000 replicate means",
+    "quantiles": "numpy.percentile at 2.5 and97.5, default linear interpolation",
+    "parity": "Requires a separately authenticated selected-runtime source oracle; no tolerance or historical runtime equivalence inferred."
+  },
+  "qualification": {
+    "scientific_reproduction": "not_established",
+    "scientific_improvement": "not_evaluated",
+    "historical_plot_runtime_identity": "not_established",
+    "independent_subject_uncertainty": "not_provided",
+    "native_data_or_model_lineage": "not_authenticated",
+    "paired_access_and_budgets": "unresolved"
+  },
+  "reference_scope": "Derived from exposed published pair means by the existing pinned source-reporting kernel; never native inference or a source-paper win."
+}
