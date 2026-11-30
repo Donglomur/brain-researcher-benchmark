@@ -47,14 +47,14 @@ Each task folder contains its authoritative `task.json` and explicitly assigned 
 | [NEURAL-031](NEURAL-031/README.md) | Spine structural-change prediction beyond baseline morphology | 9 | [manifest](NEURAL-031/implementations/registered-runtime/manifest.json) |
 | [NEURAL-032](NEURAL-032/README.md) | Coactivity and compartment investigation from measured spine plasticity | 3 | [manifest](NEURAL-032/implementations/registered-runtime/manifest.json) |
 | [NEURAL-033](NEURAL-033/README.md) | Kir and compartment interaction investigation with measured-data checks | 2 | [manifest](NEURAL-033/implementations/registered-runtime/manifest.json) |
-| [NEURAL-034](NEURAL-034/README.md) | Held-mouse recall-context decoding from processed astrocytic calcium | 15 | [manifest](NEURAL-034/implementations/registered-runtime/manifest.json) |
+| [NEURAL-034](NEURAL-034/README.md) | Held-mouse recall-context decoding from processed astrocytic calcium | 16 | [manifest](NEURAL-034/implementations/registered-runtime/manifest.json) |
 | [NEURAL-035](NEURAL-035/README.md) | Chronological astrocytic peak-order prediction within sessions | 5 | not linked |
 | [NEURAL-036](NEURAL-036/README.md) | Retrospective prediction of released glial-behavior state proxy | 3 | [manifest](NEURAL-036/implementations/registered-runtime/manifest.json) |
 | [NEURAL-037](NEURAL-037/README.md) | Acquisition-local held-condition calcium response prediction | 4 | [manifest](NEURAL-037/implementations/registered-runtime/manifest.json) |
 | [NEURAL-038](NEURAL-038/README.md) | Sensory-context modulation of optogenetic calcium response investigation | 4 | [manifest](NEURAL-038/implementations/registered-runtime/manifest.json) |
 | [NEURAL-039](NEURAL-039/README.md) | Natural-movie parcel-response encoding | 4 | [manifest](NEURAL-039/implementations/registered-runtime/manifest.json) |
 | [NEURAL-040](NEURAL-040/README.md) | Audio, visual and language contributions to fMRI | 2 | not linked |
-| [NEURAL-041](NEURAL-041/README.md) | Working-memory load decoding | 3 | [manifest](NEURAL-041/implementations/registered-runtime/manifest.json) |
+| [NEURAL-041](NEURAL-041/README.md) | Working-memory load decoding | 4 | [manifest](NEURAL-041/implementations/registered-runtime/manifest.json) |
 | [NEURAL-042](NEURAL-042/README.md) | Load-dependent theta-gamma coupling | 5 | [manifest](NEURAL-042/implementations/registered-runtime/manifest.json) |
 | [NEURAL-043](NEURAL-043/README.md) | Tongue-reach direction decoding from ALM | 3 | [manifest](NEURAL-043/implementations/registered-runtime/manifest.json) |
 | [NEURAL-044](NEURAL-044/README.md) | Tuning-dependent targeted perturbation responses | 3 | [manifest](NEURAL-044/implementations/registered-runtime/manifest.json) |
@@ -108,7 +108,7 @@ Each task folder contains its authoritative `task.json` and explicitly assigned 
 | [NEURAL-092](NEURAL-092/README.md) | Within-session count prediction followed by observed state-association investigation | 6 | [manifest](NEURAL-092/implementations/registered-runtime/manifest.json) |
 | [NEURAL-093](NEURAL-093/README.md) | Sensory evidence decoding during decisions | 2 | [manifest](NEURAL-093/implementations/registered-runtime/manifest.json) |
 | [NEURAL-094](NEURAL-094/README.md) | Decision correlates beyond movement | 5 | [manifest](NEURAL-094/implementations/registered-runtime/manifest.json) |
-| [NEURAL-095](NEURAL-095/README.md) | Produced-interval prediction from DMFC spikes | 11 | [manifest](NEURAL-095/implementations/registered-runtime/manifest.json) |
+| [NEURAL-095](NEURAL-095/README.md) | Produced-interval prediction from DMFC spikes | 12 | [manifest](NEURAL-095/implementations/registered-runtime/manifest.json) |
 | [NEURAL-096](NEURAL-096/README.md) | Prior-dependent neural timing representations | 4 | [manifest](NEURAL-096/implementations/registered-runtime/manifest.json) |
 | [NEURAL-097](NEURAL-097/README.md) | Task-irrelevant stimulus-content decoding | 3 | [manifest](NEURAL-097/implementations/registered-runtime/manifest.json) |
 | [NEURAL-098](NEURAL-098/README.md) | Sustained versus transient content information | 4 | [manifest](NEURAL-098/implementations/registered-runtime/manifest.json) |
@@ -126,7 +126,7 @@ Each task folder contains its authoritative `task.json` and explicitly assigned 
 | [NEURAL-SCOPE-20261114-AASD-REPORT](NEURAL-SCOPE-20261114-AASD-REPORT/README.md) | Offline reported-attention direction inference with motor and mixture controls | 3 | not linked |
 | [NEURAL-SCOPE-20261114-ABR-TRANSFER](NEURAL-SCOPE-20261114-ABR-TRANSFER/README.md) | Cross-laboratory auditory brainstem threshold inference from complete waveform stacks | 5 | not linked |
 | [NEURAL-SCOPE-20261114-FLY-ODOR-MEMORY](NEURAL-SCOPE-20261114-FLY-ODOR-MEMORY/README.md) | Retrospective held-horizon prediction of goal-aligned movement from odor-memory dynamics | 4 | not linked |
-| [NEURAL-SCOPE-20261114-FUS-DIRECTION](NEURAL-SCOPE-20261114-FUS-DIRECTION/README.md) | Calibrated target-direction inference from complete memory-period functional-ultrasound response fields | 7 | not linked |
+| [NEURAL-SCOPE-20261114-FUS-DIRECTION](NEURAL-SCOPE-20261114-FUS-DIRECTION/README.md) | Calibrated target-direction inference from complete memory-period functional-ultrasound response fields | 8 | not linked |
 | [NEURAL-SCOPE-20261114-HYPOTHALAMIC-DRIFT](NEURAL-SCOPE-20261114-HYPOTHALAMIC-DRIFT/README.md) | Predicting longitudinal state-selective calcium activity across identified neurons | 3 | not linked |
 | [NEURAL-SCOPE-20261114-LASER-EEG-REPORT](NEURAL-SCOPE-20261114-LASER-EEG-REPORT/README.md) | Calibrated cross-experiment reported-pain inference from complete laser-evoked EEG epochs | 3 | not linked |
 | [NEURAL-SCOPE-20261114-LOCALIZATION](NEURAL-SCOPE-20261114-LOCALIZATION/README.md) | Patch-identified neuron localization under channel degradation | 3 | not linked |
