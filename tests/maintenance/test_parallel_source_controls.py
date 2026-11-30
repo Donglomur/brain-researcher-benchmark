@@ -677,7 +677,7 @@ class ManifestControls(unittest.TestCase):
             'scope':'Generated admission fixture only; production profile unchanged.'}
         generated=b'# generated N004 source\n'
         generated_pin={'bytes':len(generated),'sha256':hashlib.sha256(generated).hexdigest()}
-        required=sorted({name for row in complete_rows for name in row['fixtures']})
+        required=sorted({name for row in complete_rows for name in row.get('fixtures', [])})
         for name in required:
             after['fixtures'][name].update(generated_pin)
         before=json.loads(json.dumps(after))
@@ -810,7 +810,7 @@ class ManifestControls(unittest.TestCase):
         before_paths={name for row in before_rows for name in row['test_paths']}
         source_names=sorted({name for row in rows for name in row['test_paths']})
         self.assertLessEqual(len(source_names),256)
-        fixture_ids=sorted({name for row in rows for name in row['fixtures']})
+        fixture_ids=sorted({name for row in rows for name in row.get('fixtures', [])})
         self.assertLessEqual(len(fixture_ids),64)
         generated=b'# generated neural008 admission source\n'
         changed=generated.replace(b'generated',b'Generated')
