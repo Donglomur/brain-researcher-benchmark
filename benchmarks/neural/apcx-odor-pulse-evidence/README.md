@@ -38,6 +38,8 @@ No legacy runtime declaration is linked to this registered ID. The current imple
 
 ## Implementation artifacts
 
+- [Direct count stdio v1](implementations/direct-count-stdio-v1) — Reviewed source component.
+  Scope: Trusted-host one-shot complete numeric session observation and first-final answer transport for the existing deposited Total\_pulse profile. Retains all 43 sessions, 2199 protected queries per condition, 900 unresolved trials, all seven scientific holds, and the original validator/response ABI/full86 assembler. Byte admission does not establish token/context fit, provider/no-tools/fresh-state isolation, scientific qualification or candidate performance. The source\_commit identifies the accepted integration/derivation base only. The four new component files are absent at that base and are introduced by this publication.
 - [Typed count stdio v1](implementations/typed-count-stdio-v1) — Reviewed source component.
   Scope: Local typed-count request/response transport preserves complete supplied APCx session observations and answer ABI. Host image display, transcript custody, fresh state and tool boundaries remain external; no OS isolation or participant competence is claimed.
 - [Typed count viewer v1](implementations/typed-count-viewer-v1) — Reviewed source component.

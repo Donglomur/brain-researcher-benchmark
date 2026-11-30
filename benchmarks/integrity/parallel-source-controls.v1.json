@@ -18304,6 +18304,42 @@
       "timeout_seconds": 120,
       "fixtures": [],
       "environment": {}
+    },
+    {
+      "id": "apcx-odor-pulse-evidence-direct-count-stdio-v1-command-01",
+      "task_id": "apcx-odor-pulse-evidence",
+      "group": "stdlib-a",
+      "runner": "unittest",
+      "expected_tests": 18,
+      "expected_skips": 0,
+      "argv": [
+        "${PYTHON}",
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "import json\nimport unittest\n\nexpected = ['test_bridge.DirectControls.test_all86_responses_reach_unchanged_assembler_without_owner_reads', 'test_bridge.DirectControls.test_answer_byte_bound_includes_whitespace_without_truncation', 'test_bridge.DirectControls.test_both_conditions_keep_identical_queries_and_explicit_different_support', 'test_bridge.DirectControls.test_capacity_exact_boundary_and_no_partial_output_below', 'test_bridge.DirectControls.test_cross_session_and_cross_condition_answers_refused', 'test_bridge.DirectControls.test_duplicate_keys_invalid_utf8_extra_fields_and_empty_answers_refused', 'test_bridge.DirectControls.test_every_unit_bin_and_max_int32_is_preserved_without_first500_fill', 'test_bridge.DirectControls.test_invalid_capacity_refused_before_input_or_output', 'test_bridge.DirectControls.test_main_emits_one_whole_observation_and_original_response', 'test_bridge.DirectControls.test_missing_duplicate_extra_and_support_case_answers_cannot_finish', 'test_bridge.DirectControls.test_nonfinite_boolean_string_and_extreme_integer_counts_refused', 'test_bridge.DirectControls.test_nonordinary_or_oversized_episode_refused', 'test_bridge.DirectControls.test_output_failure_never_consumes_an_answer_or_claims_success', 'test_bridge.DirectControls.test_preparation_detaches_source_and_retains_complete_support_labels', 'test_bridge.DirectControls.test_real_cli_complete_pipe_and_natural_exit', 'test_bridge.DirectControls.test_source_and_episode_pin_refusal_never_executes_untrusted_source', 'test_bridge.DirectControls.test_target_metadata_and_wrong_document_refused_before_channel', 'test_bridge.DirectControls.test_trailing_second_answer_is_not_a_retry_or_replacement']\nif len(expected) != 18 or len(set(expected)) != 18:\n    raise RuntimeError('Exact nonempty 18-method accepted roster required')\nsuite = unittest.defaultTestLoader.discover('.', pattern='test_bridge.py')\ndef flatten(value):\n    for item in value:\n        if isinstance(item, unittest.TestSuite):\n            yield from flatten(item)\n        else:\n            yield item\nloaded = [test.id() for test in flatten(suite)]\nif loaded != expected:\n    raise RuntimeError('Discovered APCx methods differ from the accepted ordered roster: ' + repr(loaded))\nclass StrictResult(unittest.TextTestResult):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n        self.started_ids = []\n        self.stopped_ids = []\n        self.successful_ids = []\n    def startTest(self, test):\n        self.started_ids.append(test.id())\n        super().startTest(test)\n    def stopTest(self, test):\n        self.stopped_ids.append(test.id())\n        super().stopTest(test)\n    def addSuccess(self, test):\n        self.successful_ids.append(test.id())\n        super().addSuccess(test)\nresult = unittest.TextTestRunner(verbosity=2, failfast=True, resultclass=StrictResult).run(suite)\nreport = {'controls': 'apcx-direct-count-stdio-generated', 'scientific_qualification': False,\n          'discovered_ids': loaded, 'testsRun': result.testsRun,\n          'started_ids': result.started_ids, 'stopped_ids': result.stopped_ids,\n          'successful_ids': result.successful_ids, 'errors': len(result.errors),\n          'failures': len(result.failures), 'skips': len(result.skipped),\n          'expectedFailures': len(result.expectedFailures),\n          'unexpectedSuccesses': len(result.unexpectedSuccesses)}\nprint(json.dumps(report, sort_keys=True), flush=True)\nif (result.testsRun != 18 or result.started_ids != expected or result.stopped_ids != expected\n        or result.successful_ids != expected or result.errors or result.failures or result.skipped\n        or result.expectedFailures or result.unexpectedSuccesses or not result.wasSuccessful()):\n    raise RuntimeError('All 18 APCx controls must start, stop and succeed exactly once with zero exceptional outcomes')\n"
+      ],
+      "cwd": "benchmarks/neural/apcx-odor-pulse-evidence/implementations/direct-count-stdio-v1",
+      "test_paths": [
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/deposited-label-score-v2/score_admission.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/deposited-label-score-v2/task.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/deposited-label/census_core.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/deposited-label/episode_boundary.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/deposited-label/grader.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/deposited-label/json_interface.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/deposited-label/native_io.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/deposited-label/participant_core.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/deposited-label/profile_prepare.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/deposited-label/reference_protocol.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/deposited-label/released_profile.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/direct-count-stdio-v1/README.md",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/direct-count-stdio-v1/SOURCE_BINDINGS.json",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/direct-count-stdio-v1/bridge.py",
+        "benchmarks/neural/apcx-odor-pulse-evidence/implementations/direct-count-stdio-v1/test_bridge.py"
+      ],
+      "timeout_seconds": 180,
+      "environment": {}
     }
   ],
   "source_only_assignments": [

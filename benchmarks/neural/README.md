@@ -131,7 +131,7 @@ Each task folder contains its authoritative `task.json` and explicitly assigned 
 | [NEURAL-SCOPE-20261114-LASER-EEG-REPORT](NEURAL-SCOPE-20261114-LASER-EEG-REPORT/README.md) | Calibrated cross-experiment reported-pain inference from complete laser-evoked EEG epochs | 3 | not linked |
 | [NEURAL-SCOPE-20261114-LOCALIZATION](NEURAL-SCOPE-20261114-LOCALIZATION/README.md) | Patch-identified neuron localization under channel degradation | 3 | not linked |
 | [NEURAL-SCOPE-20261114-STROOP](NEURAL-SCOPE-20261114-STROOP/README.md) | Cross-person, unseen-session Stroop condition inference from frontal fNIRS | 3 | not linked |
-| [apcx-odor-pulse-evidence](apcx-odor-pulse-evidence/README.md) | Recover odor-pulse quantity and temporal sensory evidence from anterior piriform spike trains | 4 | not linked |
+| [apcx-odor-pulse-evidence](apcx-odor-pulse-evidence/README.md) | Recover odor-pulse quantity and temporal sensory evidence from anterior piriform spike trains | 5 | not linked |
 | [clinical-ccep-stimulation-attribution](clinical-ccep-stimulation-attribution/README.md) | Anatomical stimulation-site attribution from complete VTC evoked responses | 6 | not linked |
 | [clinical-dosei-responsiveness](clinical-dosei-responsiveness/README.md) | Recorded bedside responsiveness from native marker-relative EEG | 21 | not linked |
 | [clinical-sensefog-stn-state](clinical-sensefog-stn-state/README.md) | Participant-held gait-state inference from bilateral STN LFP | 4 | not linked |
