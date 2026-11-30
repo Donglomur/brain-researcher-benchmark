@@ -41,6 +41,8 @@ This preserved declaration is lineage, not current execution qualification. Its 
 
 - [Registered runtime](implementations/registered-runtime) — Catalog registered source package.
   Scope: This is the source package currently selected by the published catalog; current does not assert executable/scientific qualification.
+- [Matched packet admission v1](implementations/matched-packet-admission-v1) — Reviewed source component.
+  Scope: Matched packet admission selects one case and one feature family from the trusted operator bundle, with twenty generated source controls and all original NEURAL-043 scientific holds preserved. It does not activate the preserved runtime, establish caller/process/provider isolation, authentic source population or grid/anatomy equivalence, native understanding, scientific performance or readiness. The source\_commit is the accepted construction derivation base: these four new component files were absent there and are introduced by this later publication; final publication parent is separately bound.
 - [Direction scoring v2](implementations/direction-scoring-v2) — Reviewed source component.
   Scope: NEURAL-043 direction scoring, version 2. This registration records the reviewed source scope and its generated controls only; it does not activate a runtime or establish authentic-data execution, native interpretation, model performance or scientific qualification.
 

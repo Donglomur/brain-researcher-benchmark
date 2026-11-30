@@ -1046,7 +1046,7 @@ class ShardControls(unittest.TestCase):
         document=json.loads((ROOT/'benchmarks/integrity/parallel-source-controls.v1.json').read_text())
         # The shared finite cap reserves all six selected later source suites.
         self.assertEqual(launcher.MAX_COMMANDS,754)
-        self.assertGreaterEqual(len(document['commands']),749)
+        self.assertGreaterEqual(len(document['commands']),750)
         self.assertLessEqual(len(document['commands']),launcher.MAX_COMMANDS)
         self.assertEqual(len(document['groups']),15)
         selected=[row for row in document['commands'] if row['id']=='PAPER-paper-method-029.command-04']
@@ -1099,6 +1099,53 @@ class ShardControls(unittest.TestCase):
                           and method.name.startswith('test_'))
         self.assertEqual(declared, expected)
         self.assertEqual(len(expected), 27)
+        self.assertEqual(document['groups']['scientific']['python'], '3.11.18')
+        self.assertEqual(document['groups']['scientific']['packages']['numpy'], '2.4.6')
+        self.assertEqual(document['groups']['scientific']['packages']['scipy'], '1.17.1')
+        final = wrapper.body[-1]
+        self.assertIsInstance(final, ast.Expr)
+        self.assertIsInstance(final.value, ast.Call)
+        self.assertIsInstance(final.value.func, ast.Name)
+        self.assertEqual(final.value.func.id, 'print')
+        self.assertEqual(len(final.value.args), 1)
+        serialization = final.value.args[0]
+        self.assertIsInstance(serialization, ast.Call)
+        self.assertIsInstance(serialization.func, ast.Attribute)
+        self.assertEqual(ast.dump(serialization.func, include_attributes=False),
+                         ast.dump(ast.parse('json.dumps', mode='eval').body, include_attributes=False))
+        self.assertIsInstance(serialization.args[0], ast.Dict)
+        fields = {ast.literal_eval(key): value for key, value in zip(
+            serialization.args[0].keys, serialization.args[0].values)}
+        for key, expression in {'strict_methods': 'observed', 'started': 'result.started_ids',
+                                'stopped': 'result.stopped_ids', 'succeeded': 'result.successful_ids'}.items():
+            self.assertIn(key, fields)
+            self.assertEqual(ast.dump(fields[key], include_attributes=False),
+                             ast.dump(ast.parse(expression, mode='eval').body, include_attributes=False))
+        self.assertIs(ast.literal_eval(fields['scientific_qualification']), False)
+        # Preserve the accepted N043 source row and its real success-report operands.
+        selected = [item for item in document['commands'] if item['id'] == 'NEURAL-043.command-02']
+        self.assertEqual(len(selected), 1)
+        selected_row = selected[0]
+        self.assertEqual({key: value for key, value in selected_row.items() if key != 'argv'}, {'id': 'NEURAL-043.command-02', 'task_id': 'NEURAL-043', 'group': 'scientific', 'runner': 'unittest', 'cwd': '.', 'expected_tests': 20, 'expected_skips': 0, 'timeout_seconds': 120, 'test_paths': ['benchmarks/neural/NEURAL-043/implementations/matched-packet-admission-v1/matched_packets.py', 'benchmarks/neural/NEURAL-043/implementations/matched-packet-admission-v1/test_matched_packets.py', 'benchmarks/neural/NEURAL-043/implementations/matched-packet-admission-v1/SOURCE_PINS.json', 'benchmarks/neural/NEURAL-043/implementations/matched-packet-admission-v1/README.md', 'benchmarks/neural/NEURAL-043/implementations/registered-runtime/source/alm/__init__.py', 'benchmarks/neural/NEURAL-043/implementations/registered-runtime/source/alm/contracts.py', 'benchmarks/neural/NEURAL-043/implementations/registered-runtime/source/alm/splits.py', 'benchmarks/neural/NEURAL-043/implementations/registered-runtime/source/alm/prediction.py', 'benchmarks/neural/NEURAL-043/implementations/registered-runtime/source/alm/packets.py', 'benchmarks/neural/NEURAL-043/implementations/direction-scoring-v2/direction_scorer.py'], 'fixtures': []})
+        self.assertEqual(selected_row['argv'][:3], ['${PYTHON}', '-B', '-c'])
+        self.assertEqual(selected_row['argv'][4:], ['${ARTIFACT_DIR}'])
+        self.assertEqual(len(selected_row['argv']), 5)
+        wrapper = ast.parse(selected_row['argv'][3])
+        literals = {node.targets[0].id: node.value for node in wrapper.body
+                    if isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name)}
+        expected = ['test_matched_packets.MatchedPacketTests.test_class_order_drift', 'test_matched_packets.MatchedPacketTests.test_closed_public_bundle', 'test_matched_packets.MatchedPacketTests.test_complete_fold_roster_required', 'test_matched_packets.MatchedPacketTests.test_consistent_source_reordering', 'test_matched_packets.MatchedPacketTests.test_declared_grid_drift', 'test_matched_packets.MatchedPacketTests.test_duplicate_training_source_identity', 'test_matched_packets.MatchedPacketTests.test_failed_construction_preserves_inputs', 'test_matched_packets.MatchedPacketTests.test_feature_axis_drift', 'test_matched_packets.MatchedPacketTests.test_missing_family_or_case', 'test_matched_packets.MatchedPacketTests.test_original_matrix_parity_16_and_25', 'test_matched_packets.MatchedPacketTests.test_packet_numeric_drift', 'test_matched_packets.MatchedPacketTests.test_private_canaries_absent', 'test_matched_packets.MatchedPacketTests.test_private_key_validation', 'test_matched_packets.MatchedPacketTests.test_query_family_order_drift', 'test_matched_packets.MatchedPacketTests.test_shared_non_estimable_disposition', 'test_matched_packets.MatchedPacketTests.test_source_identity_overlap_distinct_indices', 'test_matched_packets.MatchedPacketTests.test_source_pin_drift', 'test_matched_packets.MatchedPacketTests.test_training_family_order_drift', 'test_matched_packets.MatchedPacketTests.test_training_target_drift', 'test_matched_packets.MatchedPacketTests.test_unchanged_scorer_outputs']
+        self.assertEqual(ast.literal_eval(literals['EXPECTED']), expected)
+        self.assertEqual(ast.literal_eval(literals['PINS']), [{'path': 'benchmarks/neural/NEURAL-043/implementations/matched-packet-admission-v1/matched_packets.py', 'bytes': 18386, 'sha256': '2f4952295bf1e2cc99c32c9e29ebbc39243b0c767810966cb1df5c0de9b053f4'}, {'path': 'benchmarks/neural/NEURAL-043/implementations/matched-packet-admission-v1/test_matched_packets.py', 'bytes': 17282, 'sha256': 'e69bd35746f9c0f0003718488f5377f0a68469305781af7e3a3e28eef885b07d'}, {'path': 'benchmarks/neural/NEURAL-043/implementations/matched-packet-admission-v1/SOURCE_PINS.json', 'bytes': 2297, 'sha256': '1dfa031ac92cf40dc87f18d57d4ebcbc7a6557a09aa9065f625378c04616bf29'}, {'path': 'benchmarks/neural/NEURAL-043/implementations/matched-packet-admission-v1/README.md', 'bytes': 8166, 'sha256': '2a31c34d21235107b116cc35e88ec723600e5ab4b9906b91f4d72fd55c7362e0'}, {'path': 'benchmarks/neural/NEURAL-043/implementations/registered-runtime/source/alm/__init__.py', 'bytes': 83, 'sha256': '736dab1ccf4032d1b08ea5ee1d8d5fe13a9a3aecaf24e63546564734407464a3'}, {'path': 'benchmarks/neural/NEURAL-043/implementations/registered-runtime/source/alm/contracts.py', 'bytes': 3578, 'sha256': '168858c7ce4e42e163b6378cfa7bb6b5db7ee1c88c1273ebf7f8ccee64525b45'}, {'path': 'benchmarks/neural/NEURAL-043/implementations/registered-runtime/source/alm/splits.py', 'bytes': 2685, 'sha256': '0ed8a4cdb96b278e830f3505d9130988b5668a1936fc3ebf95c9fb069cc885f8'}, {'path': 'benchmarks/neural/NEURAL-043/implementations/registered-runtime/source/alm/prediction.py', 'bytes': 3220, 'sha256': '2c5ebeedf1d9aa34d1e903f5cadb249250baea5d490686eda607ca01568ac74e'}, {'path': 'benchmarks/neural/NEURAL-043/implementations/registered-runtime/source/alm/packets.py', 'bytes': 3309, 'sha256': '22e907ccda941622525e8f79cbefda6eeccf37c41612ec829d9aa87fb158f70e'}, {'path': 'benchmarks/neural/NEURAL-043/implementations/direction-scoring-v2/direction_scorer.py', 'bytes': 14684, 'sha256': '366c064e5d2018c37f64fff5af0e736c38e556d2301f04b1c33fb5157241aed0'}])
+        self.assertEqual(ast.literal_eval(literals['MODULE_NAME']), 'test_matched_packets')
+        self.assertEqual(ast.literal_eval(literals['TEST_PATH']), 'benchmarks/neural/NEURAL-043/implementations/matched-packet-admission-v1/test_matched_packets.py')
+        declared_source = ast.parse((ROOT / 'benchmarks/neural/NEURAL-043/implementations/matched-packet-admission-v1/test_matched_packets.py').read_text())
+        declared = sorted('test_matched_packets' + '.' + case.name + '.' + method.name
+                          for case in declared_source.body if isinstance(case, ast.ClassDef)
+                          for method in case.body if isinstance(method, ast.FunctionDef)
+                          and method.name.startswith('test_'))
+        self.assertEqual(declared, expected)
+        self.assertEqual(len(expected), 20)
         self.assertEqual(document['groups']['scientific']['python'], '3.11.18')
         self.assertEqual(document['groups']['scientific']['packages']['numpy'], '2.4.6')
         self.assertEqual(document['groups']['scientific']['packages']['scipy'], '1.17.1')
