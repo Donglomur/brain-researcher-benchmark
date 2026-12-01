@@ -55,6 +55,21 @@ PINNED_SOURCE_RESOURCES = {
         "bytes": 25721,
         "sha256": "56e99301faa09b2ef4f583e75a200d5473193d87a2b57f7dde1146f837b94a72",
     },
+    'benchmarks/neural/NEURAL-032/implementations/conditional-association-prototype-v1/evidence/complete-report-controls.raw.log': {
+        "mode": "100644",
+        "bytes": 8228,
+        "sha256": "f3b5da62ee20432df1903fadc34ab6e0670e337f1bbeeb00c6243c3cc38788ee",
+    },
+    'benchmarks/neural/NEURAL-032/implementations/conditional-association-prototype-v1/evidence/core-controls.raw.log': {
+        "mode": "100644",
+        "bytes": 6101,
+        "sha256": "851fcc795690d8ee9589ef7654b83c79f622180198fdbbac73e4753c3f078f15",
+    },
+    'benchmarks/neural/NEURAL-032/implementations/conditional-association-prototype-v1/evidence/projected-rows-controls.raw.log': {
+        "mode": "100644",
+        "bytes": 4771,
+        "sha256": "a88cc2443fe652e67eac7525387dea0a89c2cc078085ca70c4d522116d770bf4",
+    },
 }
 RETIRED_ROOTS = ("authoring", "components", "artifacts-build", "verification", "results", "tools",
                  "benchmarks/neuroscience", "benchmarks/manifests",
