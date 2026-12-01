@@ -1,8 +1,9 @@
 ## Problem and result
 
 <!-- Describe the concrete problem or trigger, then the resulting behavior.
-Keep one complete, independent change in this PR, with its coupled tests and
-required current source bindings. -->
+Describe one complete change, or a selected batch of related changes with one
+coherent, independently reviewed commit per change. Include coupled tests and
+required current source bindings; report validation for the combined result. -->
 
 ## Validation
 
@@ -16,7 +17,7 @@ passing or generated controls as authentic-data or model evidence. -->
 change to scientific scope or qualification. A short scope statement is enough
 for a documentation-only change. -->
 
-Follow the [contribution workflow](https://github.com/Donglomur/brain-researcher-benchmark/blob/publish/neuroscience-200/CONTRIBUTING.md#one-change-per-pull-request):
+Follow the [contribution workflow](https://github.com/Donglomur/brain-researcher-benchmark/blob/publish/neuroscience-200/CONTRIBUTING.md#commits-and-pull-requests):
 verify the fork and base and complete required checks and review. Keep only one
 open, unmerged PR in this serial delivery queue; unrelated contributors' PRs are
 outside this limit. The next queued PR may start after this normal merge and its

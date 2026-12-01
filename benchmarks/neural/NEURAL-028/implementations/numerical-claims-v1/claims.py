@@ -10,7 +10,7 @@ from pathlib import Path
 
 TASK_ID = "NEURAL-028"
 SCHEMA = "neural028-numerical-claims/v1"
-REFERENCE_SHA256 = "cc7ed7ef1d95de3b92a44cd429f7b3054a4e794dc090d100f8da846bc28ebe25"
+REFERENCE_SHA256 = "0d3a5f57d195aecedf72cf9036cd167e8896a38d75e20a62b5be91222261e366"
 ATOL = 1e-8
 RTOL = 1e-6
 HERE = Path(__file__).resolve().parent

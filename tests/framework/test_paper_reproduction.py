@@ -511,5 +511,56 @@ class PairTests(unittest.TestCase):
         self.assertTrue(paper.summary(None, reproduction, improvement)["errors"])
 
 
+
+class ImprovementSourceIdentityTests(unittest.TestCase):
+    """An unavailable reproduction run cannot loosen original-task identity."""
+
+    def improvement_only(self):
+        reproduction, improvement, outcomes, _, result = fixture()
+        outcomes["pairing"]["reproduction"].update(status="unresolved", protocol=None)
+        return reproduction, improvement, outcomes, result
+
+    def improvement_receipt(self, outcomes, result):
+        receipt = receipt_for(outcomes, result, outcome="improvement")
+        return receipt
+
+    def test_improvement_available_without_reproduction_protocol(self):
+        reproduction, improvement, outcomes, result = self.improvement_only()
+        self.assertEqual(paper.outcomes_validate(outcomes, reproduction, improvement), [])
+        receipt = self.improvement_receipt(outcomes, result)
+        admitted = paper.admit_outcome(outcomes, reproduction, improvement, receipt)
+        self.assertTrue(admitted["metadata_admitted"], admitted)
+        self.assertTrue(admitted["criterion_satisfied"], admitted)
+        self.assertEqual(admitted["scientific_outcome"], "unknown")
+        report = paper.summary(outcomes, reproduction, improvement, [receipt])
+        self.assertEqual(report["errors"], [])
+        self.assertEqual([cell["condition_available"] for cell in report["cells"]],
+                         [False, False, True, True])
+        self.assertTrue(all(cell["scientific_outcome"] == "unknown" for cell in report["cells"]))
+
+    def test_improvement_only_preserves_each_original_evaluation_identity(self):
+        for identity in ("cohort", "split", "panel", "observations", "metric", "aggregation"):
+            with self.subTest(identity=identity):
+                reproduction, improvement, outcomes, result = self.improvement_only()
+                outcomes["pairing"]["improvement"]["protocol"]["evaluation_identity"][identity] = "f" * 64
+                errors = paper.outcomes_validate(outcomes, reproduction, improvement)
+                self.assertTrue(any("original" in error and "evaluation_identity" in error for error in errors), errors)
+                receipt = self.improvement_receipt(outcomes, result)
+                admitted = paper.admit_outcome(outcomes, reproduction, improvement, receipt)
+                self.assertFalse(admitted["metadata_admitted"], admitted)
+                self.assertIsNone(admitted["criterion_satisfied"])
+                self.assertEqual(admitted["scientific_outcome"], "unknown")
+
+    def test_improvement_only_preserves_original_authentic_data(self):
+        reproduction, improvement, outcomes, result = self.improvement_only()
+        outcomes["pairing"]["improvement"]["protocol"]["computation"]["authentic_data_manifest_sha256"] = "f" * 64
+        errors = paper.outcomes_validate(outcomes, reproduction, improvement)
+        self.assertTrue(any("original" in error and "data" in error for error in errors), errors)
+        receipt = self.improvement_receipt(outcomes, result)
+        admitted = paper.admit_outcome(outcomes, reproduction, improvement, receipt)
+        self.assertFalse(admitted["metadata_admitted"], admitted)
+        self.assertIsNone(admitted["criterion_satisfied"])
+        self.assertEqual(admitted["scientific_outcome"], "unknown")
+
 if __name__ == "__main__":
     unittest.main()

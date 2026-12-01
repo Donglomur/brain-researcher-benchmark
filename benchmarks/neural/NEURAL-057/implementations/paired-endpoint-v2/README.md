@@ -6,6 +6,11 @@ The registered scorer retains unclipped infinite native log losses, but its pair
 
 The primary lower-is-better LATE loss, 53 independent category probabilities, equal-concept/equal-person weighting, F/I modes, four panels and independent BASE/LATE comparisons are preserved. A participant can worsen its own BASE without changing its primary loss or independent comparison. The original registered source and its hashes remain unchanged.
 
+
+Finite person and concept SEMs use a scaled Euclidean norm, preserving nonzero uncertainty when squared tiny deviations would underflow. Complete support, signed contrasts and unavailable uncertainty for nonfinite losses are unchanged. This correction applies only to this postprocessor; the locked inactive registered-runtime source retains its earlier calculation and is not requalified.
+
+The generated small-loss controls include nonconstant tiny person/concept losses and ordinary-scale analytic SEMs. Run `python3 -I -S -B tests/test_small_losses.py` from this directory. `VALIDATION.json` remains the retained earlier generated-control record; it is not a claim that the corrected source or an authentic runtime passed those historical checks.
+
 ## Operator use
 
 Run after the complete original report is produced, keeping both files in the protected operator output directory:

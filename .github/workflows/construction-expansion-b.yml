@@ -96,13 +96,13 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-028/implementations/initial-evaluator-v1/README.md",
-                  "bytes": 1907,
-                  "sha256": "b76396a30ce9ccac1367d4909f7d2aa1f5bdaee5e2be4a0708c248fc794a0a82"
+                  "bytes": 2344,
+                  "sha256": "01b2e1b91ba5072368c2d394f14999f22af91e1fb9b0f3b2ad649df047d29928"
               },
               {
                   "path": "benchmarks/neural/NEURAL-028/implementations/initial-evaluator-v1/evaluator.py",
-                  "bytes": 27768,
-                  "sha256": "cc7ed7ef1d95de3b92a44cd429f7b3054a4e794dc090d100f8da846bc28ebe25"
+                  "bytes": 28059,
+                  "sha256": "0d3a5f57d195aecedf72cf9036cd167e8896a38d75e20a62b5be91222261e366"
               },
               {
                   "path": "benchmarks/neural/NEURAL-028/implementations/initial-evaluator-v1/source-provenance.json",
@@ -111,8 +111,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-028/implementations/initial-evaluator-v1/tests/test_dprime_stability.py",
-                  "bytes": 3249,
-                  "sha256": "ea761220a04fc55ef0c9dbc2f730c51176964cf939cd4821dddaf591a199fc42"
+                  "bytes": 5903,
+                  "sha256": "fc4a00aaa029440a60bb97b4b78578fac9505416862c20e7e21bb0826b1da723"
               },
               {
                   "path": "benchmarks/neural/NEURAL-028/implementations/initial-evaluator-v1/tests/test_evaluator.py",
@@ -352,7 +352,7 @@ jobs:
               "benchmarks/paper/PAPER-ROOT-ADD-007/implementations/initial-evaluator-v1"
           ]
           assert len(rows) == 58 > 0
-          assert sum(row['bytes'] for row in rows) == 745161 <= 33554432
+          assert sum(row['bytes'] for row in rows) == 748543 <= 33554432
           expected = {}
           def path_for(relative, *, directory=False):
               p = PurePosixPath(relative)
@@ -395,7 +395,7 @@ jobs:
                       path_for(relative)
                       observed.add(relative)
               assert observed == {p for p in expected if p.startswith(package + '/')}, package
-          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 745161,
+          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 748543,
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY

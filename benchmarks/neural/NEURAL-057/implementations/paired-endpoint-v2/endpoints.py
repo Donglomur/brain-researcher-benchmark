@@ -144,10 +144,11 @@ def contrast(index_left, index_right, mode, left_panel, right_panel):
         mean = math.fsum(values) / 10
         # The inputs originate as bounded finite Bernoulli losses. No subset
         # estimate is substituted if an actual endpoint is infinite/undefined.
-        sem = math.sqrt(math.fsum((v - mean) ** 2 for v in values) / 90)
+        # Scale the norm before squaring so representable tiny SEMs survive.
+        sem = math.hypot(*(v - mean for v in values)) / math.sqrt(90)
         cv = [concept_means[c]["value"] for c in concepts]
         n = len(cv)
-        csem = None if n < 2 else math.sqrt(math.fsum((v - mean) ** 2 for v in cv) / (n * (n - 1)))
+        csem = None if n < 2 else math.hypot(*(v - mean for v in cv)) / math.sqrt(n * (n - 1))
         uncertainty = {"status": "finite_descriptive", "reason": None,
                        "person_sem_ddof1": sem,
                        "person_t9_descriptive_interval": [mean - 2.2621571627409915 * sem,
