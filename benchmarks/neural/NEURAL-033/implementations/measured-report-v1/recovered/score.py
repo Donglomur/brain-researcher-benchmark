@@ -91,10 +91,15 @@ def relative_error(a,b):
     # Same-sign subtraction cannot overflow and preserves adjacent float errors.
     return abs(a-b)/scale if (a>=0)==(b>=0) else abs(a)/scale+abs(b)/scale
 
+def exact_mean(values):
+    # Keep exact binary inputs through nested panel aggregation as well.
+    return sum((Fraction(value) for value in values), Fraction()) / len(values) if values else None
+
+
 def finite_mean(values):
-    # Accumulate exact binary inputs before division; per-item division can
-    # erase a positive subnormal error even when the final mean is representable.
-    return float(sum((Fraction(value) for value in values), Fraction()) / len(values)) if values else None
+    # Round only after summation/division, preserving representable small means.
+    value = exact_mean(values)
+    return float(value) if value is not None else None
 
 def discrepancy(candidate,expected,path='',numbers=None,mismatches=None):
     numbers=[] if numbers is None else numbers;mismatches=[] if mismatches is None else mismatches
@@ -115,16 +120,17 @@ def discrepancy(candidate,expected,path='',numbers=None,mismatches=None):
 def evaluate(candidate,identity,contract_sha,input_sha,reference):
     analysis=validate(candidate,identity,contract_sha,input_sha)  # Entire artifact before recomputation.
     expected=reference()
-    errors=[];availability=[];panel_errors={}
+    errors=[];availability=[];panel_errors={};exact_panel_errors={}
     for panel in ('all','balanced'):
         current=[]
         for name in CONTRASTS:
             a=analysis['panels'][panel]['contrasts'][name]['estimate'];b=expected['panels'][panel]['contrasts'][name]['estimate']
             if (a is None)!=(b is None):availability.append(panel+'/'+name)
             elif b is not None:current.append(relative_error(a,b))
-        errors.extend(current);panel_errors[panel]=finite_mean(current)
+        errors.extend(current);exact_panel_errors[panel]=exact_mean(current)
+        panel_errors[panel]=float(exact_panel_errors[panel]) if exact_panel_errors[panel] is not None else None
     numeric,mismatch=discrepancy(analysis,expected)
-    primary=None if availability or mismatch or any(x is None for x in panel_errors.values()) else finite_mean(list(panel_errors.values()))
+    primary=None if availability or mismatch or any(x is None for x in panel_errors.values()) else finite_mean(list(exact_panel_errors.values()))
     return {'task_id':'NEURAL-033','status':'graded','primary_normalized_contrast_mae':primary,'panel_normalized_contrast_mae':panel_errors,
             'defined_contrasts':len(errors),'availability_mismatches':availability,
             'structural_mismatch_count':len(mismatch),'structural_mismatches':mismatch[:100],
