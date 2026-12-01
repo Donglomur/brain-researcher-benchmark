@@ -15,7 +15,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 CONDITIONS = ("SH", "SHN", "SBH", "SBHN")
 PINS = {
-    "prepared-support-v2/support.py": "ec960cb594d829abfeca94d3decaa7736e66c1626a094ab5c7ab56959646abe8",
+    "prepared-support-v2/support.py": "bba41db634d7490790cef1b3897077478f52e66d4f85cf768fa8646142e3fc6a",
     "prepared-support-v2/_retained.py": "a19358762a57d9600580eb3f8d269263fc76c2a989714d5fb2aff2c7f6bd2b9f",
     "registered-runtime/complete-process-v1/scientific/__init__.py": "bb5787781385927b7c93bda57d56888b18597a56b45f734350ad8ea0c95ca7ab",
     "registered-runtime/complete-process-v1/scientific/contracts.py": "bfac56e3f7c30fb6a9f8d263706dd7578ee58e383a40d88f626cfcea52098557",

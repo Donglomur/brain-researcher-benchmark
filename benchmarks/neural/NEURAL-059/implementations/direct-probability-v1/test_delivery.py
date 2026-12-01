@@ -14,7 +14,7 @@ import delivery
 # Reuse only the existing generated fixture, not its test suite.
 FIXTURE = HERE.parent / "prepared-support-v2/test_support.py"
 if hashlib.sha256(FIXTURE.read_bytes()).hexdigest() != \
-        "4ad74a7b11a61c8ae13a4cf4b9c69c4a5895be6d64836f7896f201755a9d597a":
+        "7d6ef627b96549f12737c49cb7946d2f08ca2ff13a8935eeae7ef38ceae4dfd6":
     raise ValueError("fixture_source_changed")
 spec = importlib.util.spec_from_file_location("_direct059_generated_fixture", FIXTURE)
 fixture_module = importlib.util.module_from_spec(spec)
