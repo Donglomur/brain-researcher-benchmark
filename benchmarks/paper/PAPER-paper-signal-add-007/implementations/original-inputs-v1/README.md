@@ -52,6 +52,46 @@ variables. Whole-file identity is checked before any numeric preparation. Counts
 must be nonnegative; observed counts are not arbitrarily capped at four merely
 because the model distribution has five categories.
 
+## Released checkpoint provenance
+
+The paper's software citation (CR45) identifies [ICNet v1.0](https://zenodo.org/records/11943090).
+Its ZIP end-of-central-directory comment records release revision
+`57e6b8b4cd4c46589ca0f1358e0fde44b2fa6735`. Official Git tree metadata gives
+`DNN/model_weights.hdf5` the same blob identity at that revision and the existing
+benchmark revision `7a631f1779662ee70b1819ac0c9ce0191bcaf158`.
+
+The 79,454,592-byte parameter file was acquired separately through the official
+GitHub blob API and independently re-read. Its SHA256 is
+`5001ed938dadcc0ac2143cbdd15889cbaf8e618e598063ab13808858c4110aa5` and its Git blob
+SHA1 is `6ac31dd2019f0e07bb07b65e6863b4e5181c76e5`. The separately authenticated
+914-byte configuration shares the same Git blob at both revisions. Public URLs,
+extents, configuration identity and verification limits are recorded under
+`author_interface.released_checkpoint` in [SOURCE.json](SOURCE.json).
+
+This establishes availability and byte identity of the released parameter
+artifact outside this component. No checkpoint binary is bundled here. Only the
+ZIP comment and complete central directory were inspected; the whole ZIP MD5
+and archived member payload were not independently verified. HDF5 signature
+agreement does not establish successful model loading or checkpoint compatibility.
+
+The bridge still checks checkpoint-digest syntax rather than authenticating the
+supplied in-memory model. Original evaluation boundary/context/crop/tail assembly,
+measurement-time sound-column mapping, runtime qualification and numerical author
+replay remain unresolved. No model was deserialized or executed, no paper result
+was reproduced, and no scientific readiness was promoted. Existing source-data,
+metric, exposure and reproduction/improvement requirements remain in force.
+
+## Supplementary source evidence
+
+Supplement identity and page/figure locators are recorded in `paper_supplement`
+in [SOURCE.json](SOURCE.json). The [official supplement](https://pmc-oa-opendata.s3.amazonaws.com/PMC12460167.1/42256_2025_1104_MOESM1_ESM.pdf)
+supports the evaluation correlation criterion, primary cohort and distinction
+from transfer/physiology experiments. All six text pages and five figure pages
+were reviewed jointly. Attribution follows the parent article's CC BY metadata.
+
+Presentation order supplies no array-column mapping. Evaluation assembly,
+runtime/model binding and author-reference replay remain unresolved.
+
 ## Prepare the source panel
 
 Use Python 3.11+ and NumPy. No SciPy, TensorFlow, checkpoint or author code is
