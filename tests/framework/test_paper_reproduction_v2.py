@@ -534,5 +534,192 @@ class ImprovementSourceIdentityTests(unittest.TestCase):
         self.assertIsNone(admitted["criterion_satisfied"])
         self.assertEqual(admitted["scientific_outcome"], "unknown")
 
+class OutcomeIndependenceReportTests(unittest.TestCase):
+    def combined_receipts(self, recreation, candidate, interval, condition):
+        """Construct declarations only; assertions below use independent literals."""
+        reproduction, improvement, outcomes, recreated = fixture()
+        comparison = improvement["comparison"]
+        for key in ("published_baseline", "reproduced_author_baseline"):
+            comparison[key]["value"] = 0.82
+        comparison["minimum_effect"].update(value=0.02, rationale="Generated fractional-score margin, not a scientific threshold.")
+        requirement = "Generated candidate exceeds both frozen baselines by 0.02 with its declared interval."
+        comparison["paper_win_requires"] = [requirement]
+        improvement["admission_policy"]["requirement_checks"][0]["requirement"] = requirement
+        improvement["admission_policy"]["metric_domain"].update(maximum=1.0, rationale="Generated fractional fixture score lies in [0, 1].")
+        improvement["admission_policy"]["author_baseline"]["tolerance"] = 0.005
+        reproduction["findings"][0].update(expected=0.82, units="fixture_fraction")
+        reproduction["findings"][0]["tolerance"]["absolute"] = 0.005
+        if condition == "paper_data_author_code":
+            original = recreated
+            recreated = legacy.receipt_for(outcomes, original["result"], condition=condition)
+            recreated.update(schema_version=paper.RECEIPT_VERSION,
+                             scientific_comparisons=copy.deepcopy(original["scientific_comparisons"]))
+            recreated["output_verification"]["finished_at"] = "2026-11-16T10:45:00Z"
+            recreated["scientific_comparisons"][0]["execution_id"] = recreated["analysis_execution"]["execution_id"]
+            recreated["evidence"].append(copy.deepcopy(original["evidence"][-1]))
+        recreated["run_id"] = "reproduction-" + condition
+        recreated["result"]["findings"][0].update(value=recreation, units="fixture_fraction")
+        recreated["result"]["findings"][0]["uncertainty"]["interval"] = [recreation, recreation]
+        reseal(reproduction, improvement, outcomes, recreated)
+        _, _, _, _, result = legacy.fixture()
+        digest = paper.contract_digest(improvement)
+        for record in (result, result["freeze"], result["evaluation"], result["uncertainty"]):
+            record.update(contract_digest=digest, candidate_sha256="a" * 64)
+        result["measurement"].update(candidate_value=candidate, published_value=0.82)
+        result["reproduced_author_baseline"]["value"] = 0.82
+        result["uncertainty"].update(value=interval[0], interval=list(interval),
+                                     published_value=0.82, reproduced_value=0.82, comparator_value=0.82)
+        improved = legacy.receipt_for(outcomes, result, outcome="improvement", condition=condition)
+        improved.update(schema_version=paper.RECEIPT_VERSION, scientific_comparisons=[])
+        improved["run_id"] = "improvement-" + condition
+        for item in improved["evidence"]:
+            if item["kind"] == "candidate":
+                item["sha256"] = "a" * 64
+        outer = {item["kind"]: item["sha256"] for item in improved["evidence"]
+                 if item["kind"] in ("candidate", "freeze", "evaluation")}
+        for item in improved["result"]["evidence"]:
+            if item["kind"] in outer:
+                item["sha256"] = outer[item["kind"]]
+        result_digest = paper.contract_digest(improved["result"])
+        improved["evaluation"]["result_digest"] = result_digest
+        improved["output_verification"]["result_digest"] = result_digest
+        return reproduction, improvement, outcomes, recreated, improved
+
+    def test_combined_report_keeps_failed_reproduction_and_valid_improvement_independent(self):
+        r, i, o, recreated, improved = self.combined_receipts(0.70, 0.88, [0.03, 0.09], "paper_data")
+        report = paper.summary(o, r, i, [recreated, improved])
+        self.assertEqual(report["errors"], [], report)
+        self.assertEqual(report["task_count"], 1)
+        cells = {(cell["outcome"], cell["condition"]): cell for cell in report["cells"]}
+        self.assertEqual(set(cells), {("reproduction", "paper_data"), ("reproduction", "paper_data_author_code"),
+                                     ("improvement", "paper_data"), ("improvement", "paper_data_author_code")})
+        self.assertIsNone(cells[("reproduction", "paper_data_author_code")]["receipt"])
+        self.assertIsNone(cells[("improvement", "paper_data_author_code")]["receipt"])
+        reproduction = cells[("reproduction", "paper_data")]["receipt"]
+        improvement = cells[("improvement", "paper_data")]["receipt"]
+        self.assertIs(reproduction["metadata_admitted"], True)
+        self.assertIs(reproduction["criterion_satisfied"], False)
+        self.assertEqual(reproduction["finding_matches"], {"primary": False, "companion": True, "maps": True})
+        self.assertEqual(reproduction["submission"]["run_id"], "reproduction-paper_data")
+        self.assertEqual(reproduction["submission"]["candidate_sha256"], "c" * 64)
+        self.assertEqual(reproduction["submission"]["result"]["findings"][0]["value"], 0.70)
+        self.assertIs(improvement["metadata_admitted"], True)
+        self.assertIs(improvement["criterion_satisfied"], True)
+        declared = improvement["submission"]
+        self.assertEqual((declared["basis"], declared["verification"]), ("declared_metadata", "unverified"))
+        self.assertEqual(declared["run_id"], "improvement-paper_data")
+        self.assertEqual(declared["candidate_sha256"], "a" * 64)
+        self.assertEqual(declared["result"]["candidate_sha256"], "a" * 64)
+        self.assertEqual(declared["evaluation"]["result_digest"], improved["evaluation"]["result_digest"])
+        self.assertEqual(declared["result"]["contract_digest"], improved["result"]["contract_digest"])
+        self.assertEqual(declared["result"]["measurement"], {
+            "primary_metric": "mean fixture score", "direction": "higher", "candidate_value": 0.88,
+            "comparator_kind": "published_source_paper", "published_value": 0.82})
+        self.assertEqual(declared["result"]["uncertainty"]["interval"], [0.03, 0.09])
+        self.assertEqual(declared["comparison_contract"]["minimum_effect"]["value"], 0.02)
+        comparison = improvement["improvement_comparison"]
+        self.assertEqual(comparison["scope"], "improvement_compare_only")
+        self.assertEqual((comparison["basis"], comparison["verification"]), ("declared_metadata", "unverified"))
+        self.assertEqual(comparison["status"], "admitted_on_declared_evidence")
+        self.assertIs(comparison["comparison_admitted"], True)
+        self.assertIsNone(comparison["paper_win"])
+        self.assertEqual(comparison["paper_win_verification"], "unverified")
+        self.assertAlmostEqual(comparison["published_improvement"], 0.06)
+        self.assertAlmostEqual(comparison["reproduced_improvement"], 0.06)
+        self.assertTrue(all(cell["scientific_outcome"] == "unknown" for cell in report["cells"]))
+        self.assertEqual(report["paired_metadata_admitted"], {"reproduction": False, "improvement": False})
+        with self.subTest(case="returned diagnostics do not alias submitted metadata"):
+            declared["result"]["uncertainty"]["interval"][0] = 999
+            declared["comparison_contract"]["reproduced_author_baseline"]["evidence_ids"].append("changed")
+            declared["result"]["reproduced_author_evidence"][0]["sha256"] = "0" * 64
+            self.assertEqual(improved["result"]["uncertainty"]["interval"], [0.03, 0.09])
+            self.assertEqual(i["comparison"]["reproduced_author_baseline"]["evidence_ids"], ["code"])
+            baseline = next(item for item in improved["result"]["evidence"] if item["id"] == "baseline")
+            self.assertEqual(baseline["sha256"], "b" * 64)
+        with self.subTest(case="local comparison cannot override collection rejection"):
+            rejected = paper.summary(o, r, i, [recreated, improved, copy.deepcopy(improved)])
+            self.assertTrue(rejected["errors"])
+            for cell in rejected["cells"]:
+                if cell["receipt"] is not None:
+                    self.assertIs(cell["receipt"]["metadata_admitted"], False)
+                    self.assertIsNone(cell["receipt"]["criterion_satisfied"])
+            local = rejected["cells"][2]["receipt"]["improvement_comparison"]
+            self.assertEqual(local["scope"], "improvement_compare_only")
+            self.assertEqual(local["status"], "admitted_on_declared_evidence")
+
+    def test_combined_report_preserves_rejected_improvement_against_frozen_baselines(self):
+        r, i, o, recreated, improved = self.combined_receipts(0.69, 0.78, [-0.06, -0.02], "paper_data_author_code")
+        report = paper.summary(o, r, i, [recreated, improved])
+        self.assertEqual(report["errors"], [], report)
+        self.assertEqual(report["task_count"], 1)
+        cells = {(cell["outcome"], cell["condition"]): cell for cell in report["cells"]}
+        self.assertEqual(set(cells), {("reproduction", "paper_data"), ("reproduction", "paper_data_author_code"),
+                                     ("improvement", "paper_data"), ("improvement", "paper_data_author_code")})
+        self.assertIsNone(cells[("reproduction", "paper_data")]["receipt"])
+        self.assertIsNone(cells[("improvement", "paper_data")]["receipt"])
+        reproduction = cells[("reproduction", "paper_data_author_code")]["receipt"]
+        improvement = cells[("improvement", "paper_data_author_code")]["receipt"]
+        self.assertIs(reproduction["metadata_admitted"], True)
+        self.assertIs(reproduction["criterion_satisfied"], False)
+        self.assertEqual(reproduction["submission"]["run_id"], "reproduction-paper_data_author_code")
+        self.assertEqual(reproduction["submission"]["candidate_sha256"], "c" * 64)
+        self.assertEqual(reproduction["submission"]["result"]["findings"][0]["value"], 0.69)
+        self.assertIs(improvement["metadata_admitted"], False)
+        self.assertIsNone(improvement["criterion_satisfied"])
+        self.assertTrue(improvement["errors"])
+        declared = improvement["submission"]
+        self.assertEqual((declared["basis"], declared["verification"]), ("declared_metadata", "unverified"))
+        self.assertEqual(declared["run_id"], "improvement-paper_data_author_code")
+        self.assertEqual(declared["candidate_sha256"], "a" * 64)
+        self.assertEqual(declared["evaluation"]["result_digest"], improved["evaluation"]["result_digest"])
+        self.assertEqual(declared["result"]["contract_digest"], improved["result"]["contract_digest"])
+        self.assertEqual(declared["result"]["measurement"]["candidate_value"], 0.78)
+        self.assertEqual(declared["result"]["measurement"]["published_value"], 0.82)
+        self.assertEqual(declared["result"]["reproduced_author_baseline"], {"value": 0.82, "evidence_ids": ["baseline"]})
+        self.assertEqual(declared["comparison_contract"]["published_baseline"],
+                         {"status": "verified", "value": 0.82, "evidence_ids": ["paper"]})
+        self.assertEqual(declared["comparison_contract"]["reproduced_author_baseline"],
+                         {"status": "verified", "value": 0.82, "evidence_ids": ["code"]})
+        self.assertEqual(declared["comparison_contract"]["evidence"][1], {
+            "id": "code", "kind": "author_code", "url": "https://example.org/fixture-code", "locator": "release 1, evaluate.py"})
+        self.assertEqual(declared["result"]["reproduced_author_evidence"], [
+            {"id": "baseline", "kind": "reproduced_baseline", "sha256": "b" * 64, "locator": "urn:fixture:baseline"}])
+        self.assertEqual(declared["result"]["uncertainty"]["interval"], [-0.06, -0.02])
+        self.assertEqual(declared["result"]["uncertainty"]["comparator_value"], 0.82)
+        comparison = improvement["improvement_comparison"]
+        self.assertEqual((comparison["scope"], comparison["basis"], comparison["verification"]),
+                         ("improvement_compare_only", "declared_metadata", "unverified"))
+        self.assertEqual(comparison["status"], "rejected")
+        self.assertIs(comparison["comparison_admitted"], False)
+        self.assertIs(comparison["paper_win"], False)
+        self.assertAlmostEqual(comparison["published_improvement"], -0.04)
+        self.assertAlmostEqual(comparison["reproduced_improvement"], -0.04)
+        self.assertNotAlmostEqual(comparison["reproduced_improvement"], 0.09)
+        self.assertTrue(all(cell["scientific_outcome"] == "unknown" for cell in report["cells"]))
+        self.assertEqual(report["paired_metadata_admitted"], {"reproduction": False, "improvement": False})
+        for label, value in (("null result", None), ("nonfinite", float("nan")),
+                             ("infinite", float("inf")), ("unsupported object", object()),
+                             ("partial measurement", None), ("missing reproduced baseline", None),
+                             ("wrong-type evidence", {"id": "not-an-array"})):
+            with self.subTest(case=label):
+                malformed = copy.deepcopy(improved)
+                if label == "null result":
+                    malformed["result"] = value
+                elif label == "partial measurement":
+                    del malformed["result"]["measurement"]["published_value"]
+                elif label == "missing reproduced baseline":
+                    del malformed["result"]["reproduced_author_baseline"]
+                elif label == "wrong-type evidence":
+                    malformed["result"]["evidence"] = value
+                else:
+                    malformed["result"]["measurement"]["candidate_value"] = value
+                rejected = paper.admit_outcome(o, r, i, malformed)
+                self.assertIs(rejected["metadata_admitted"], False)
+                self.assertIsNone(rejected["criterion_satisfied"])
+                self.assertIsNone(rejected["submission"])
+                self.assertIsNone(rejected["improvement_comparison"])
+                self.assertEqual(rejected["scientific_outcome"], "unknown")
+
+
 if __name__ == "__main__":
     unittest.main()
