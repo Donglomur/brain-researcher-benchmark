@@ -110,6 +110,7 @@ def source_summary(panel):
         for value in row:
             finite(value)
     joint_medians = [median(row[j] for row in panel) for j in range(24)]
+    require(all(math.isfinite(value) for value in joint_medians), "nonfinite joint median VE")
     return {"joint_median_ve": joint_medians,
             "proximal_median_ve": median(joint_medians[:7]),
             "distal_median_ve": median(joint_medians[7:])}
