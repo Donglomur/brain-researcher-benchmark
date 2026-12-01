@@ -2,8 +2,9 @@
 
 This additive scorer closes two identified software gaps in the existing
 multimodal investigation: a submission cannot alter an ablated arm while retaining
-valid metadata, and a report must include all three modality claims. The original
-encoder, scorer, contract, and historical evidence are preserved unchanged.
+valid metadata, and a report must include all three modality claims. The encoder, nonconstant Pearson formula, contract, and historical evidence are
+preserved. The scorer rejects exactly constant parcels before floating-point
+centering so mean roundoff cannot produce a defined correlation for them.
 
 The operator supplies the frozen protocol, permitted precomputed features, and
 training targets. The scorer independently reruns the pinned predecessor encoder
@@ -21,7 +22,7 @@ is not established: the scoring environment and input bytes must be frozen befor
 an authentic run, and a numerical disagreement fails rather than changing the fit.
 
 The encoder source is pinned by SHA256
-`19d1f793b0c59200420dcfd0570be911202c402698f488a3b75ae5a128f6db98`.
+`5ee821f3c1b3960d1e7d966308078fecfb198d313d3f0f4480c786dd4adce14c`.
 The scorer imports only the verified predecessor bytes. Four source participants,
 1000 ordered parcels, whole-film split, training-only PCA/ridge, common rank and
 regularization, guarded rows, equal film/parcel/person Pearson aggregation,

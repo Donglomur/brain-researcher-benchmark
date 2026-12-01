@@ -11,7 +11,7 @@ The current source corrects overflow in the equal-animal reference-relative skil
 Python 3.11 or later with its standard library is sufficient for these generated paths. The CI Python selection is not a qualified authentic scientific runtime.
 
 ```sh
-python3 -I -S -B benchmarks/shared/reward-spacing/programme/run.py source-check --task NEURAL-045 --source-bytes 12265 --source-sha256 f90ed2f94cafb5e4ea5d739d69851861fd48fc665d7c3b36ebfb11c76482b5e1
+python3 -I -S -B benchmarks/shared/reward-spacing/programme/run.py source-check --task NEURAL-045 --source-bytes 12265 --source-sha256 84f432d29c2c726b7165a0fa19f2663a5548aa21befebd222dddf179b919d58a
 ```
 
 Replace only the task with PAPER-FIND-044 or NEURAL-046 to inspect their full default route. The source lock authenticates every operative member before imports. Every complete/named route retains deployment=unconfigured and scientific_qualification=false.
@@ -22,7 +22,7 @@ Choose a new absolute output directory whose parent exists:
 
 ```sh
 python3 -I -B benchmarks/shared/reward-spacing/programme/examples/make_engineering_request.py /absolute/new/reward-example
-python3 -I -S -B benchmarks/shared/reward-spacing/programme/run.py run --task NEURAL-045 --condition F_X_full_permitted --source-bytes 12265 --source-sha256 f90ed2f94cafb5e4ea5d739d69851861fd48fc665d7c3b36ebfb11c76482b5e1 --program /absolute/new/reward-example/request.json --output /absolute/new/reward-example/output --review /absolute/new/reward-example/review.json --other-reserve-bytes 0
+python3 -I -S -B benchmarks/shared/reward-spacing/programme/run.py run --task NEURAL-045 --condition F_X_full_permitted --source-bytes 12265 --source-sha256 84f432d29c2c726b7165a0fa19f2663a5548aa21befebd222dddf179b919d58a --program /absolute/new/reward-example/request.json --output /absolute/new/reward-example/output --review /absolute/new/reward-example/review.json --other-reserve-bytes 0
 ```
 
 The example writes literal argv to COMMAND.json. It uses three invented animals, simple formula traces and one available named-route slot; every other slot remains explicitly unavailable. The candidate predicts zero, the invented R0 comparison predicts one, and each uses a frozen report program. All nine reference families remain represented; eight are explicitly required-unscorable. This checks execution and collection, not an empirical subset or qualified R0. Zero external reservation belongs only to this tiny example. No model is fitted, no service/API is called, and no data is acquired.
