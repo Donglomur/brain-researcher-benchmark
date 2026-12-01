@@ -83,6 +83,8 @@ This preserved declaration is lineage, not current execution qualification. Its 
   Scope: README explicitly identifies historical saved-answer timing endpoint, distinct from the current37-main-figure programme; do not relabel as full current task coverage. Retained historical reproduction/calibration component; this implementation does not establish source-paper improvement success.
 - [Figure6h fold input v1](implementations/figure6h-fold-input-v1) — Reviewed source component.
   Scope: Participant-input preparation for the retained original Figure 6h within-session CV interface using supplied folds and the complete declared 18-session/eight-rat panel. It does not recover or authenticate original folds, execute participants, establish delivery isolation or qualify scientific outcomes.
+- [Figure6h oof assembly v1](implementations/figure6h-oof-assembly-v1) — Reviewed source component.
+  Scope: Operator-private assembly of ten original-fold candidate responses into the unchanged Figure6h out-of-fold scorer input in original trial order. Source enrollment and generated controls do not authenticate native data, folds, participant execution, isolation, reproduction or improvement outcomes.
 - [Figure6h source projection v1](implementations/figure6h-source-projection-v1) — Reviewed source component.
   Scope: Reviewed additive source component for the existing task. The package documentation and source contracts define its scope; source enrollment does not establish authentic-data execution or scientific qualification.
 - [Figure6h oof score v1](implementations/figure6h-oof-score-v1) — Reviewed source component.
