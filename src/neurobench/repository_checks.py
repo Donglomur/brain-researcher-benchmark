@@ -70,6 +70,11 @@ PINNED_SOURCE_RESOURCES = {
         "bytes": 4771,
         "sha256": "a88cc2443fe652e67eac7525387dea0a89c2cc078085ca70c4d522116d770bf4",
     },
+    'benchmarks/neural/NEURAL-032/implementations/conditional-association-prototype-v1/evidence/case-export-controls.raw.log': {
+        "mode": "100644",
+        "bytes": 5435,
+        "sha256": "67d37e4e881278cfae2b7e5f0c877fde20911e67332925ec22a45831ca02122f",
+    },
 }
 RETIRED_ROOTS = ("authoring", "components", "artifacts-build", "verification", "results", "tools",
                  "benchmarks/neuroscience", "benchmarks/manifests",
