@@ -1,5 +1,6 @@
 """Generated controls only. No paper draws, recordings, or source fits."""
 import copy
+from decimal import Decimal, localcontext
 import hashlib
 import json
 import math
@@ -41,6 +42,37 @@ def fixture():
                  "support_sha256": hashlib.sha256(raw(support)).hexdigest(),
                  "condition": "paper_data", "rows": candidates}
     return support, candidate
+
+
+def parameter_fixture(wrow, lrow, noise):
+    return {
+        "W1": [list(wrow) for _ in range(30)],
+        "W2": [list(wrow) for _ in range(30)],
+        "L1": [list(lrow) for _ in range(30)],
+        "L2": [list(lrow) for _ in range(30)],
+        "psi1": [noise] * 30, "psi2": [noise] * 30,
+    }
+
+
+def decimal_variance_percentages(parameters):
+    # Independent raw-variance oracle: Decimal.from_float preserves the
+    # admitted binary inputs without underflowing their squared loadings.
+    result = {}
+    with localcontext() as context:
+        context.prec = 120
+        for area in (1, 2):
+            fractions = {"across": [], "within": []}
+            for w, l, noise in zip(parameters[f"W{area}"],
+                                   parameters[f"L{area}"],
+                                   parameters[f"psi{area}"]):
+                aw = sum((Decimal.from_float(x) ** 2 for x in w), Decimal(0))
+                al = sum((Decimal.from_float(x) ** 2 for x in l), Decimal(0))
+                total = aw + al + Decimal.from_float(noise)
+                fractions["across"].append(100 * aw / total)
+                fractions["within"].append(100 * al / total)
+            for component, values in fractions.items():
+                result[f"{component}_{area}"] = float(sum(values) / 30)
+    return result
 
 
 class Figure3Tests(unittest.TestCase):
@@ -142,9 +174,68 @@ class Figure3Tests(unittest.TestCase):
                   "L1": [[] for _ in range(30)], "L2": [[] for _ in range(30)],
                   "psi1": [1.0] * 15 + [9.0] * 15, "psi2": [3.0] * 30}
         result = pccafa_metrics(params)
-        self.assertEqual(result["across_1"], {"psv_percent": 30, "dshared": 1})
-        self.assertEqual(result["across_2"], {"psv_percent": 25, "dshared": 1})
+        for component, expected in (("across_1", 30.0), ("across_2", 25.0)):
+            self.assertTrue(math.isclose(result[component]["psv_percent"], expected,
+                                         rel_tol=2e-14, abs_tol=0.0))
+            self.assertEqual(result[component]["dshared"], 1)
         self.assertEqual(result["within_1"], {"psv_percent": 0, "dshared": 0})
+
+
+    def assert_variance_percentages(self, parameters, *, within_dimension=1):
+        result = pccafa_metrics(parameters)
+        ev.endpoint(result)
+        expected = decimal_variance_percentages(parameters)
+        for component, percentage in expected.items():
+            actual = result[component]["psv_percent"]
+            self.assertEqual(result[component]["dshared"],
+                             within_dimension if component.startswith("within") else 1)
+            if percentage == 0:
+                self.assertEqual(actual, 0.0)
+            else:
+                self.assertGreater(actual, 0.0)
+                self.assertTrue(
+                    math.isclose(actual, percentage, rel_tol=2e-14,
+                                 abs_tol=2 * math.ulp(percentage)),
+                    (component, actual, percentage),
+                )
+        return result
+
+    def test_variance_fractions_survive_underflowed_squares(self):
+        for loading, noise in ((1.0, 0.0), (1e-200, 0.0),
+                               (1.0, 1e100), (1e-200, 1e-300),
+                               (1e-162, 1.0)):
+            with self.subTest(loading=loading, noise=noise):
+                self.assert_variance_percentages(
+                    parameter_fixture([loading], [loading], noise))
+
+    def test_variance_fractions_preserve_smallest_subnormal_loadings(self):
+        unit = math.ulp(0.0)
+        self.assert_variance_percentages(parameter_fixture([unit], [unit], 0.0))
+        result = self.assert_variance_percentages(
+            parameter_fixture([unit, unit], [], unit), within_dimension=0)
+        for area in (1, 2):
+            self.assertLessEqual(
+                abs(result[f"across_{area}"]["psv_percent"] - 200 * unit),
+                2 * unit,
+            )
+
+    def test_variance_fractions_average_neurons_across_scales(self):
+        for scale in (1.0, 1e-200):
+            parameters = parameter_fixture([1.0], [1.0], 0.0)
+            for area in (1, 2):
+                parameters[f"W{area}"][15:] = [[scale] for _ in range(15)]
+                parameters[f"L{area}"][15:] = [[3 * scale] for _ in range(15)]
+            result = self.assert_variance_percentages(parameters)
+            for area in (1, 2):
+                self.assertTrue(math.isclose(
+                    result[f"across_{area}"]["psv_percent"], 30.0,
+                    rel_tol=2e-14, abs_tol=0.0))
+
+    def test_variance_fractions_retain_zero_variance_refusals(self):
+        with self.assertRaisesRegex(Invalid, "invalid total variance"):
+            pccafa_metrics(parameter_fixture([], [], 0.0))
+        with self.assertRaisesRegex(Invalid, "zero energy"):
+            pccafa_metrics(parameter_fixture([0.0], [], 1.0))
 
     def test_spectrum_rotation_and_source_boundary(self):
         original = [[math.sqrt(95), 0], [0, math.sqrt(5)]]
