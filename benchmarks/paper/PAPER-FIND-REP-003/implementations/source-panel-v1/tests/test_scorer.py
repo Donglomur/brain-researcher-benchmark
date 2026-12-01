@@ -4,6 +4,9 @@ import hashlib
 import importlib.util
 import io
 import json
+import math
+import sys
+from decimal import Decimal, localcontext
 from pathlib import Path
 import tempfile
 import unittest
@@ -136,6 +139,106 @@ class SourcePanelTests(unittest.TestCase):
     def test_preserve_negative_ve(self):
         actual = [[float(k)]*24 for k in range(5)]
         self.assertEqual(s.source_ve(actual, [[-float(k)]*24 for k in range(5)]), [-3.0]*24)
+
+
+class VENumericalTests(unittest.TestCase):
+    @staticmethod
+    def decimal_ve(target, prediction):
+        # Explicit means and centered Decimal variances are independent of
+        # the production integer-moment formula. Precision covers the chosen
+        # binary64 exponents, squared subnormals and near-zero VE cases.
+        with localcontext() as context:
+            context.prec = 2500
+            y = [Decimal.from_float(float(value)) for value in target]
+            residual = [a - Decimal.from_float(float(b))
+                        for a, b in zip(y, prediction)]
+            ym = sum(y) / len(y)
+            rm = sum(residual) / len(residual)
+            denominator = sum((value - ym) ** 2 for value in y)
+            numerator = sum((value - rm) ** 2 for value in residual)
+            return float((denominator - numerator) / denominator)
+
+    def test_matches_independent_centered_decimal_variances(self):
+        ordinary = [float(k) for k in range(51)]
+        small = math.ldexp(1.0, -537)
+        symmetric = [-small] * 25 + [0.0] + [small] * 25
+        tiny = math.ulp(0.0)
+        largest = sys.float_info.max
+        adjacent = [largest, math.nextafter(largest, 0.0)]
+        cases = [
+            ("ordinary", ordinary, [0.5 * k + 100.0 for k in ordinary]),
+            ("constant_zero", ordinary, [0.0] * 51),
+            ("constant_large", ordinary, [float(2**60)] * 51),
+            ("constant_bias", ordinary, [float(2**50 + k) for k in range(51)]),
+            ("negative", ordinary, [-k for k in ordinary]),
+            ("large_offset_with_variation",
+             [float(512 * k) for k in range(51)],
+             [float(2**60 + 256 * k) for k in range(51)]),
+            ("squared_underflow", symmetric, [value / 2 for value in symmetric]),
+            ("subnormal_identity", [-tiny, 0.0, tiny], [-tiny, 0.0, tiny]),
+            ("large_mean_constant", adjacent, [0.0, 0.0]),
+            ("large_mean_inverse", adjacent, [-value for value in adjacent]),
+            ("opposite_extremes", [-largest, largest], [largest, -largest]),
+            ("large_finite_negative", [-1.0, 1.0],
+             [-math.ldexp(1.0, 500), math.ldexp(1.0, 500)]),
+        ]
+        for name, target, prediction in cases:
+            with self.subTest(name=name):
+                expected = self.decimal_ve(target, prediction)
+                actual = s.source_ve([[value] * 24 for value in target],
+                                     [[value] * 24 for value in prediction])
+                for value in actual:
+                    self.assertAlmostEqual(
+                        value, expected, delta=1e-12 * max(1.0, abs(expected)))
+
+    def test_representable_near_zero_ve_keeps_value_and_sign(self):
+        target = [float(k) for k in range(51)]
+        tiny = math.ulp(0.0)
+        for sign in (-1, 1):
+            with self.subTest(sign=sign):
+                prediction = [sign * tiny * k for k in range(51)]
+                expected = self.decimal_ve(target, prediction)
+                self.assertEqual(expected, sign * 2 * tiny)
+                self.assertEqual(
+                    s.source_ve([[value] * 24 for value in target],
+                                [[value] * 24 for value in prediction]),
+                    [expected] * 24)
+
+    def test_constant_targets_remain_undefined_at_every_scale(self):
+        for value in (0.0, 1.0, math.ulp(0.0), sys.float_info.max):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(s.PanelError, "constant target"):
+                    s.source_ve([[value] * 24 for _ in range(3)],
+                                [[prediction] * 24 for prediction in (-1.0, 0.0, 1.0)])
+
+    def test_unrepresentable_negative_ve_is_refused(self):
+        tiny = math.ulp(0.0)
+        with self.assertRaisesRegex(s.PanelError, "nonfinite VE"):
+            s.source_ve([[-tiny] * 24, [tiny] * 24],
+                        [[-1.0] * 24, [1.0] * 24])
+
+    def test_constant_candidate_cannot_gain_on_complete_source_panel(self):
+        ref, cand = fixture()
+        for session in ref["sessions"]:
+            for trial in session["trials"]:
+                trial["joint_angles"] = [[float(k)] * 24 for k in range(51)]
+        for session in cand["sessions"]:
+            for model in session["models"]:
+                model["joint_angles"] = [[float(2**60)] * 24 for _ in range(51)]
+        result = s.evaluate(ref, cand)
+        self.assertEqual(len(result["sessions"]), 10)
+        self.assertEqual(len(result["paired_mouse_effects"]), 5)
+        zero_panel = [[0.0] * 24 for _ in range(50)]
+        for session in result["sessions"]:
+            self.assertEqual(session["author_ve"], zero_panel)
+            self.assertEqual(session["candidate_ve"], zero_panel)
+            self.assertEqual(session["candidate_minus_author_ve"], zero_panel)
+            self.assertEqual(session["candidate_minus_author_summary"],
+                             {"proximal_median_ve": 0.0, "distal_median_ve": 0.0})
+        for field in ("scientifically_qualified", "source_author_run_qualified",
+                      "published_numeric_baseline_recovered"):
+            self.assertFalse(result[field])
+        self.assertIsNone(result["paper_win"])
 
 
 class CandidateCommitmentTests(unittest.TestCase):
