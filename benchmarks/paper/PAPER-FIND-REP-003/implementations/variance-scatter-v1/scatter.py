@@ -13,7 +13,7 @@ import json
 import math
 from pathlib import Path
 
-SCORER_SHA256 = "18b31699f611182b7e7c7c4646844df8e1291720128976bce25625744a69e661"
+SCORER_SHA256 = "825131c315783e970b51d814a3e17157ad6b630dd7411cee81fa8edfd723ee10"
 SCHEMA = "fig5-target-variance-scatter/v1"
 
 

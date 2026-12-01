@@ -74,6 +74,17 @@ class SourcePanelTests(unittest.TestCase):
         self.assertEqual(result["proximal_median_ve"], 0.0)
         self.assertEqual(result["distal_median_ve"], 0.4)
 
+    def test_finite_panel_median_overflow_rejected(self):
+        panel = [[-1e308] * 24 for _ in range(50)]
+        with self.assertRaisesRegex(s.PanelError, "nonfinite joint median VE"):
+            s.source_summary(panel)
+
+    def test_finite_negative_summary_preserved(self):
+        result = s.source_summary([[-3.0] * 24 for _ in range(50)])
+        self.assertEqual(result["joint_median_ve"], [-3.0] * 24)
+        self.assertEqual(result["proximal_median_ve"], -3.0)
+        self.assertEqual(result["distal_median_ve"], -3.0)
+
     def test_source_modulo_not_just_balanced_sizes(self):
         ids, models = folds(11)
         s.validate_models(models, ids)
@@ -147,6 +158,23 @@ class CandidateCommitmentTests(unittest.TestCase):
                     s.main(args)
                 parser.assert_not_called()
                 evaluator.assert_not_called()
+            self.assertFalse(output.exists())
+
+    def test_summary_overflow_rejected_before_output_creation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            reference, candidate, output = root / "r.json", root / "c.json", root / "out.json"
+            reference.write_bytes(b"{}")
+            candidate.write_bytes(b"{}")
+            committed = hashlib.sha256(b"{}").hexdigest()
+            args = ["--reference", str(reference), "--reference-sha256", committed,
+                    "--candidate", str(candidate), "--candidate-sha256", committed,
+                    "--output", str(output)]
+            panel = [[-1e308] * 24 for _ in range(50)]
+            # Exercise the real reduction while isolating the CLI write boundary.
+            with mock.patch.object(s, "evaluate", side_effect=lambda *_: s.source_summary(panel)):
+                with self.assertRaisesRegex(s.PanelError, "nonfinite joint median VE"):
+                    s.main(args)
             self.assertFalse(output.exists())
 
     def test_matched_commitment_is_carried_into_report(self):
