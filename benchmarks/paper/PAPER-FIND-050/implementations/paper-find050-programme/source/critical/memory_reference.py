@@ -31,7 +31,9 @@ def retrieval(predictions,prototypes,truth,gram):
  yy=np.einsum('ij,jk,ik->i',prototypes,gram,prototypes);correct=[]
  for start in range(0,1000,64):
   x=predictions[start:start+64]
-  d=np.einsum('ij,jk,ik->i',x,gram,x)[:,None]+yy[None,:]-2*x@gram@prototypes.T
+  # The common prediction norm cannot affect nearest-prototype ordering.
+  # Omitting it avoids cancellation; do not halve yy and underflow tiny norms.
+  d=yy[None,:]-2*(x@gram@prototypes.T)
   need(np.isfinite(d).all(),"finite projected-neuron distances")
   correct.extend((d.argmin(1)==np.asarray(truth[start:start+64])).tolist())
  return correct

@@ -193,7 +193,7 @@ jobs:
               os.close(fd)
           if len(source) != 16454 or hashlib.sha256(source).hexdigest() != 'bf91d4fdde2fd99290386ea154182f483d3852512fd0cba3e48325da13b8e6e5':
               raise SystemExit('verifier identity mismatch')
-          sys.argv = [str(p), 'check', '--root', str(root), '--current-manifest', str(pathlib.Path('benchmarks/integrity/current-closures/numeric-find050/SOURCE_MANIFEST.json').absolute()), '--manifest-bytes', str(7377), '--manifest-sha256', '91a8ac10c383c5b992a02af29c932e34b6a961a5753986997a0f0c4bec0a7e51']
+          sys.argv = [str(p), 'check', '--root', str(root), '--current-manifest', str(pathlib.Path('benchmarks/integrity/current-closures/numeric-find050/SOURCE_MANIFEST.json').absolute()), '--manifest-bytes', str(7377), '--manifest-sha256', 'e306ee570d194b221afb42d32194edd88cc513336b3e5b1d25d51d7314a4c698']
           name = '_neurobench_find050_source_bootstrap'
           if name in sys.modules:
               raise SystemExit('bootstrap module name occupied')
