@@ -47,6 +47,50 @@ class DprimeStabilityTests(unittest.TestCase):
         # The original unequal-SD formula is arithmetic SD, not pooled variance.
         np.testing.assert_allclose(self.e.dprime([[2, 6]], [[0, 2]]), [2.])
 
+    def test_large_common_offset_preserves_effect_and_selectivity_decision(self):
+        # Exact real moments: arm means M+1 and M+3, both population SD1.
+        # Computing rounded arm means first cannot represent these midpoints.
+        for origin in (3 * 2**52, -3 * 2**52):
+            with self.subTest(origin=origin):
+                x = np.array([[origin, origin + 2]], dtype=float)
+                y = np.array([[origin + 2, origin + 4]], dtype=float)
+                actual = self.e.dprime(x, y)
+                np.testing.assert_allclose(actual, [-2.], rtol=2e-15, atol=0)
+                decision = self.e.fractions(actual, np.array([8]), 2.5)["V1"]
+                self.assertEqual(decision["fraction"], 0.)
+                self.assertEqual(decision["undefined_neurons"], 0)
+                np.testing.assert_allclose(self.e.dprime(y, x), [2.],
+                                           rtol=2e-15, atol=0)
+
+    def test_weighted_effect_preserved_at_large_common_offset(self):
+        # Relative means1.5 and0.5 and population SDsqrt(3)/2 in each arm.
+        for origin in (0, 3 * 2**52, -3 * 2**52):
+            x = np.array([[origin, origin + 2]], dtype=float)
+            with self.subTest(origin=origin):
+                np.testing.assert_allclose(self.e.dprime(x, x, [1, 3], [3, 1]),
+                                           [2 / np.sqrt(3)], rtol=2e-15, atol=0)
+
+    def test_large_offset_invariance_across_binary_scales_and_neurons(self):
+        origin = 3 * 2**52
+        x = np.array([[origin, origin + 2]], dtype=float)
+        y = np.array([[origin + 2, origin + 4]], dtype=float)
+        shifts = np.array([-500, 0, 500])[:, None]
+        # Three neurons with the same exact relative responses at distinct scales.
+        np.testing.assert_allclose(self.e.dprime(np.ldexp(x, shifts), np.ldexp(y, shifts)),
+                                   [-2., -2., -2.], rtol=2e-15, atol=0)
+
+    def test_binary_normalization_handles_finite_range_endpoints(self):
+        largest = np.finfo(float).max
+        smallest = np.nextafter(0., 1.)
+        with np.errstate(over="raise", invalid="raise"):
+            # Means0 andlargest/2; population SDslargest andlargest/2.
+            np.testing.assert_allclose(self.e.dprime([[-largest, largest]], [[0., largest]]),
+                                       [-2 / 3], rtol=2e-15, atol=0)
+            # Exact integer multiples of the least positive float retain SD.
+            np.testing.assert_allclose(self.e.dprime([[smallest, 3 * smallest]],
+                                                    [[-smallest, smallest]]),
+                                       [2.], rtol=2e-15, atol=0)
+
     def test_zero_variance_and_invalid_weights_keep_original_policy(self):
         for value in (0., 0.1, 1e200, 1e-200):
             actual = self.e.dprime(np.full((1, 2), value), np.full((1, 10), value),

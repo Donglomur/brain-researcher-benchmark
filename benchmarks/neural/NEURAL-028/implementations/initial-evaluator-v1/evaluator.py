@@ -69,30 +69,33 @@ def dprime(x1, x2, w1=None, w2=None):
     x1, x2 = finite(x1, 'x1', 2), finite(x2, 'x2', 2)
     require(x1.shape[0] == x2.shape[0], 'dprime neuron counts differ')
     require(x1.shape[1] >= 2 and x2.shape[1] >= 2, 'dprime requires at least two observations per arm')
-    # D-prime is unchanged by one positive scale shared by both arms of a
-    # neuron. Normalize before subtraction so finite opposite-sign samples do
-    # not overflow, and tiny but defined responses do not lose their variance.
+    # Use a shared power-of-two normalization per neuron: unlike division by
+    # an arbitrary maximum, ldexp preserves small representable differences at
+    # a large common offset. Scaling still precedes subtraction to avoid
+    # overflow for finite opposite-sign samples and underflow for tiny arms.
     scale = np.maximum(np.max(np.abs(x1), axis=1), np.max(np.abs(x2), axis=1))
-    scale[scale == 0] = 1
+    exponent = np.frexp(scale)[1]
     moments = []
     for x, weights in ((x1, w1), (x2, w2)):
         w = np.ones(x.shape[1]) if weights is None else finite(weights, 'weights', 1)
         require(w.shape == (x.shape[1],) and np.all(w > 0), 'invalid dprime weights')
         w = w / w.max()
         w = w / w.sum()
-        x = x / scale[:, None]
+        x = np.ldexp(x, -exponent[:, None])
         # Center before summing: identical 0.1 samples with unequal arm sizes must
         # not acquire rounding-only dispersion and a spurious finite d-prime.
         centered = x - x[:, :1]
         offset = centered @ w
-        mean = x[:, 0] + offset
         # hypot retains a small nonzero SD when the other arm's constant level
         # sets a much larger common scale; directly squaring would underflow.
         sd = np.hypot.reduce((centered - offset[:, None]) * np.sqrt(w), axis=1)
-        moments.append((mean, sd))
-    denominator = moments[0][1] + moments[1][1]
+        moments.append((x[:, 0], offset, sd))
+    denominator = moments[0][2] + moments[1][2]
+    # Keep each arm's origin and mean offset separate until differencing; the
+    # arm mean itself may lie between adjacent representable sample values.
+    difference = (moments[0][0] - moments[1][0]) + (moments[0][1] - moments[1][1])
     result = np.full(x1.shape[0], np.nan)
-    np.divide(2 * (moments[0][0] - moments[1][0]), denominator,
+    np.divide(2 * difference, denominator,
               out=result, where=denominator > 0)
     return result
 

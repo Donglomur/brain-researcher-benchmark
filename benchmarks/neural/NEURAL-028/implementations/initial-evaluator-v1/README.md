@@ -13,7 +13,9 @@ python3 -m unittest discover -s tests -v
 python3 evaluator.py /absolute/path/packet.json --output /absolute/path/result.json
 ```
 
-The 26 tests use generated engineering controls. They cover source arithmetic and reward-window definitions, malformed populations/arrays, held-out animal and phase leakage, numerical degeneracy, trial nulls and the CLI.
+The evaluator tests and additional d-prime stability controls use generated engineering controls. They cover source arithmetic and reward-window definitions, malformed populations/arrays, held-out animal and phase leakage, numerical degeneracy, trial nulls and the CLI.
+
+D-prime uses the source arithmetic mean of population standard deviations (`ddof=0`). Shared power-of-two normalization and separate origin/offset differences retain representable small response differences at large common offsets, including weighted arms. Analytic controls cover offset/scale invariance and threshold decisions; they do not establish an effect on authentic recordings.
 
 ## Limits
 
