@@ -22,7 +22,7 @@ The `private_native_audit.json` retains native movement events and actual source
 
 ## Operator interface
 
-Use an existing pinned Python environment containing NumPy, pandas and h5py. The generated exact-source controls use Python 3.9.6, NumPy 1.26.3, pandas 1.3.4, and h5py 3.11.0. The previous evaluator remains a package-relative dependency and is checked against its recorded SHA256. No dependency installation or network request occurs.
+Use an existing pinned Python environment containing NumPy, pandas and h5py. The generated exact-source controls use Python 3.9.6, NumPy 1.26.3, pandas 1.3.4, and h5py 3.11.0. The evaluator remains a package-relative dependency and is checked against the current runtime SHA256 below. The predecessor pin and generated-control result retain their historical identities. No dependency installation or network request occurs.
 
 ```sh
 python native_prepare.py --nwb /private/source/sub-Han_desc-train_behavior+ecephys.nwb \
@@ -45,6 +45,7 @@ All 12 generated controls passed using the existing source-compatible environmen
 | Exact Han training NWB, DANDI 000127 / 0.220113.0359 | `639b1a03ab813f96fec76681110a1634942476badc0fd4c93d406c24701f5db2` |
 | Upstream `nwb_interface.py`, 39,359 bytes | `5f77fe3d25d120934c44c8ac1c26f07303eeec9db4821c69406726b141f66121` |
 | Predecessor `evaluator.py` | `4a6263059ca21aadfeec97bf405ba4f8a454da6a1d92d7f205cb468a25916d23` |
+| Current runtime `evaluator.py` | `f4c1aae227bd6dc1c641ceb1c1bbffae801e4a7697d98d08218884af96b8c6e9` |
 | Preserved historical target definition | `8b922ac0214da6a1cb1ca5c0320cab90aaf6dab0e51f8ce44a552b0ecfcc718a` |
 
 Source: [pinned organizer loader](https://github.com/neurallatents/nlb_tools/blob/42f8410b88e12db136910fa2f888b025ea0aa2ae/nlb_tools/nwb_interface.py), [Area2 defaults](https://github.com/neurallatents/nlb_tools/blob/42f8410b88e12db136910fa2f888b025ea0aa2ae/nlb_tools/make_tensors.py), [versioned acquisition](https://dandiarchive.org/dandiset/000127/0.220113.0359). The exact local code cache and previous independent source review were reused; no new source download was needed.

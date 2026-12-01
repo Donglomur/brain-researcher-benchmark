@@ -50,12 +50,15 @@ def real_array(value, name):
 
 
 def counts_array(value, name):
-    array = real_array(value, name)
+    array = np.asarray(value)
+    require(array.dtype.kind in 'fiu', name + ': real numeric array required')
+    # Validate in the original dtype: float64 narrowing can erase fractional,
+    # negative or out-of-domain values in wider floating-point arrays.
     values = array[~np.isnan(array)]
     require(np.isfinite(values).all() and np.all(values >= 0) and
-            np.all(values <= 2**53) and np.all(values == np.floor(values)),
+            np.all(values <= np.float64(2**53)) and np.all(values == np.floor(values)),
             name + ': finite nonnegative integer counts or fixed NaN missingness required')
-    return array
+    return real_array(array, name)
 
 
 def unique_ids(value, name):
