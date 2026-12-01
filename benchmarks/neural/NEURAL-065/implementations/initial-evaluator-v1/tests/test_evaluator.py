@@ -50,17 +50,60 @@ def submission(packet, arm, predictions):
             "predictions": [{"query_id": r["query_id"], "text": text} for r, text in zip(rows, predictions)]}
 
 
+def asymmetric_fixture():
+    """Generated support: one 20-character query versus twenty 1-character queries."""
+    p, _, _ = fixture()
+    sentence, alignment = copy.deepcopy(p["sentences"][1]), copy.deepcopy(p["alignments"][1])
+    p["sentences"], p["alignments"] = p["sentences"][:1], p["alignments"][:1]
+    for subject, count in (("S1", 1), ("S3", 20)):
+        person = "Pinet2024Meg/" + subject
+        a = copy.deepcopy(alignment)
+        ids = [f"event{i}" for i in range(20)]
+        a.update(recording_subject=person, biological_session_id="visit-" + subject,
+                 log_events=[{"id": k, "time_s": i} for i, k in enumerate(ids)],
+                 neural_events=[{"id": "n" + k, "time_s": i + 10} for i, k in enumerate(ids)],
+                 pairs=[{"log_id": k, "neural_id": "n" + k} for k in ids])
+        p["alignments"].append(a)
+        length = 20 // count
+        for i in range(count):
+            s = copy.deepcopy(sentence)
+            q = len(p["sentences"])
+            s.update(query_id=f"{q:032x}", recording_subject=person,
+                     template_id=f"template{q}", template_text=f"sentence template {q}",
+                     target_classes=[e.CHARACTERS.index("a")] * length,
+                     log_event_ids=ids[i * length:(i + 1) * length], neural_asset_sha256=f"{q:064x}")
+            p["sentences"].append(s)
+    targets = ["a" * len(s["target_classes"]) for s in p["sentences"][1:]]
+    return p, submission(p, "neural_only", targets), submission(p, "language_only", [""] * 21)
+
+
 class MetricControls(unittest.TestCase):
     def test_independent_oracle_alias_and_two_level_weighting(self):
         p, n, l = fixture()
         out = e.evaluate(p, n, l)
         self.assertEqual(out["scores"]["neural_only"]["person_macro_cer"], .25)
         self.assertEqual(out["scores"]["neural_only"]["person_count"], 2)
+        self.assertEqual(out["scores"]["neural_only"]["person_sentence_count"],
+                         {"Pinet2024Meg/S1": 2, "Pinet2024Meg/S3": 1})
         self.assertEqual(out["scores"]["language_only"]["person_macro_cer"], 1)
         self.assertEqual(out["paired_comparison"]["difference"], -.75)
         self.assertEqual(out["paired_comparison"]["interval_95"], [-1, -.5])
         self.assertNotIn("target_text", json.dumps(out))
         self.assertEqual(out["scientific_qualification"], "unknown")
+
+    def test_asymmetric_person_sentence_support(self):
+        p, n, l = asymmetric_fixture()
+        out = e.evaluate(p, n, l)
+        expected = {"Pinet2024Meg/S1": 1, "Pinet2024Meg/S3": 20}
+        for arm in ("neural_only", "language_only"):
+            score = out["scores"][arm]
+            self.assertEqual(score["person_sentence_count"], expected)
+            self.assertEqual(sum(score["person_sentence_count"].values()), score["sentence_count"])
+            self.assertEqual(set(score["person_sentence_count"]), set(score["person_sentence_mean_cer"]))
+        self.assertEqual(out["scores"]["neural_only"]["person_macro_cer"], 0)
+        self.assertEqual(out["scores"]["language_only"]["person_macro_cer"], 1)
+        self.assertEqual(out["paired_comparison"]["difference"], -1)
+        self.assertEqual(out["paired_comparison"]["interval_95"], [-1, -1])
 
     def test_exact_class_identity_and_edit_operations(self):
         self.assertEqual(e.decode_classes([0, 8, 13, 28]), "s @9")

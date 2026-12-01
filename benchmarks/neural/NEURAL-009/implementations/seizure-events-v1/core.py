@@ -217,9 +217,20 @@ def _original_event_alarm_diagnostics(reference_intervals, predicted_intervals):
             "events": events}
 
 
+def _merge_event_intervals_ticks(intervals, gap_ticks):
+    """Apply the source's strict merge rule before converting ticks to seconds."""
+    merged = []
+    for start, end in intervals:
+        if merged and start - merged[-1][1] < gap_ticks:
+            merged[-1][1] = end
+        else:
+            merged.append([start, end])
+    return merged
+
+
 def evaluate_record(reference_intervals_ticks, predicted_intervals_ticks, observed_ticks,
                     policy, *, _engine=None):
-    """Execute the exact upstream count semantics on explicit aligned intervals.
+    """Execute pinned scoring with exact integer-grid event merging.
 
     This low-level function accepts explicit source parameter values for independent
     source-parity controls; complete-cohort evaluate() admits only the frozen profile.
@@ -241,10 +252,18 @@ def evaluate_record(reference_intervals_ticks, predicted_intervals_ticks, observ
         toleranceEnd=policy["tolerance_end_seconds"],
         minOverlap=policy["minimum_overlap"],
         maxEventDuration=policy["maximum_event_seconds"],
-        minDurationBetweenEvents=policy["merge_gap_seconds"])
+        minDurationBetweenEvents=0)
+    # The source's strict gap comparison must use the admitted integer grid:
+    # 128.2 - 38.2 is below 90 in binary float despite an exact 900-tick gap.
+    # Disable its second merge pass; all other vendored operations stay intact.
+    gap_ticks = int(Fraction(str(policy["merge_gap_seconds"])) * 10)
+    event_ref = _merge_event_intervals_ticks(ref, gap_ticks)
+    event_hyp = _merge_event_intervals_ticks(hyp, gap_ticks)
     reference = Annotation([(a/10, b/10) for a, b in ref], 10, ticks)
     hypothesis = Annotation([(a/10, b/10) for a, b in hyp], 10, ticks)
-    event = scoring.EventScoring(reference, hypothesis, parameters)
+    event = scoring.EventScoring(
+        Annotation([(a/10, b/10) for a, b in event_ref], 10, ticks),
+        Annotation([(a/10, b/10) for a, b in event_hyp], 10, ticks), parameters)
     sample = scoring.SampleScoring(reference, hypothesis, fs=10)
     return {"raw_reference_events": len(ref), "raw_predicted_events": len(hyp),
             "processed_reference_events": int(event.refTrue),

@@ -33,14 +33,18 @@ preserve its authenticated closure; generated checks never invoke their mains.
 
 The current scorer preserves ordinary finite-result arithmetic and uses a half-scaled
 sum only when adding two finite condition R² values overflows despite a finite
-equal-condition mean. Null rules, endpoints and weights are unchanged.
+equal-condition mean. It recognizes exact per-axis constant targets before
+forming SST, so rounding in the mean cannot turn a constant target into defined
+R². No tolerance is used; variable targets retain their existing arithmetic.
+The intended null rules, endpoints and weights are unchanged.
 `ORIGINAL_SCORER` authenticates the scorer recorded by the original producer;
 `SCORER` authenticates the corrected current grading code. Original selections,
 observer receipts, producer bindings and historical validation records must not
 be repinned to current code. The five focused generated methods in
-`test_scorer_numeric_range.py` are a separate regression entry point; the
-existing verifier continues to run its original 11 methods. Neither test set
-establishes authentic execution or scientific qualification.
+`test_scorer_numeric_range.py` and six in `test_scorer_constant_target.py` are
+separate regression entry points. The existing verifier continues to run its
+original 11 methods. These generated checks establish neither authentic execution
+nor scientific qualification.
 
 For a real deferred grade, first arrange the separately reviewed original producer
 run, independent original observer/outer-exit evidence, protected input preparation,

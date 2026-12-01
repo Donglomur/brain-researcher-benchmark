@@ -18606,6 +18606,103 @@
         "benchmarks/neural/NEURAL-062/implementations/registered-runtime/source/public/delivery_io.py"
       ],
       "timeout_seconds": 120
+    },
+    {
+      "id": "NEURAL-021.command-08",
+      "task_id": "NEURAL-021",
+      "group": "stdlib-a",
+      "runner": "unittest",
+      "argv": [
+        "${PYTHON}",
+        "-I",
+        "-S",
+        "-B",
+        "benchmarks/neural/NEURAL-021/implementations/neural021-deferred-grade/test_scorer_constant_target.py"
+      ],
+      "cwd": ".",
+      "expected_tests": 6,
+      "expected_skips": 0,
+      "timeout_seconds": 180,
+      "test_paths": [
+        "benchmarks/neural/NEURAL-021/implementations/neural021-deferred-grade/test_scorer_constant_target.py"
+      ],
+      "fixtures": []
+    },
+    {
+      "id": "NEURAL-044.command-04",
+      "task_id": "NEURAL-044",
+      "group": "stdlib-b",
+      "runner": "unittest",
+      "argv": [
+        "${PYTHON}",
+        "-I",
+        "-B",
+        "benchmarks/neural/NEURAL-044/implementations/response-comparison-v2/test_investigation_max_error.py"
+      ],
+      "cwd": ".",
+      "expected_tests": 8,
+      "expected_skips": 0,
+      "timeout_seconds": 180,
+      "test_paths": [
+        "benchmarks/neural/NEURAL-044/implementations/response-comparison-v2/test_investigation_max_error.py"
+      ],
+      "fixtures": []
+    },
+    {
+      "argv": [
+        "${PYTHON}",
+        "-I",
+        "-B",
+        "benchmarks/neural/NEURAL-072/implementations/fixed-comparator-v2/tests/test_constant_targets.py",
+        "ConstantTargetControls.test_fractional_constant_rejected_through_selected_scorer",
+        "ConstantTargetControls.test_any_constant_column_in_one_run_rejects_whole_panel",
+        "ConstantTargetControls.test_integer_constant_still_rejected",
+        "ConstantTargetControls.test_variable_targets_keep_exact_prediction_score",
+        "ConstantTargetControls.test_small_nonconstant_variation_is_retained",
+        "-v"
+      ],
+      "cwd": ".",
+      "expected_skips": 0,
+      "expected_tests": 5,
+      "fixtures": [],
+      "group": "numpy",
+      "id": "NEURAL-072.constant-target-exact-rejection-v1",
+      "runner": "unittest",
+      "task_id": "NEURAL-072",
+      "test_paths": [
+        "benchmarks/neural/NEURAL-072/implementations/fixed-comparator-v2/tests/test_constant_targets.py"
+      ],
+      "timeout_seconds": 180
+    },
+    {
+      "argv": [
+        "${PYTHON}",
+        "-I",
+        "-B",
+        "benchmarks/neural/NEURAL-074/implementations/primary-score-v1/test_constant_maps.py",
+        "ConstantMapControls.test_exact_constants_on_either_side",
+        "ConstantMapControls.test_representably_distinct_values_remain_defined",
+        "ConstantMapControls.test_ordinary_correlations_and_error_quantities_unchanged",
+        "ConstantMapControls.test_validation_keeps_undefined_correlation_and_finite_mse",
+        "ConstantMapControls.test_nonfinite_and_geometry_checks_remain",
+        "CompletePanelControls.test_constant_prediction_is_admitted_but_primary_is_undefined",
+        "CompletePanelControls.test_constant_target_is_admitted_but_primary_is_undefined",
+        "CompletePanelControls.test_complete_negative_gain_keeps_its_sign",
+        "CompletePanelControls.test_missing_case_keeps_complete_dispositions_without_pooled_effect",
+        "CompletePanelControls.test_late_nonfinite_prediction_prevents_all_target_reads"
+      ],
+      "cwd": ".",
+      "expected_tests": 10,
+      "expected_skips": 0,
+      "runner": "unittest",
+      "timeout_seconds": 180,
+      "id": "NEURAL-074.constant-map-regressions-v1",
+      "task_id": "NEURAL-074",
+      "group": "numpy",
+      "test_paths": [
+        "benchmarks/neural/NEURAL-074/implementations/primary-score-v1/test_constant_maps.py"
+      ],
+      "fixtures": []
     }
   ],
   "source_only_assignments": [

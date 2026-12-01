@@ -115,7 +115,7 @@ def error_row(stage, exc):
 
 
 # Exactly eleven accepted N074 operator tests; no native owner child.
-HARNESS_PIN = {'bytes': 6198, 'sha256': 'e1e1746c236a32418e20febe5368f6885de859b65aec7be4ad2adef23f8ff4f5'}
+HARNESS_PIN = {'bytes': 6198, 'sha256': 'd71cf58a16b9136471b438e5f918b005b85fc6ff5ca8409a4699ba33be0cf115'}
 INTERPRETER = str(Path(sys.executable).resolve(strict=True))
 
 

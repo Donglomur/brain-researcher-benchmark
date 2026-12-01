@@ -24,7 +24,7 @@ SHA-256; changed thresholds or tolerances require a separately reviewed profile.
 | Biological split | 23 leave-one-person-out folds; each fold trains on the other 22 people and evaluates every recording of the held-out person. |
 | Scores | Complete probabilities on an explicit 10 Hz output grid, encoded as adjacent half-open run intervals; positive if probability is at least 0.5. |
 | Context | Causal through the prediction-bin endpoint; no later EEG or answer-bearing metadata. This declaration is not physical enforcement. |
-| Event scorer | Exact MIT-licensed `timescoring` source at commit `426f8d2b77974641dc9db71884e0812b249ba93b`, executed from verified source bytes rather than bytecode caches. |
+| Event scorer | Pinned MIT-licensed `timescoring` source at commit `426f8d2b77974641dc9db71884e0812b249ba93b`, executed from verified bytes, with strict merge preprocessing on the admitted integer grid as described below. |
 | Source parameters | Start/end tolerances 30/60 seconds; merge gaps strictly less than 90 seconds; split events longer than 300 seconds; minimum overlap 0 with the source's strict `+1e-6` comparison. Both reference and predicted events undergo merge/split. |
 | Primary endpoint | Sum processed event counts within each biological person, then take the mean of 23 person-level event F1 scores. If any person's F1 is undefined, the primary result is null with the affected identities retained. |
 
@@ -34,6 +34,15 @@ duration. It neither resamples EEG nor invents a native-to-output score mapping.
 The fixed probability threshold, causal context, complete LOPO split and
 record-boundary resets are **prospective benchmark choices**, not claimed optimal
 settings or published clinical recommendations.
+
+The wrapper merges reference and predicted intervals using exact integer-tick
+subtraction before conversion to seconds, then sets the vendored merge gap to zero
+to prevent a second floating-point merge. A gap of exactly 900 ticks stays separate:
+`128.2 - 38.2` otherwise rounds below 90 seconds. This is a scoped correction to the
+wrapper's grid semantics, not byte-for-byte output parity with that floating-point
+boundary behavior. Vendored source and provenance remain unchanged; splitting,
+tolerances, overlap credit and all other source operations retain their existing
+behavior. Sample scoring and raw-event diagnostics use the original intervals.
 
 Freeze the entire recipe before outer evaluation. Fit preprocessing, calibration
 and model parameters only on the outer-training people. Any tuning requires inner

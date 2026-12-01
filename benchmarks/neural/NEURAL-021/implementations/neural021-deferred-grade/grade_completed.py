@@ -25,7 +25,7 @@ import types
 PRODUCER = {'bytes': 1799, 'sha256': 'df2bb2080cb2112b159fe93b05ff288bf2cf8dee6ab701f89a3ff03168ef0e35'}
 COMMON = {'bytes': 7829, 'sha256': 'fbeddddac17fe9c4e55344858222c4a55b0fa1c12bc4902b35a3922b2db2c654'}
 ORIGINAL_SCORER = {'bytes': 3290, 'sha256': '4438468f22511986c71fda03621b207cf82c523ee910e8bc6760c174cb16bcf4'}
-SCORER = {'bytes': 3567, 'sha256': '320234c9e89a6c8c282d88e273a629d82217b35a8714244dee52097625e60f01'}
+SCORER = {'bytes': 3814, 'sha256': '7db4fefb6570c69da54fa769aaab2f2f0076b5e411de10d48c2a8fe71e4d1afc'}
 INTERFACE = {'bytes': 3533, 'sha256': 'c748bdb0386713d505e1d5d79bec51645263b859471011df81f205168a6e61e2'}
 SCOPE = {'training_trials': 272, 'query_trials': 92, 'active_queries': 52,
          'perturbation_queries': 40, 'units': 65, 'time_bins': 30,

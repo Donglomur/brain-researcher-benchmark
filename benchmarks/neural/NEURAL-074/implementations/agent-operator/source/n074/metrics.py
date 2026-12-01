@@ -9,9 +9,13 @@ def map_quantities(prediction, target):
     require(p.ndim == y.ndim == 1 and p.shape == y.shape and len(p) > 1, 'Map geometry mismatch')
     require(np.isfinite(p).all() and np.isfinite(y).all(), 'Nonfinite map')
     error = p - y
-    pc, yc = p - p.mean(), y - y.mean()
-    denom = float(np.linalg.norm(pc) * np.linalg.norm(yc))
-    correlation = None if denom == 0 else float(np.dot(pc, yc) / denom)
+    # Exact constants can retain a rounding residual after mean subtraction.
+    if np.all(p == p[0]) or np.all(y == y[0]):
+        correlation = None
+    else:
+        pc, yc = p - p.mean(), y - y.mean()
+        denom = float(np.linalg.norm(pc) * np.linalg.norm(yc))
+        correlation = None if denom == 0 else float(np.dot(pc, yc) / denom)
     if correlation is not None:
         require(abs(correlation) <= 1 + 1e-10, 'Correlation outside numerical domain')
         correlation = max(-1.0, min(1.0, correlation))

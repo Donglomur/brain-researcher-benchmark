@@ -31,7 +31,7 @@ Source availability does not establish a qualified runtime. A programme score ca
 ## Specification and implementation
 
 - [Authoritative task specification](task.json)
-- Specification identity: 17268 bytes; SHA-256 `b6dd60e83662b757283b6d842dde31a54c46c3ff7db0352c131b5430dc5065fb`.
+- Specification identity: 17268 bytes; SHA-256 `c5bb0ccf1f2fa1ede25a78a340b430d2908f8d7c0103341e2a83792c708eae45`.
 
 No legacy runtime declaration is linked to this registered ID. The current implementation artifacts are listed separately below.
 

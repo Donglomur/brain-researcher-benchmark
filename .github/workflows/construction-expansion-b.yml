@@ -121,8 +121,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-065/docs/initial-evaluator-v1.md",
-                  "bytes": 14303,
-                  "sha256": "3228eff352827d7ca27df7944f15d125aa7e7bc67213d10f0644fc6d2789c44e"
+                  "bytes": 14513,
+                  "sha256": "51cd0a2a648b7be773b6c1d0b5e493aef3670371f58bf62118cb7b250911b328"
               },
               {
                   "path": "benchmarks/neural/NEURAL-065/historical/task.pre-understanding.v1.json",
@@ -136,8 +136,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-065/implementations/initial-evaluator-v1/evaluator.py",
-                  "bytes": 20454,
-                  "sha256": "f68673aba242f827aeb16c8dbd03da095cdadbeed78025773d070f03a2db84db"
+                  "bytes": 20539,
+                  "sha256": "9d9b79e0a8502327a0382557070904d06ec358873e022e3f8bc815240eb1236d"
               },
               {
                   "path": "benchmarks/neural/NEURAL-065/implementations/initial-evaluator-v1/source-provenance.json",
@@ -146,8 +146,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-065/implementations/initial-evaluator-v1/tests/test_evaluator.py",
-                  "bytes": 11591,
-                  "sha256": "b52e7aed42d602999a0c095337fa33e9cdf0bb46259c0d3f5323adcdaa4e147f"
+                  "bytes": 14142,
+                  "sha256": "214fcd8084298bcfea6fb443fb95f4bd274c2ee41f40ce928758568f5b428742"
               },
               {
                   "path": "benchmarks/neural/NEURAL-SCOPE-20261114-AASD-REPORT/docs/initial-evaluator-v1.md",
@@ -352,7 +352,7 @@ jobs:
               "benchmarks/paper/PAPER-ROOT-ADD-007/implementations/initial-evaluator-v1"
           ]
           assert len(rows) == 58 > 0
-          assert sum(row['bytes'] for row in rows) == 742315 <= 33554432
+          assert sum(row['bytes'] for row in rows) == 745161 <= 33554432
           expected = {}
           def path_for(relative, *, directory=False):
               p = PurePosixPath(relative)
@@ -395,7 +395,7 @@ jobs:
                       path_for(relative)
                       observed.add(relative)
               assert observed == {p for p in expected if p.startswith(package + '/')}, package
-          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 742315,
+          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 745161,
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY
@@ -867,7 +867,7 @@ jobs:
           import json
           import sys
           import unittest
-          expected_ids = ['test_evaluator.MetricControls.test_exact_class_identity_and_edit_operations', 'test_evaluator.MetricControls.test_independent_oracle_alias_and_two_level_weighting', 'test_evaluator.MetricControls.test_insertion_cer_not_clipped_and_constants_valid', 'test_evaluator.MetricControls.test_modality_qualified_aliases_and_exclusions', 'test_evaluator.MetricControls.test_query_allowlist_and_single_person_uncertainty', 'test_evaluator.MetricControls.test_reordering_predictions_does_not_change_score', 'test_evaluator.RejectionControls.test_alignment_loss_keystroke_order_and_residual', 'test_evaluator.RejectionControls.test_calibration_and_v1_target_gates', 'test_evaluator.RejectionControls.test_cli_success_and_duplicate_json_key_failure', 'test_evaluator.RejectionControls.test_documented_losses_are_accounted_not_silently_dropped', 'test_evaluator.RejectionControls.test_fixed_lm_separate_and_matching', 'test_evaluator.RejectionControls.test_grouped_template_variants_and_biological_session_aliases', 'test_evaluator.RejectionControls.test_missing_extra_duplicate_and_bound_submission', 'test_evaluator.RejectionControls.test_neural_asset_identity_leakage', 'test_evaluator.RejectionControls.test_person_alias_and_template_leakage', 'test_evaluator.RejectionControls.test_session_leakage']
+          expected_ids = ['test_evaluator.MetricControls.test_asymmetric_person_sentence_support', 'test_evaluator.MetricControls.test_exact_class_identity_and_edit_operations', 'test_evaluator.MetricControls.test_independent_oracle_alias_and_two_level_weighting', 'test_evaluator.MetricControls.test_insertion_cer_not_clipped_and_constants_valid', 'test_evaluator.MetricControls.test_modality_qualified_aliases_and_exclusions', 'test_evaluator.MetricControls.test_query_allowlist_and_single_person_uncertainty', 'test_evaluator.MetricControls.test_reordering_predictions_does_not_change_score', 'test_evaluator.RejectionControls.test_alignment_loss_keystroke_order_and_residual', 'test_evaluator.RejectionControls.test_calibration_and_v1_target_gates', 'test_evaluator.RejectionControls.test_cli_success_and_duplicate_json_key_failure', 'test_evaluator.RejectionControls.test_documented_losses_are_accounted_not_silently_dropped', 'test_evaluator.RejectionControls.test_fixed_lm_separate_and_matching', 'test_evaluator.RejectionControls.test_grouped_template_variants_and_biological_session_aliases', 'test_evaluator.RejectionControls.test_missing_extra_duplicate_and_bound_submission', 'test_evaluator.RejectionControls.test_neural_asset_identity_leakage', 'test_evaluator.RejectionControls.test_person_alias_and_template_leakage', 'test_evaluator.RejectionControls.test_session_leakage']
           suite = unittest.defaultTestLoader.discover('benchmarks/neural/NEURAL-065/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
           def flatten(suite):
               for item in suite:
@@ -877,9 +877,9 @@ jobs:
                       yield item
           actual_ids = sorted(case.id() for case in flatten(suite))
           assert actual_ids == expected_ids, (actual_ids, expected_ids)
-          assert suite.countTestCases() == 16 > 0
+          assert suite.countTestCases() == 17 > 0
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 16, result.testsRun
+          assert result.testsRun == 17, result.testsRun
           assert not result.skipped, result.skipped
           assert not result.expectedFailures, result.expectedFailures
           assert not result.unexpectedSuccesses, result.unexpectedSuccesses

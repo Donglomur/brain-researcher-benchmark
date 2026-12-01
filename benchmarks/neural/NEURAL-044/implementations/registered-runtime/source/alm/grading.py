@@ -106,6 +106,7 @@ def grade_investigation(submission, recomputed, tolerances):
         if type(want) in (int,float):
             require(type(got) in (int,float) and math.isfinite(got),'invalid numerical control')
             require(abs(got-want)<=tolerances['absolute']+tolerances['relative']*abs(want),'control numerical claim differs')
+            errors.append(abs(got-want))
         elif isinstance(want,dict):
             require(isinstance(got,dict) and set(got)==set(want),'control fields')
             for k in want:compare(got[k],want[k])
