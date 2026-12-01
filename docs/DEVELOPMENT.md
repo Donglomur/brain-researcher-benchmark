@@ -28,10 +28,14 @@ gh pr create --repo Donglomur/brain-researcher-benchmark \
   --base publish/neuroscience-200 --head feature/describe-the-change
 ```
 
-Keep the change in one commit and one PR, including its coupled tests,
-documentation and current source bindings. Describe the concrete problem and
-result, validation actually run, and remaining limitations using the
-[PR template](../.github/PULL_REQUEST_TEMPLATE.md).
+Keep each complete change in a meaningful commit, including its coupled tests,
+documentation and current source bindings. Prefer one change per PR. A selected
+batch of related changes may share one PR when each commit is coherent and
+independently reviewed and the complete batch receives the required validation
+and review. Preserve the accepted default as the batch base and the real ordered
+commit history; intermediate commits are unmerged work, not accepted defaults.
+Describe the concrete problem and result, validation actually run, and remaining
+limitations using the [PR template](../.github/PULL_REQUEST_TEMPLATE.md).
 
 For a separately selected new source-package capability whose registration needs
 a containing commit, use exactly two ordinary commits in one complete PR. Snapshot
@@ -46,7 +50,7 @@ intermediate PR or dispatch CI for an incomplete change. Separate package
 selection and any specifically scoped publication-helper approval remain
 required; this proof rule does not broaden either authority. All normal
 preceding-default, own-head, prospective-merge and actual-merge gates below still
-apply. Other changes retain the ordinary one-commit rule.
+apply. A related-change batch does not change these package-registration rules.
 
 Keep only one open, unmerged PR at a time within this serial delivery queue; this
 limit does not restrict unrelated contributors' PRs. Advance the default branch

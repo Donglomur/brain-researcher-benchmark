@@ -5,12 +5,20 @@ Contributions develop the paper-research and neural-data tracks in
 Open PRs against **`publish/neuroscience-200`**. The [development guide](docs/DEVELOPMENT.md)
 explains branches, review and source maintenance.
 
-## One change per pull request
+## Commits and pull requests
 
-Keep one complete, independent change in one commit and one PR. Include the
+Keep each complete, independent change in its own meaningful commit. Include the
 regression tests, documentation and current source bindings needed for that change
-to work and be reviewed. Separate unrelated work, but keep coupled fixes together;
-do not split a complete change or repeat merged work just to increase PR counts.
+to work and be reviewed. Prefer one change per PR. A selected batch of related
+changes may share one PR when every commit is coherent and independently reviewed,
+and the combined result receives the required validation and review. For example,
+a set of scoring corrections can retain one commit per corrected task.
+
+Separate unrelated work, but keep coupled fixes together. Do not split a complete
+change or repeat merged work just to increase commit or PR counts. A batch uses an
+accepted default commit as its base; intermediate commits remain unmerged work
+and must not be presented as accepted defaults. Batching does not waive source
+bindings, scientific requirements, required checks or post-merge verification.
 
 A separately selected new source-package capability may use exactly two ordinary
 commits in its one complete PR when registration needs a commit that already
