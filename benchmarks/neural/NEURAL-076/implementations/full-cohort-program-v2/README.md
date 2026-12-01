@@ -58,7 +58,7 @@ and original runtime requirements. Historical proofs remain predecessor evidence
 private-workspace donor lookups; it was not rerun for this repair.
 
 DEPENDENCIES.json binds the four accepted hierarchy-scorer-v2 modules to commit
-`31c05a9d2675c7d4235f7a8a0df88c88981b9395`. They are captured by exact bytes before
+`2d0fb4411aaac7701af79f291f0e93b7b4168740`. They are captured by exact bytes before
 loading, through a task-local loader; no unpublished component is imported.
 The bridge does not call the historical private scorer.
 

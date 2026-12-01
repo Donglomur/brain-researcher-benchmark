@@ -144,6 +144,9 @@ def validate_design(roster, design):
     for person in SUBJECTS:
         if by_case[f"sub-{person}_V1"] != by_case[f"sub-{person}_IT"]:
             raise ValueError("paired ROI image/trial mappings disagree")
+    covered = {index for person in SUBJECTS for index in by_case[f"sub-{person}_V1"][0]}
+    if covered != set(range(len(candidates))):
+        raise ValueError("complete cross-person query candidate coverage")
     return by_case
 
 

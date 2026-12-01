@@ -10,10 +10,11 @@
   "current_manifest": {
     "path": "benchmarks/integrity/current-closures/numeric-find050/SOURCE_MANIFEST.json",
     "bytes": 7377,
-    "sha256": "91a8ac10c383c5b992a02af29c932e34b6a961a5753986997a0f0c4bec0a7e51"
+    "sha256": "e306ee570d194b221afb42d32194edd88cc513336b3e5b1d25d51d7314a4c698"
   },
   "changed_files": [
     "package_tools.py",
+    "source/critical/memory_reference.py",
     "source/critical/tensors.py",
     "tests/test_package.py",
     "tests/test_peer_transport.py"
@@ -23,6 +24,11 @@
       "path": "benchmarks/paper/PAPER-FIND-050/implementations/paper-find050-programme/package_tools.py",
       "bytes": 16454,
       "sha256": "bf91d4fdde2fd99290386ea154182f483d3852512fd0cba3e48325da13b8e6e5"
+    },
+    {
+      "path": "benchmarks/paper/PAPER-FIND-050/implementations/paper-find050-programme/source/critical/memory_reference.py",
+      "bytes": 3327,
+      "sha256": "7743298328d6a1da2bbaf71816cba52e9811432aac242262c2289244cd57dbae"
     },
     {
       "path": "benchmarks/paper/PAPER-FIND-050/implementations/paper-find050-programme/source/critical/tensors.py",
@@ -118,7 +124,7 @@
     "complete_namespace_verified": true,
     "scientific_contract_repinning_refused": true
   },
-  "change": "Stream exact accepted residuals in binary64 minimum-subnormal units, divide once for MAE, preserve full support/count/max_error, and refuse nonfinite residuals or positive mean underflow. Select an independently pinned current source manifest explicitly without rewriting historical manifests.",
+  "change": "Stream exact accepted residuals in binary64 minimum-subnormal units, divide once for MAE, preserve full support/count/max_error, and refuse nonfinite residuals or positive mean underflow. Select an independently pinned current source manifest explicitly without rewriting historical manifests. Remove the query-common prediction norm before prospective-memory argmin to avoid cancellation, preserving the full ranking support, tie policy and finite guard.",
   "generated_controls_only": true,
   "new_benchmark_ids": 0,
   "new_scientific_runs": 0,

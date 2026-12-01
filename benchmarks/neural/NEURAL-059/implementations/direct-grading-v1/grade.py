@@ -14,7 +14,7 @@ import sys
 
 
 HERE = Path(__file__).resolve().parent
-DELIVERY_SHA256 = "b0bb99a13d380c022442f7fcf6152c96b9178cf46c006a0ef9b71d034b7cd99e"
+DELIVERY_SHA256 = "840d9aa1f4565248c8f3684409aa8083d4f24bb7b8a6aab0f89c0b57ca35cce6"
 
 
 class GradingError(ValueError):

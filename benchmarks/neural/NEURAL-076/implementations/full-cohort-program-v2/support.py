@@ -33,7 +33,7 @@ def current_scorer(repository, common):
     raw, _ = common.capture(HERE / 'DEPENDENCIES.json', 65536)
     manifest = common.decode(raw)
     common.need(manifest['schema'] == 'neural076_hierarchy_bridge_dependencies_v1'
-                and manifest['accepted_commit'] == '31c05a9d2675c7d4235f7a8a0df88c88981b9395'
+                and manifest['accepted_commit'] == '2d0fb4411aaac7701af79f291f0e93b7b4168740'
                 and set(manifest['files']) == {SCORER + '/' + n + '.py' for n in ('core', 'io_utils', 'artifacts', 'score')},
                 'Exact accepted scorer dependency closure')
     bodies = {name: common.capture(repository / name, 262144, pin)[0]

@@ -17,7 +17,7 @@ import numpy as np
 
 VERSION = "fixed-fit-evaluator-v2"
 BASE_SOURCE = Path(__file__).resolve().parents[1] / "initial-evaluator-v1" / "evaluator.py"
-BASE_SHA256 = "5ee821f3c1b3960d1e7d966308078fecfb198d313d3f0f4480c786dd4adce14c"
+BASE_SHA256 = "255953e02297f8a5de375f11df9ac74fb938eabb7651bb78660f8bdc77aa4b7f"
 # This tolerance admits serialization/roundoff only. Scores always use the
 # recomputed arrays, preventing tiny changes to near-constant predictions from
 # changing Pearson r even when they pass this comparison.

@@ -94,6 +94,44 @@ class NumericalControls(unittest.TestCase):
         with self.assertRaises(ValueError):
             core.category_means(np.zeros((100, 2)), np.repeat(np.arange(50), 2), repeats=10)
 
+    def test_near_constant_profiles_preserve_affine_and_row_invariances(self):
+        target = np.repeat([0., 1.], 25)
+        prediction = np.where(target == 0., 1., np.nextafter(1., 0.))
+        x = np.column_stack([prediction, -prediction,
+                             prediction - 1., (prediction - 1.) * 2**52])
+        y = np.broadcast_to(target[:, None], x.shape)
+        expected = [-1., 1., -1., -1.]
+        actual, pc, tc = core.column_pearson(x, y)
+        np.testing.assert_allclose(actual, expected, rtol=0, atol=1e-14)
+        self.assertFalse(pc.any() or tc.any())
+        order = np.arange(50) * 7 % 50
+        permuted, pc, tc = core.column_pearson(x[order], y[order])
+        np.testing.assert_allclose(permuted, expected, rtol=0, atol=1e-14)
+        self.assertFalse(pc.any() or tc.any())
+
+    def test_two_near_constant_profiles_recover_nonperfect_correlation(self):
+        # Balanced binary margins with joint counts 13, 12, 12, 13 imply r=.04.
+        x = np.repeat([1., 1., np.nextafter(1., 0.), np.nextafter(1., 0.)],
+                      [13, 12, 12, 13])[:, None]
+        y = np.repeat([1., np.nextafter(1., 0.), 1., np.nextafter(1., 0.)],
+                      [13, 12, 12, 13])[:, None]
+        actual, pc, tc = core.column_pearson(x, y)
+        np.testing.assert_allclose(actual, [.04], rtol=0, atol=1e-14)
+        self.assertFalse(pc.any() or tc.any())
+
+    def test_near_constant_feature_score_retains_all_units_and_repeats(self):
+        target = np.repeat([0., 1.], 25)
+        prediction = np.where(target == 0., 1., np.nextafter(1., 0.))
+        labels = np.repeat(np.arange(50), 10)
+        predictions = np.broadcast_to(prediction[labels, None], (500, 1000))
+        bank = np.broadcast_to(target[:, None], (50, 1000))
+        result = core.feature_score(predictions, labels, bank, 10)
+        self.assertAlmostEqual(result['mean_r'], -1., places=14)
+        self.assertEqual(result['defined_units'], 1000)
+        self.assertEqual(result['unit_count'], 1000)
+        self.assertEqual(result['constant_prediction_unit_positions'], [])
+        self.assertEqual(result['constant_target_unit_positions'], [])
+
     def test_current_contrast_does_not_use_legacy_layer_average(self):
         cells = {s: {r: {f: 0. for f in core.FAMILIES} for r in core.ROIS} for s in core.PHASES}
         cells['imagery']['HVC']['cnn7'] = .8

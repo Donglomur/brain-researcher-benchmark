@@ -43,9 +43,14 @@ def column_pearson(x, y):
     def centered(a):
         scale = np.max(np.abs(a), axis=0)
         z = a / np.where(scale == 0, 1, scale)
+        # Remove the common offset before rounding the column mean.
+        z -= z[0].copy()
         z -= z.mean(axis=0)
+        # Keep squared deviations representable without changing Pearson r.
+        magnitude = np.max(np.abs(z), axis=0)
+        z /= np.where(magnitude == 0, 1, magnitude)
         norm = np.sqrt(np.sum(z * z, axis=0))
-        return z / np.where(norm == 0, 1, norm), norm == 0
+        return z / np.where(norm == 0, 1, norm), magnitude == 0
 
     a, ac = centered(x)
     b, bc = centered(y)
