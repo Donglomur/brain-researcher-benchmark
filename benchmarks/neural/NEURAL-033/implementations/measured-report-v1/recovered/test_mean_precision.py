@@ -28,6 +28,51 @@ def complete_report():
     return packet, identity, expected
 
 
+
+def unequal_panel_report():
+    """Complete report with three all-panel and one balanced-panel contrasts.
+
+    The two mice per treatment share both compartments. Basal cohorts have no
+    balanced overlap; deleting either mouse leaves insufficient cohort support.
+    No measured observations or estimator execution is needed.
+    """
+    groups = {}
+    row_ids = []
+    mice = [f"{treatment}-{mouse}" for treatment in ("control", "kir") for mouse in range(2)]
+    for name in score.GROUPS:
+        treatment = name.rsplit("_", 1)[1]
+        group_rows = [f"{name}-{mouse}-{observation}" for mouse in range(2) for observation in range(3)]
+        row_ids.extend(group_rows)
+        groups[name] = dict(row_ids=group_rows, mice=[f"{treatment}-{mouse}" for mouse in range(2)],
+            n_rows=6, n_mice=2, effective_mice=2.0, rank=3,
+            coefficients=dict(intercept=0.0, activity_rank=0.0, baseline_rank=0.0),
+            status="defined", reason=None)
+    defined = dict(estimate=0.0, jackknife_se=None, deletion_min=None, deletion_max=None,
+                   uncertainty_status="deletion_unavailable")
+    unavailable = dict(estimate=None, jackknife_se=None, deletion_min=None, deletion_max=None,
+                       uncertainty_status="point_unavailable")
+    panels = {}
+    for name in ("all", "balanced"):
+        panels[name] = dict(groups=copy.deepcopy(groups),
+            matched_bin_mass={} if name == "all" else {
+                "apical": [1.0 / 3 if cell in (0, 5, 7) else 0.0 for cell in range(9)],
+                "basal": [0.0] * 9},
+            contrasts={contrast: copy.deepcopy(defined) for contrast in score.CONTRASTS},
+            delete_one_mouse={mouse: {contrast: None for contrast in score.CONTRASTS} for mouse in mice})
+    balanced = panels["balanced"]
+    for name in ("basal_control", "basal_kir"):
+        balanced["groups"][name] = dict(row_ids=[], mice=[], n_rows=0, n_mice=0,
+            effective_mice=None, rank=0, coefficients=None, status="unavailable",
+            reason="insufficient_support")
+    for contrast in score.CONTRASTS[1:]:
+        balanced["contrasts"][contrast] = copy.deepcopy(unavailable)
+    expected = dict(excluded=[], eligible_row_ids=row_ids, panels=panels)
+    packet = dict(schema_version=1, task_id="NEURAL-033", contract_sha256="c" * 64,
+                  input_sha256="d" * 64, analysis=copy.deepcopy(expected))
+    identity = dict(row_ids=row_ids, mouse_ids=mice)
+    return packet, identity, expected
+
+
 class MeanPrecisionControls(unittest.TestCase):
     def test_complete_positive_contrast_errors_cannot_receive_zero_grade(self):
         packet, identity, expected = complete_report()
@@ -42,6 +87,21 @@ class MeanPrecisionControls(unittest.TestCase):
         self.assertEqual(result["availability_mismatches"], [])
         self.assertEqual(result["primary_normalized_contrast_mae"], TINY)
         self.assertEqual(result["panel_normalized_contrast_mae"], {"all": TINY, "balanced": TINY})
+
+
+    def test_unequal_panel_means_round_only_after_final_aggregation(self):
+        for error, wanted in ((TINY, TINY), (3.0, 2.0), (0.0, 0.0)):
+            with self.subTest(error=error):
+                packet, identity, expected = unequal_panel_report()
+                for panel in packet["analysis"]["panels"].values():
+                    panel["contrasts"][score.CONTRASTS[0]]["estimate"] = error
+                result, code = score.grade_bytes(score.io.encode(packet), identity, "c" * 64, "d" * 64,
+                                                 lambda: copy.deepcopy(expected))
+                self.assertEqual(code, 0)
+                self.assertEqual(result["defined_contrasts"], 4)
+                self.assertEqual(result["structural_mismatch_count"], 0)
+                self.assertEqual(result["availability_mismatches"], [])
+                self.assertEqual(result["primary_normalized_contrast_mae"], wanted)
 
     def test_empty_and_exact_zero_means_preserved(self):
         self.assertIsNone(score.finite_mean([]))
