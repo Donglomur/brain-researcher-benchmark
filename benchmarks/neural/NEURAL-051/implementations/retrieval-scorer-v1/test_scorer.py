@@ -23,12 +23,12 @@ def fixture():
     candidates = [f"i{i:024x}" for i in range(3700)]
     concepts = [f"c{i}" for i in range(720) for _ in range(5 if i < 620 else 6)]
     roster, cases = {}, []
-    for person in scorer.SUBJECTS:
+    for person, offset in zip(scorer.SUBJECTS, (0, 1080, 2160)):
         queries = []
         for i in range(1540):
             trials = [8200 + i] if i < 1440 else [9640 + 2 * (i - 1440), 9641 + 2 * (i - 1440)]
             queries.append({"id": f"q{int(person) * 10000 + i:024x}",
-                            "candidate_index": i, "trial_ids": trials})
+                            "candidate_index": offset + i, "trial_ids": trials})
         for roi in scorer.ROIS:
             key = f"sub-{person}_{roi}"
             roster[key] = {"candidate_ids": candidates.copy(), "query_ids": [q["id"] for q in queries]}
@@ -60,6 +60,45 @@ class RetrievalControls(unittest.TestCase):
                             (np.array([1, 0]), 0), (np.array([[1.]]), 0)]:
             with self.subTest(row=row, target=target), self.assertRaises(ValueError):
                 scorer.rank_metrics(row, target)
+
+    def test_complete_cross_person_candidate_coverage_accepted(self):
+        roster, design = fixture()
+        mapping = scorer.validate_design(roster, design)
+        covered = {index for person in scorer.SUBJECTS
+                   for index in mapping[f"sub-{person}_V1"][0]}
+        self.assertEqual(covered, set(range(3700)))
+
+    def test_identical_person_query_sets_rejected(self):
+        roster, design = fixture()
+        for case in design["cases"]:
+            for index, query in enumerate(case["queries"]):
+                query["candidate_index"] = index
+        with self.assertRaisesRegex(ValueError, "cross-person query candidate coverage"):
+            scorer.validate_design(roster, design)
+
+    def test_one_candidate_omitted_rejected(self):
+        roster, design = fixture()
+        for case in design["cases"]:
+            if case["person"] == "03":
+                case["queries"][-1]["candidate_index"] = 0
+        # Each person still has 1,540 distinct targets and identical ROI mappings.
+        self.assertTrue(all(len({q["candidate_index"] for q in case["queries"]}) == 1540
+                            for case in design["cases"]))
+        covered = {q["candidate_index"] for case in design["cases"] for q in case["queries"]}
+        self.assertEqual(covered, set(range(3699)))
+        with self.assertRaisesRegex(ValueError, "cross-person query candidate coverage"):
+            scorer.validate_design(roster, design)
+
+    def test_roi_only_candidate_coverage_cannot_repair_paired_mapping(self):
+        roster, design = fixture()
+        for case in design["cases"]:
+            if case["id"] == "sub-03_V1":
+                case["queries"][-1]["candidate_index"] = 0
+        # Pooling both ROIs hides the V1 omission; the pair must still be refused.
+        covered = {q["candidate_index"] for case in design["cases"] for q in case["queries"]}
+        self.assertEqual(covered, set(range(3700)))
+        with self.assertRaisesRegex(ValueError, "paired ROI"):
+            scorer.validate_design(roster, design)
 
     def test_paired_image_mapping_disagreement_rejected(self):
         roster, design = fixture()
@@ -115,14 +154,17 @@ class RetrievalControls(unittest.TestCase):
         roster, design = fixture()
         # All six independent files, all 9,240 generated query rows, actual NPY parser.
         hits = dict(zip(scorer.CASES, [0, 1540, 770, 770, 1540, 0]))
+        targets = {case["id"]: np.array([q["candidate_index"] for q in case["queries"]])
+                   for case in design["cases"]}
         with tempfile.TemporaryDirectory(prefix="neural051-generated-") as directory:
             root = Path(directory).resolve()
             files = {}
             for case in scorer.CASES:
                 scores = np.zeros(scorer.SHAPE, dtype=np.float32)
-                target = np.arange(1540)
-                chosen = np.where(target < hits[case], target, (target + 1) % 3700)
-                scores[target, chosen] = 1
+                rows = np.arange(1540)
+                target = targets[case]
+                chosen = np.where(rows < hits[case], target, (target + 1) % 3700)
+                scores[rows, chosen] = 1
                 path = root / (case + ".npy")
                 np.save(path, scores, allow_pickle=False)
                 files[case] = {"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
