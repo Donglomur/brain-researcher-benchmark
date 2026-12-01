@@ -627,6 +627,58 @@ def _reproduction_result(contract, result):
 
 
 
+def _diagnostic_fields(record, keys):
+    """Copy only named JSON primitives and flat primitive lists, never aliases."""
+    def primitive(value):
+        return value is None or type(value) in (str, bool) or (
+            type(value) in (int, float) and -float("inf") < value < float("inf"))
+
+    if type(record) is not dict:
+        return {}
+    return {key: (list(record[key]) if type(record[key]) is list and
+                  all(primitive(value) for value in record[key]) else
+                  record[key] if primitive(record[key]) else None)
+            for key in keys if key in record}
+
+
+def _submission_diagnostics(receipt, improvement_contract):
+    """Retain shape-checked declarations; no provenance or science is verified."""
+    result = receipt["result"]
+    declared = {
+        "basis": "declared_metadata", "verification": "unverified",
+        **_diagnostic_fields(receipt, ("run_id", "candidate_sha256")),
+        "evaluation": _diagnostic_fields(receipt["evaluation"], ("result_digest",)),
+        "result": _diagnostic_fields(result, ("candidate_sha256", "contract_digest", "phase", "claim")),
+    }
+    if receipt["outcome"] == "improvement" and "measurement" in result:
+        declared["result"]["measurement"] = _diagnostic_fields(
+            result["measurement"], ("primary_metric", "direction", "candidate_value", "comparator_kind", "published_value"))
+        declared["result"]["reproduced_author_baseline"] = _diagnostic_fields(
+            result["reproduced_author_baseline"], ("value", "evidence_ids"))
+        declared["result"]["uncertainty"] = _diagnostic_fields(result["uncertainty"], (
+            "statistic", "value", "method", "independent_unit", "n_independent_units", "confidence_level",
+            "null_effect", "alternative", "comparison_target", "published_value", "reproduced_value",
+            "comparator_value", "candidate_sha256", "contract_digest", "interval", "evidence_ids"))
+        comparison = improvement_contract["comparison"]
+        frozen = _diagnostic_fields(comparison, ("primary_metric", "direction"))
+        for key in ("published_baseline", "reproduced_author_baseline", "minimum_effect"):
+            frozen[key] = _diagnostic_fields(comparison[key], ("status", "value", "evidence_ids"))
+        refs = set(comparison["published_baseline"]["evidence_ids"] +
+                   comparison["reproduced_author_baseline"]["evidence_ids"])
+        frozen["evidence"] = [_diagnostic_fields(item, ("id", "kind", "url", "locator"))
+                              for item in improvement_contract["evidence"] if item["id"] in refs]
+        declared["comparison_contract"] = frozen
+        refs = set(result["reproduced_author_baseline"]["evidence_ids"])
+        declared["result"]["reproduced_author_evidence"] = [
+            _diagnostic_fields(item, ("id", "kind", "sha256", "locator"))
+            for item in result["evidence"] if item["id"] in refs]
+    elif "findings" in result:
+        declared["result"]["findings"] = [
+            _diagnostic_fields(finding, ("id", "value", "units", "aggregation"))
+            for finding in result["findings"]]
+    return declared
+
+
 def _v2_admit_outcome(outcomes, reproduction_contract, improvement_contract, receipt):
     """Check one final AI receipt without authenticating or scoring science.
 
@@ -637,13 +689,15 @@ def _v2_admit_outcome(outcomes, reproduction_contract, improvement_contract, rec
     errors = outcomes_validate(outcomes, reproduction_contract, improvement_contract)
     response = {"metadata_admitted": False, "criterion_satisfied": None,
                 "finding_matches": {}, "scientific_outcome": "unknown",
-                "errors": errors, "assurance": ASSURANCE}
+                "errors": errors, "assurance": ASSURANCE,
+                "submission": None, "improvement_comparison": None}
     if errors:
         return response
     errors.extend(_shape(receipt, RECEIPT_SCHEMA))
     if errors:
         return response
     outcome, result = receipt["outcome"], receipt["result"]
+    response["submission"] = _submission_diagnostics(receipt, improvement_contract)
     protocol = outcomes["pairing"][outcome]["protocol"]
     if protocol is None:
         errors.append("paired protocol is unresolved")
@@ -745,6 +799,13 @@ def _v2_admit_outcome(outcomes, reproduction_contract, improvement_contract, rec
         if receipt["scientific_comparisons"]:
             errors.append("an improvement receipt cannot carry reproduction comparison records")
         comparison = improvement.compare(improvement_contract, result)
+        # This is only the legacy comparison's declared-metadata result. Later
+        # receipt/collection rejection still controls overall metadata admission.
+        response["improvement_comparison"] = {
+            "scope": "improvement_compare_only", "basis": "declared_metadata", "verification": "unverified",
+            **_diagnostic_fields(comparison, ("status", "comparison_admitted", "paper_win", "paper_win_verification",
+                                              "current_sota", "published_improvement", "reproduced_improvement")),
+        }
         errors.extend(comparison["errors"])
         if not errors:
             # Bind legacy nested execution declarations to the new AI envelope.
