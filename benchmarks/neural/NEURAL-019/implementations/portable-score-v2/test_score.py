@@ -156,6 +156,19 @@ class PortableControls(unittest.TestCase):
                                    expected - (i - 2), places=12)
         self.assertFalse(result['candidate_code_executed'])
         self.assertEqual(result['new_fits'], 0)
+        provenance = result['execution_provenance']
+        self.assertEqual(provenance['launcher_source_at_module_initialization'], pin(HERE / 'score.py'))
+        self.assertEqual(provenance['launcher_source_checks'],
+                         {'before_evaluation': True, 'after_evaluation': True})
+        self.assertEqual(provenance['observed_environment'], {
+            'python_implementation': score.sys.implementation.name,
+            'python_version': score.platform.python_version(),
+            'numpy_version': np.__version__, 'scipy_version': score.scipy.__version__,
+            'os': score.sys.platform, 'machine': score.platform.machine(),
+        })
+        self.assertEqual(result['source_pins'], score.SOURCE_PINS)
+        for key in ('executed_bytes_attested', 'environment_isolation_attested', 'authentic_parity_attested'):
+            self.assertIs(provenance[key], False)
 
     def test_case_reordering_fortran_signed_values_preserves_score(self):
         original, _ = self.evaluate()
@@ -232,7 +245,11 @@ class PortableControls(unittest.TestCase):
         argv = ['validate', '--submission', str(self.paths['submission']),
                 '--public-packet', str(self.paths['public']), '--output', str(output)]
         self.assertEqual(score.main(argv), 0)
-        self.assertEqual(json.loads(output.read_text())['status'], 'valid_prediction_contract')
+        receipt = json.loads(output.read_text())
+        self.assertEqual(receipt['status'], 'valid_prediction_contract')
+        self.assertEqual(receipt['execution_provenance']['launcher_source_at_module_initialization'],
+                         pin(HERE / 'score.py'))
+        self.assertTrue(receipt['execution_provenance']['launcher_source_checks']['after_evaluation'])
         with self.assertRaises(FileExistsError):
             score.main(argv)
         self.assertEqual(json.loads(output.read_text())['status'], 'valid_prediction_contract')
@@ -308,10 +325,71 @@ class PortableControls(unittest.TestCase):
             module = score.load_module('probe')
         self.assertEqual(module.SENTINEL, 1)
 
+
+    def test_launcher_mutation_during_validation_invalidates_success(self):
+        launcher = self.root / 'observed-launcher.py'
+        self.write_bytes(launcher, b'generated launcher observation\n')
+        imported = pin(launcher)
+        original = score.contract.validate_candidate
+        def changed(*args):
+            value = original(*args)
+            self.write_bytes(launcher, b'changed launcher observation\n')
+            return value
+        with patch.object(score, '_LAUNCHER_PATH', launcher), \
+             patch.object(score, '_INITIAL_LAUNCHER_OBSERVATION', imported), \
+             patch.object(score.contract, 'validate_candidate', changed):
+            result, code = self.evaluate(action='validate', private_targets=NeverResolve(),
+                                         reference_grade=NeverResolve(), reference_commit=NeverResolve())
+        self.assertEqual((code, result['status'], result['target_loader_invocations']),
+                         (2, 'scoring_error', 0))
+        self.assertTrue(result['prediction_contract_valid'])
+        self.assertFalse(result['scientific_score_computed'])
+        self.assertEqual(result['execution_provenance']['launcher_source_checks'],
+                         {'before_evaluation': True, 'after_evaluation': False})
+        self.assertNotIn('metrics', result)
+
     def test_active_submitted_program_dependency_matches_scorer(self):
         manifest = json.loads((HERE.parent / 'submitted-program-v1' / 'DEPENDENCIES.json').read_text())
         expected = manifest['files']['benchmarks/neural/NEURAL-019/implementations/portable-score-v2/score.py']
         self.assertEqual(expected, pin(HERE / 'score.py'))
+
+
+
+class SourceObservationFailureControls(unittest.TestCase):
+    def assert_source_error_before_assets(self):
+        with patch.object(score, 'pinned', side_effect=AssertionError('Operator asset opened')):
+            result, code = score.evaluate('validate', NeverResolve(), NeverResolve())
+        self.assertEqual((code, result['status'], result['target_loader_invocations']),
+                         (2, 'scoring_error', 0))
+        self.assertFalse(result['scientific_score_computed'])
+        self.assertEqual(result['execution_provenance']['launcher_source_checks'],
+                         {'before_evaluation': False, 'after_evaluation': None})
+        return result
+
+    def test_changed_launcher_after_initial_observation_rejected(self):
+        with tempfile.TemporaryDirectory(prefix='neural019-source-observation-') as scratch:
+            launcher = Path(scratch) / 'observed-launcher.py'
+            launcher.write_bytes(b'first source observation\n')
+            imported = pin(launcher)
+            launcher.write_bytes(b'changed source observation\n')
+            with patch.object(score, '_LAUNCHER_PATH', launcher), \
+                 patch.object(score, '_INITIAL_LAUNCHER_OBSERVATION', imported):
+                result = self.assert_source_error_before_assets()
+            self.assertIn('changed after module initialization', result['error'])
+
+    def test_missing_launcher_is_sanitized_and_rejected(self):
+        with tempfile.TemporaryDirectory(prefix='neural019-source-observation-') as scratch:
+            missing = Path(scratch) / 'missing-launcher.py'
+            with patch.object(score, '_LAUNCHER_PATH', missing):
+                result = self.assert_source_error_before_assets()
+            self.assertIn('source unavailable for observation', result['error'])
+            self.assertNotIn(str(missing), json.dumps(result))
+
+    def test_unavailable_initial_observation_is_rejected(self):
+        with patch.object(score, '_INITIAL_LAUNCHER_OBSERVATION', None):
+            result = self.assert_source_error_before_assets()
+        self.assertIsNone(result['execution_provenance']['launcher_source_at_module_initialization'])
+        self.assertIn('unavailable at module initialization', result['error'])
 
 
 if __name__ == '__main__':
