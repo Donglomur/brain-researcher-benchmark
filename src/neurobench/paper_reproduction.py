@@ -363,6 +363,14 @@ def outcomes_validate(document, reproduction_contract, improvement_contract):
                 errors.append(f"outcomes same_task.{key}: original scientific anchor differs")
         reproduction = document["pairing"]["reproduction"]["protocol"]
         extension = document["pairing"]["improvement"]["protocol"]
+        # The source panel stays fixed even when its reproduction run is unavailable.
+        original_policy = reproduction_contract.get("admission_policy")
+        if extension is not None and original_policy is not None:
+            if extension["evaluation_identity"] != original_policy["evaluation_identity"]:
+                errors.append("pairing.improvement.evaluation_identity: differs from original reproduction policy")
+            original_data = original_policy["computation"]["authentic_data_manifest_sha256"]
+            if original_data is not None and extension["computation"]["authentic_data_manifest_sha256"] != original_data:
+                errors.append("pairing.improvement.computation: differs from original authentic data identity")
         if reproduction is not None and extension is not None and reproduction["evaluation_identity"] != extension["evaluation_identity"]:
             errors.append("outcomes evaluation_identity: both outcomes must preserve the same original scientific panel")
         if reproduction is not None and extension is not None and (reproduction["computation"]["authentic_data_manifest_sha256"] !=
