@@ -31,7 +31,7 @@ Source availability does not establish a qualified runtime. A programme score ca
 ## Specification and implementation
 
 - [Authoritative task specification](task.json)
-- Specification identity: 19819 bytes; SHA-256 `6f7f4012660e24ae4911a1e365bd00590f08cb47d1dd42f6ad629716c817b0b0`.
+- Specification identity: 20450 bytes; SHA-256 `90c28f706fe3ce7c7d38bd621608e53389a27b74831a6fa47cf3a6b9d7c2ae36`.
 - [Preserved legacy runtime declaration](implementations/registered-runtime/manifest.json)
 - [Legacy declaration package](implementations/registered-runtime)
 
@@ -52,6 +52,9 @@ Package-local task IDs do not override this registered definition; ownership lin
 
 ## Public source citations
 
-No public HTTP(S) citation was extracted for this catalog entry. Consult the authoritative specification and its provenance.
+- [Code](https://github.com/AllenInstitute/AllenSDK/commit/a56bd8ea7613a812334602b64746cdd30c325a96)
+- [Data](https://allensdk.readthedocs.io/en/stable/visual_behavior_optical_physiology.html)
+
+Citations come from the specification; their availability was not rechecked when generating this page.
 
 Generated from the public catalog; edit the authoritative definition and regenerate instead of editing this page.
