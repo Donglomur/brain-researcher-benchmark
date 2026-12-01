@@ -54,8 +54,8 @@ jobs:
           rows = [
               {
                   "path": "benchmarks/neural/NEURAL-020/docs/initial-evaluator-v1.md",
-                  "bytes": 11372,
-                  "sha256": "fe743ee3c6013f092e6af96c1448a993744004b16f1131efbe87a3071b96a7d0"
+                  "bytes": 11673,
+                  "sha256": "0e93b80c5f05f9400a39e9df8e0b68705b661a6c3efb8ec61b89dbd2086c7e84"
               },
               {
                   "path": "benchmarks/neural/NEURAL-020/implementations/initial-evaluator-v1/NLB_LICENSE",
@@ -64,13 +64,13 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-020/implementations/initial-evaluator-v1/README.md",
-                  "bytes": 2534,
-                  "sha256": "13f676e1a8f0f99f8ee54fcc13a155d72b71b44d2309f0376d5b04183a9aa9ea"
+                  "bytes": 3198,
+                  "sha256": "75014c0c33db5233d15b1bb2a25dee1c3d5a1e136da51cff6abdebbe70c028c5"
               },
               {
                   "path": "benchmarks/neural/NEURAL-020/implementations/initial-evaluator-v1/evaluator.py",
-                  "bytes": 25758,
-                  "sha256": "4a6263059ca21aadfeec97bf405ba4f8a454da6a1d92d7f205cb468a25916d23"
+                  "bytes": 26010,
+                  "sha256": "f4c1aae227bd6dc1c641ceb1c1bbffae801e4a7697d98d08218884af96b8c6e9"
               },
               {
                   "path": "benchmarks/neural/NEURAL-020/implementations/initial-evaluator-v1/provenance.json",
@@ -79,8 +79,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-020/implementations/initial-evaluator-v1/tests/test_evaluator.py",
-                  "bytes": 14865,
-                  "sha256": "142f8dacd00e006d188fce0ed3d546cbcb12617903ca47658e7f89ba0e76be62"
+                  "bytes": 17874,
+                  "sha256": "49fc62d22ceaa62bcb3ad41711d9952126c82990fa473655bb82fbc20a717719"
               },
               {
                   "path": "benchmarks/neural/NEURAL-020/implementations/initial-evaluator-v1/vendor/nlb_evaluation.py",
@@ -344,8 +344,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-020/implementations/initial-evaluator-v1/submission_preflight.py",
-                  "bytes": 5323,
-                  "sha256": "3d18424b2063163e757186bd847cba7d48b5320e4f5c8147bd108c0fbc75e43b"
+                  "bytes": 5325,
+                  "sha256": "b3dd9b60c7114060df4ca31914f8015d5977aed5343dff67a0f055a2ca0cee78"
               },
               {
                   "path": "benchmarks/neural/NEURAL-020/implementations/initial-evaluator-v1/tests/test_submission_preflight.py",
@@ -374,7 +374,7 @@ jobs:
               "benchmarks/paper/PAPER-ROOT-ADD-005/implementations/initial-evaluator-v1"
           ]
           assert len(rows) == 62 > 0
-          assert sum(row['bytes'] for row in rows) == 672221 <= 33554432
+          assert sum(row['bytes'] for row in rows) == 676449 <= 33554432
           expected = {}
           def path_for(relative, *, directory=False):
               p = PurePosixPath(relative)
@@ -417,7 +417,7 @@ jobs:
                       path_for(relative)
                       observed.add(relative)
               assert observed == {p for p in expected if p.startswith(package + '/')}, package
-          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 672221,
+          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 676449,
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY
@@ -820,6 +820,168 @@ jobs:
           assert actual == expected, actual
           print(json.dumps({'verified_dependency_versions': actual}))
           PY
+      - name: Verify original and corrected NEURAL-020 wider-count behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 60s python -I -B - --fetch-original <<'PY'
+          """Unexecuted NEURAL-020 original-source validation proposal.
+
+          Run only after explicit selection on a host with wider longdouble. No datasets,
+          models, metric variants or copied scorer are included.
+          """
+          import argparse
+          from collections import Counter
+          import hashlib
+          import io
+          import json
+          from pathlib import Path
+          import platform
+          import sys
+          import types
+          import unittest
+          import urllib.request
+
+          import numpy as np
+
+          BASE_COMMIT = '0528e450d4987297d5934c30c8c2dec4073d6197'
+          RELATIVE_ROOT = 'benchmarks/neural/NEURAL-020/implementations/initial-evaluator-v1'
+          ORIGINAL_SIZE = 25758
+          ORIGINAL_SHA256 = '4a6263059ca21aadfeec97bf405ba4f8a454da6a1d92d7f205cb468a25916d23'
+          ORIGINAL_URL = ('https://raw.githubusercontent.com/Donglomur/brain-researcher-benchmark/'
+                          + BASE_COMMIT + '/' + RELATIVE_ROOT + '/evaluator.py')
+          CANDIDATE_SIZE = 26010
+          CANDIDATE_SHA256 = 'f4c1aae227bd6dc1c641ceb1c1bbffae801e4a7697d98d08218884af96b8c6e9'
+          TEST_SIZE = 17874
+          TEST_SHA256 = '49fc62d22ceaa62bcb3ad41711d9952126c82990fa473655bb82fbc20a717719'
+          METHODS = (
+              'test_wider_fractional_counts_are_not_rounded_to_integers',
+              'test_wider_range_violations_are_not_rounded_into_domain',
+          )
+
+          parser = argparse.ArgumentParser(description=__doc__)
+          source = parser.add_mutually_exclusive_group(required=True)
+          source.add_argument('--original-source', type=Path,
+                              help='Existing complete original evaluator.py; bytes and hash are checked')
+          source.add_argument('--fetch-original', action='store_true',
+                              help='Explicitly allow one bounded immutable GitHub raw source request')
+          parser.add_argument('--package-root', type=Path, default=Path(RELATIVE_ROOT))
+          args = parser.parse_args()
+          bits = {'float64_mantissa': int(np.finfo(np.float64).nmant),
+                  'longdouble_mantissa': int(np.finfo(np.longdouble).nmant)}
+          assert np.__version__ == '2.4.6', np.__version__
+          assert bits['longdouble_mantissa'] > bits['float64_mantissa'], bits
+
+
+          def checked(raw, size, digest, label):
+              assert len(raw) == size, (label, len(raw), size)
+              assert hashlib.sha256(raw).hexdigest() == digest, label
+              return raw
+
+
+          def read_pinned(path, size, digest):
+              with path.open('rb') as stream:
+                  return checked(stream.read(size + 1), size, digest, str(path))
+
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  raise RuntimeError('Original-source redirects are not selected')
+
+
+          if args.fetch_original:
+              request = urllib.request.Request(
+                  ORIGINAL_URL, headers={'User-Agent': 'NEURAL-020-original-count-control',
+                                         'Accept-Encoding': 'identity'})
+              with urllib.request.build_opener(NoRedirect()).open(request, timeout=20) as response:
+                  assert response.status == 200, response.status
+                  assert response.headers.get('Content-Encoding', 'identity') == 'identity'
+                  length = response.headers.get('Content-Length')
+                  assert length is None or int(length) == ORIGINAL_SIZE, length
+                  original_raw = checked(response.read(ORIGINAL_SIZE + 1), ORIGINAL_SIZE,
+                                         ORIGINAL_SHA256, 'immutable original evaluator')
+              original_acquisition = 'one_normal_tls_get_no_redirect_or_retry'
+          else:
+              original_raw = read_pinned(args.original_source, ORIGINAL_SIZE, ORIGINAL_SHA256)
+              original_acquisition = 'existing_local_complete_source_file'
+          candidate_raw = read_pinned(args.package_root / 'evaluator.py',
+                                      CANDIDATE_SIZE, CANDIDATE_SHA256)
+          test_raw = read_pinned(args.package_root / 'tests/test_evaluator.py',
+                                 TEST_SIZE, TEST_SHA256)
+
+
+          def module_from_verified_bytes(name, raw, filename):
+              module = types.ModuleType(name)
+              module.__file__ = str(filename)
+              sys.modules[name] = module
+              exec(compile(raw, str(filename), 'exec'), module.__dict__)
+              return module
+
+
+          candidate = module_from_verified_bytes(
+              'evaluator', candidate_raw, args.package_root / 'evaluator.py')
+          tests = module_from_verified_bytes(
+              'neural020_selected_count_tests', test_raw,
+              args.package_root / 'tests/test_evaluator.py')
+          original = module_from_verified_bytes(
+              'neural020_immutable_original', original_raw, 'immutable-original-evaluator.py')
+
+
+          class OriginalResult(unittest.TestResult):
+              def __init__(self):
+                  super().__init__()
+                  self.failed_subcases = []
+
+              def addSubTest(self, test, subtest, err):
+                  super().addSubTest(test, subtest, err)
+                  if err is not None:
+                      self.failed_subcases.append({
+                          'method': test._testMethodName,
+                          'assertion_error': err[0] is AssertionError,
+                          'message': str(err[1]),
+                          'value': str(subtest.params['value']),
+                      })
+
+
+          def suite():
+              return unittest.TestSuite(tests.MetricControls(name) for name in METHODS)
+
+
+          try:
+              tests.e = original
+              negative = OriginalResult()
+              suite().run(negative)
+          finally:
+              tests.e = candidate
+          assert negative.testsRun == 2, negative.testsRun
+          assert not negative.errors and not negative.skipped, (negative.errors, negative.skipped)
+          assert not negative.expectedFailures and not negative.unexpectedSuccesses
+          assert len(negative.failures) == len(negative.failed_subcases) == 4, negative.failures
+          assert Counter(row['method'] for row in negative.failed_subcases) == Counter(
+              {name: 2 for name in METHODS}), negative.failed_subcases
+          assert all(row['assertion_error'] and row['message'] == 'ValueError not raised'
+                     for row in negative.failed_subcases), negative.failed_subcases
+
+          stream = io.StringIO()
+          positive = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite())
+          assert positive.testsRun == 2, positive.testsRun
+          assert positive.wasSuccessful() and not positive.skipped, stream.getvalue()
+          assert not positive.expectedFailures and not positive.unexpectedSuccesses
+          print(json.dumps({
+              'task_id': 'NEURAL-020',
+              'control_scope': 'two existing wider-count methods against complete authenticated source',
+              'platform': {'machine': platform.machine(), 'python': sys.version,
+                           'numpy': np.__version__, **bits},
+              'original': {'commit': BASE_COMMIT, 'bytes': ORIGINAL_SIZE,
+                           'sha256': ORIGINAL_SHA256, 'acquisition': original_acquisition,
+                           'methods_run': 2, 'failing_methods': 2, 'failing_subcases': 4,
+                           'errors': 0, 'skips': 0, 'observed_subcases': negative.failed_subcases},
+              'candidate': {'sha256': CANDIDATE_SHA256, 'test_source_sha256': TEST_SHA256,
+                            'methods_run': 2, 'passes': 2, 'errors': 0, 'skips': 0},
+              'full_maintained_25_plus_8_controls_replaced': False,
+              'authentic_data_read': False, 'scientific_qualification': False,
+          }, sort_keys=True))
+          PY
       - name: Generated controls (test_evaluator.py)
         shell: bash
         run: |
@@ -837,13 +999,13 @@ jobs:
                       yield from flatten(case)
                   else:
                       yield case
-          expected_ids = ['test_evaluator.ArchiveControls.test_reject_declared_allocation_bomb', 'test_evaluator.ArchiveControls.test_reject_object_arrays', 'test_evaluator.MetricControls.test_does_not_mutate_zero_rates', 'test_evaluator.MetricControls.test_exact_zero_and_tiny_positive_are_different', 'test_evaluator.MetricControls.test_independently_derived_scalar_values', 'test_evaluator.MetricControls.test_null_is_evaluation_mean', 'test_evaluator.MetricControls.test_official_byte_pinned_parity', 'test_evaluator.MetricControls.test_reject_malformed_counts_and_rates', 'test_evaluator.MetricControls.test_zero_total_is_explicit_undefined', 'test_evaluator.PacketControls.test_cli_round_trip_and_no_overwrite', 'test_evaluator.PacketControls.test_complete_projection_and_privacy', 'test_evaluator.PacketControls.test_condition_normalization_not_pooled_average', 'test_evaluator.PacketControls.test_constant_outputs_are_valid_diagnostic_not_disqualified', 'test_evaluator.PacketControls.test_digest_changes_with_payload', 'test_evaluator.PacketControls.test_fixed_unit_mask_changes_bound_identity', 'test_evaluator.PacketControls.test_missingness_cannot_remove_unit_condition', 'test_evaluator.PacketControls.test_population_and_source_identity_fail_closed', 'test_evaluator.PacketControls.test_smoothing_rejects_unsupported_missingness_and_zero_training_unit', 'test_evaluator.PacketControls.test_smoothing_source_recipe_constant_target_control', 'test_evaluator.PacketControls.test_submission_identity_order_units_and_private_fields', 'test_evaluator.PacketControls.test_training_mean_does_not_read_query_or_eval_targets', 'test_evaluator.PacketControls.test_whole_block_and_time_overlap_rejected']
+          expected_ids = ['test_evaluator.ArchiveControls.test_reject_declared_allocation_bomb', 'test_evaluator.ArchiveControls.test_reject_object_arrays', 'test_evaluator.MetricControls.test_does_not_mutate_zero_rates', 'test_evaluator.MetricControls.test_exact_count_domain_and_missingness_are_preserved', 'test_evaluator.MetricControls.test_exact_zero_and_tiny_positive_are_different', 'test_evaluator.MetricControls.test_independently_derived_scalar_values', 'test_evaluator.MetricControls.test_null_is_evaluation_mean', 'test_evaluator.MetricControls.test_official_byte_pinned_parity', 'test_evaluator.MetricControls.test_reject_malformed_counts_and_rates', 'test_evaluator.MetricControls.test_wider_fractional_counts_are_not_rounded_to_integers', 'test_evaluator.MetricControls.test_wider_range_violations_are_not_rounded_into_domain', 'test_evaluator.MetricControls.test_zero_total_is_explicit_undefined', 'test_evaluator.PacketControls.test_cli_round_trip_and_no_overwrite', 'test_evaluator.PacketControls.test_complete_projection_and_privacy', 'test_evaluator.PacketControls.test_condition_normalization_not_pooled_average', 'test_evaluator.PacketControls.test_constant_outputs_are_valid_diagnostic_not_disqualified', 'test_evaluator.PacketControls.test_digest_changes_with_payload', 'test_evaluator.PacketControls.test_fixed_unit_mask_changes_bound_identity', 'test_evaluator.PacketControls.test_missingness_cannot_remove_unit_condition', 'test_evaluator.PacketControls.test_population_and_source_identity_fail_closed', 'test_evaluator.PacketControls.test_smoothing_rejects_unsupported_missingness_and_zero_training_unit', 'test_evaluator.PacketControls.test_smoothing_source_recipe_constant_target_control', 'test_evaluator.PacketControls.test_submission_identity_order_units_and_private_fields', 'test_evaluator.PacketControls.test_training_mean_does_not_read_query_or_eval_targets', 'test_evaluator.PacketControls.test_whole_block_and_time_overlap_rejected']
           actual_ids = sorted(case.id() for case in flatten(suite))
           assert actual_ids == expected_ids, (actual_ids, expected_ids)
           actual_count = suite.countTestCases()
-          assert actual_count == 22 > 0, actual_count
+          assert actual_count == 25 > 0, actual_count
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 22, result.testsRun
+          assert result.testsRun == 25, result.testsRun
           assert not result.skipped, result.skipped
           assert not result.expectedFailures, result.expectedFailures
           assert not result.unexpectedSuccesses, result.unexpectedSuccesses

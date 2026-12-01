@@ -89,6 +89,54 @@ class MetricControls(unittest.TestCase):
         with self.assertRaises(ValueError):
             e.poisson_bits_per_spike(np.ones((1, 1, 1)), np.ones((1, 2, 1)))
 
+    def test_exact_count_domain_and_missingness_are_preserved(self):
+        for dtype in (np.float16, np.float32, np.float64, np.longdouble):
+            with self.subTest(dtype=np.dtype(dtype).name):
+                source = np.asarray([0, 1, 2, np.nan], dtype=dtype)
+                before = source.copy()
+                with np.errstate(over='raise', invalid='raise'):
+                    result = e.counts_array(source, 'counts')
+                self.assertEqual(result.dtype, np.dtype(np.float64))
+                np.testing.assert_array_equal(result, [0, 1, 2, np.nan])
+                np.testing.assert_array_equal(source, before)
+        for dtype in (np.int64, np.uint64, np.float64, np.longdouble):
+            with self.subTest(boundary_dtype=np.dtype(dtype).name):
+                source = np.asarray([0, 2**53 - 1, 2**53], dtype=dtype)
+                with np.errstate(over='raise', invalid='raise'):
+                    result = e.counts_array(source, 'counts')
+                np.testing.assert_array_equal(result, [0, 2**53 - 1, 2**53])
+        for dtype in (np.int64, np.uint64):
+            with self.subTest(unsafe_integer_dtype=np.dtype(dtype).name), self.assertRaises(ValueError):
+                e.counts_array(np.asarray([2**53 + 1], dtype=dtype), 'counts')
+        for source in ([True], ['1'], [1 + 0j], np.asarray([-1], dtype=np.int64)):
+            with self.subTest(rejected=repr(source)), self.assertRaises(ValueError):
+                e.counts_array(source, 'counts')
+
+    @unittest.skipUnless(np.finfo(np.longdouble).nmant > np.finfo(np.float64).nmant,
+                         'requires longdouble precision wider than float64')
+    def test_wider_fractional_counts_are_not_rounded_to_integers(self):
+        for value in ('4503599627370496.5', '9007199254740991.5'):
+            source = np.asarray([value], dtype=np.longdouble)
+            narrowed = source.astype(np.float64)
+            self.assertTrue(np.all(narrowed == np.floor(narrowed)))
+            self.assertTrue(np.any(source != np.floor(source)))
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                e.counts_array(source, 'counts')
+
+    @unittest.skipUnless(np.finfo(np.longdouble).nmant > np.finfo(np.float64).nmant,
+                         'requires longdouble precision wider than float64')
+    def test_wider_range_violations_are_not_rounded_into_domain(self):
+        negative_tiny = -np.nextafter(np.longdouble(0), np.longdouble(1))
+        cases = (np.longdouble('9007199254740992.5'), negative_tiny)
+        for value in cases:
+            source = np.asarray([value], dtype=np.longdouble)
+            with np.errstate(under='ignore'):
+                narrowed = source.astype(np.float64)
+            self.assertTrue(np.all((narrowed >= 0) & (narrowed <= 2**53)))
+            self.assertTrue(np.any((source < 0) | (source > 2**53)))
+            with self.subTest(value=str(value)), self.assertRaises(ValueError):
+                e.counts_array(source, 'counts')
+
     def test_does_not_mutate_zero_rates(self):
         target = np.array([0, 2.]).reshape(1, 2, 1)
         prediction = np.zeros_like(target)

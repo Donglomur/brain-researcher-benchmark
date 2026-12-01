@@ -31,13 +31,14 @@ Source availability does not establish a qualified runtime. A programme score ca
 ## Specification and implementation
 
 - [Authoritative task specification](task.json)
-- Specification identity: 19553 bytes; SHA-256 `ca96481c914df4cd6345cf28047fdc3b8133ac40f3a74db078926ed25414711d`.
+- Specification identity: 19553 bytes; SHA-256 `0721a80f7d9410f34d5265b4b36ead4fbc961008295a12a5a9b5b75cdc30c3fa`.
 
 No legacy runtime declaration is linked to this registered ID. The current implementation artifacts are listed separately below.
 
 ## Task documentation
 
 - [Initial evaluator and source requirements](docs/initial-evaluator-v1.md)
+- [Historical evaluator source for the original-counts comparison (0528e450)](docs/original-counts/evaluator-0528e450.py)
 
 ## Implementation artifacts
 

@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-EVALUATOR_SHA256 = '4a6263059ca21aadfeec97bf405ba4f8a454da6a1d92d7f205cb468a25916d23'
+EVALUATOR_SHA256 = 'f4c1aae227bd6dc1c641ceb1c1bbffae801e4a7697d98d08218884af96b8c6e9'
 QUERY_FIELDS = ('trial_ids', 'heldin_unit_ids', 'heldout_unit_ids',
                 'bin_left_edges_ms', 'prediction_units', 'packet_sha256',
                 'visible_counts')
@@ -22,7 +22,7 @@ SUBMISSION_FIELDS = ('trial_ids', 'heldout_unit_ids', 'bin_left_edges_ms',
 
 
 def evaluator():
-    """Reuse the unchanged source validator; never invoke its private scorer."""
+    """Reuse the byte-pinned source validator; never invoke its private scorer."""
     path = HERE / 'evaluator.py'
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != EVALUATOR_SHA256:
