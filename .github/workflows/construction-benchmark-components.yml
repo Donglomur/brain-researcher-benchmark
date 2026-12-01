@@ -72,7 +72,7 @@ jobs:
               {
                   "path": "benchmarks/integrity/current-closures/construction-seizure-events/SOURCE_PINS.json",
                   "bytes": 4970,
-                  "sha256": "49dc9a1b5d9b885709353dbaeb0c84e2a2c6ad1341b1e5246e0ca8bcae6daddb"
+                  "sha256": "750c26797d280f51c1cc8f11cd393674fc54608591d06934820d40409d88485d"
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/docs/seizure-events-v1.md",
@@ -86,8 +86,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/README.md",
-                  "bytes": 14777,
-                  "sha256": "a96ff348f7eee972a0693c9a3ec529409185d0c7d38f8c8652f25c157a3691e2"
+                  "bytes": 15478,
+                  "sha256": "57af0be84b98fa8209fc725fbe3b5fc98912aeadccbdd888a6fdb303e1571cbb"
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/cli.py",
@@ -96,8 +96,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/core.py",
-                  "bytes": 29715,
-                  "sha256": "9b9a5f90a53ae64abc88ac066441bb32ab78c28bd4d0b9388f7666150fc90fa5"
+                  "bytes": 30570,
+                  "sha256": "b456b23885293feb48ac1e5b762507a45fbb7d6f5ab7b8ce80d6ee16dfb0dd58"
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/recommended_policy.json",
@@ -112,7 +112,7 @@ jobs:
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/source_manifest.json",
                   "bytes": 1616,
-                  "sha256": "6e97b56bd2043184f53e9e9be13317ce312bae10ee213dfdd54edaeb5b32fb62"
+                  "sha256": "6d4dbfb19fef22fd214fef2e92fc32c51b9141c731a63d8d1236177b46d37ca0"
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/source_provenance.json",
@@ -368,6 +368,11 @@ jobs:
                   "path": "tests/construction/test_seizure_events.py",
                   "bytes": 41378,
                   "sha256": "4457e898d9a47835cb2b0885b2625e45510c257ce59d79cda93ca1a8f20fc00d"
+              },
+              {
+                  "path": "tests/construction/test_seizure_merge_ticks.py",
+                  "bytes": 3708,
+                  "sha256": "42c776891e02c2104ee9b845368768f36dd2909bd54c6ab04a94fc85ee525371"
               }
           ]
           packages = [
@@ -377,8 +382,8 @@ jobs:
               "benchmarks/paper/PAPER-ROOT-ADD-016/implementations/full-cohort-admission-v1",
               "benchmarks/paper/PAPER-paper-method-add-004/implementations/sensitivity-glm-v1"
           ]
-          assert len(rows) == 64 > 0
-          assert sum(row['bytes'] for row in rows) == 890869 <= 33554432
+          assert len(rows) == 65 > 0
+          assert sum(row['bytes'] for row in rows) == 896133 <= 33554432
           expected = {}
           def path_for(relative, *, directory=False):
               p = PurePosixPath(relative)
@@ -421,7 +426,7 @@ jobs:
                       path_for(relative)
                       observed.add(relative)
               assert observed == {p for p in expected if p.startswith(package + '/')}, package
-          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 890869,
+          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 896133,
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY
@@ -886,6 +891,28 @@ jobs:
                             'scientific_qualification': False}))
           sys.exit(0 if result.wasSuccessful() else 1)
           PY
+
+      - name: Generated controls (test_seizure_merge_ticks.py)
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 60s python -I -B - <<'PYTEST'
+          import json
+          import sys
+          import unittest
+          suite = unittest.defaultTestLoader.discover('tests/construction', pattern='test_seizure_merge_ticks.py')
+          actual_count = suite.countTestCases()
+          assert actual_count == 5, f"Expected 5 cases, discovered {actual_count}"
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 5, f"Expected 5 executed cases, ran {result.testsRun}"
+          assert not result.expectedFailures, "Expected-failure tests do not establish completed controls"
+          actual_skips = sorted(case.id() for case, _ in result.skipped)
+          assert actual_skips == [], f"Unexpected skipped cases: {actual_skips}"
+          print(json.dumps({'test_file': 'tests/construction/test_seizure_merge_ticks.py',
+                            'tests_run': result.testsRun, 'skipped': actual_skips,
+                            'generated_controls_only': True, 'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PYTEST
 
   construction-meg-controls:
     needs: construction-source-identities
