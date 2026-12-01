@@ -14,7 +14,7 @@ The `task.json` in this folder is the authoritative registered definition. Imple
 
 Prespecified conditional coactivity and compartment-interaction estimates, their support, and matched baseline-versus-neural held-mouse loss differences independently recomputed from the same measured spine records. The true conclusion can be null or unresolved.
 
-**Source delivery:** partial\_delivery. The historical complete20-mouse declaration describes public-outcome investigation, whereas the original definition mixes investigation with held-out prediction. This revision separates numerical investigation correctness from predictive generalization; the declared trusted grader and producer are absent from current source.
+**Source delivery:** partial\_delivery. The historical declaration concerns public-outcome investigation, whereas the original definition mixes investigation with held-out prediction. Registered end-to-end delivery remains unverified. A separate public operational prototype and one accepted operator case now exist; they do not establish protected prediction or equivalence to the full registered scientific target.
 
 - [Current target, controls and access conditions](understanding.v1.json)
 - [Preserved historical task definition](historical/task.pre-understanding.v1.json)
@@ -31,7 +31,7 @@ Source availability does not establish a qualified runtime. A programme score ca
 ## Specification and implementation
 
 - [Authoritative task specification](task.json)
-- Specification identity: 17272 bytes; SHA-256 `909f74acd9598d06e0d4081182c65ec3e8defdbd2935b8dc6e2688f068e8ddca`.
+- Specification identity: 18185 bytes; SHA-256 `88df146678bc14d69b553979abf866ea227bd165f758b98405905c287496bec9`.
 - [Preserved legacy runtime declaration](implementations/registered-runtime/manifest.json)
 - [Legacy declaration package](implementations/registered-runtime)
 
