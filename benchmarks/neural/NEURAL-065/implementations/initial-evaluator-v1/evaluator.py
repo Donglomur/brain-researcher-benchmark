@@ -302,6 +302,7 @@ def _score(rows, predictions):
         items.append({"query_id": s["query_id"], "edits": errors, "reference_characters": len(s["target_text"]), "cer": cer})
     by_person = {k: statistics.fmean(v) for k, v in sorted(people.items())}
     return {"person_macro_cer": statistics.fmean(by_person.values()), "person_sentence_mean_cer": by_person,
+            "person_sentence_count": {k: len(v) for k, v in sorted(people.items())},
             "sentence_count": len(rows), "person_count": len(by_person), "sentences": items,
             "diagnostics": {"constant_output": len(set(predictions.values())) == 1,
                             "empty_outputs": sum(v == "" for v in predictions.values())}}
