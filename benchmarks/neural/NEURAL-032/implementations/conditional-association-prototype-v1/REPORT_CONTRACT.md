@@ -67,3 +67,7 @@ The result has exactly scope, metadata_agreement, metadata_mismatches, agreement
 Numerical comparison uses exact rational references and tolerance 1e-9 + abs(reference)/1e7. Detailed diagnostics may contain Fraction values, exact discrepancies and reference-derived information. They are operator-side objects, not directly JSON-serializable public feedback. A future evaluation must separately define participant isolation and what feedback may be released.
 
 Malformed candidate bytes/schema or invalid operator context raise ValueError. Resource failures and unexpected evaluator errors propagate as execution failures; they are not participant scores or mathematical undefinedness. This module provides no file/network access, subprocess execution or candidate-code execution.
+
+## Case export
+
+complete_report.export_reference_report(context) serializes the existing frozen operator reference into canonical complete-report bytes without fitting, logarithms, rounding or grading. Its output is answer-bearing operator material. For complete participant bytes, a separately bound hidden reference bundle and identity verification, see [CASE_EXPORT.md](CASE_EXPORT.md).

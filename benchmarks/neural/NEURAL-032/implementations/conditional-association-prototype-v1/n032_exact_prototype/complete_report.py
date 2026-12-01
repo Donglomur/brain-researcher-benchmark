@@ -509,3 +509,32 @@ def grade_report(candidate_json_bytes, context):
         agreement=primary["agreement"] and wrss["agreement"] and deletions["agreement"],
     )
     return result
+
+def export_reference_report(context):
+    """Serialize the existing operator reference; never refit or replay logs.
+
+    This answer-bearing output belongs only in the operator bundle. Matching
+    unavailable dispositions must not be interpreted as numerical success.
+    """
+    if type(context) is not TrustedContext:
+        raise ValueError("an operator-created TrustedContext is required")
+    state = _thaw(context._state)
+    report, reference = state["metadata"], state["reference"]
+    full = reference["full"]
+    report["primary"].update(
+        status=full["status"], reason=full["reason"], terms=full["term_bits"],
+        wrss={key: full["wrss"][key] for key in ("status", "bits")},
+    )
+    for mouse in report["mouse_order"]:
+        slot = reference["deletions"][mouse]
+        report["deletions"][mouse].update(
+            status=slot["status"], reason=slot["reason"], terms=slot["term_bits"],
+        )
+    raw = (json.dumps(
+        report, ensure_ascii=True, sort_keys=True, separators=(",", ":"),
+        allow_nan=False,
+    ) + "\n").encode("utf-8")
+    # The same complete parser/schema applies to exported operator answers.
+    # This is structural validation only: no grading or numerical calculation.
+    _report(_parse(raw))
+    return raw
