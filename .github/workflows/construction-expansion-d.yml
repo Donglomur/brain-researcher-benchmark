@@ -139,8 +139,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-091/implementations/initial-evaluator-v1/evaluator.py",
-                  "bytes": 25385,
-                  "sha256": "16606e98d575cce41cf18c0b8b20b3f6b313bccf1ec94bcfd52286c7d56153d4"
+                  "bytes": 25494,
+                  "sha256": "2f9b777498bd2a467fe7821e19b9277b8150386f30201f77189c349f3d58a6c9"
               },
               {
                   "path": "benchmarks/neural/NEURAL-091/implementations/initial-evaluator-v1/test_evaluator.py",
@@ -351,6 +351,16 @@ jobs:
                   "path": "benchmarks/neural/NEURAL-020/implementations/initial-evaluator-v1/tests/test_submission_preflight.py",
                   "bytes": 6849,
                   "sha256": "c4f51e6d416a643d83f1185e3d461a27b0895d80a6e51191c8d9517de532d982"
+              },
+              {
+                  "path": "benchmarks/neural/NEURAL-091/implementations/initial-evaluator-v1/test_state_fallback.py",
+                  "bytes": 8552,
+                  "sha256": "555f67b00dbc8fceaf47635a3a22c5246bc14f4621f9e203d550b4da45feead3"
+              },
+              {
+                  "path": "benchmarks/neural/NEURAL-091/implementations/complete-roster-evaluator-v2/complete_roster.py",
+                  "bytes": 13894,
+                  "sha256": "98a742511ecc4b96260573737405accf234abda0974b8f7557793ac913eaaac6"
               }
           ]
           packages = [
@@ -363,8 +373,8 @@ jobs:
               "benchmarks/paper/PAPER-FIND-REP-003/implementations/initial-evaluator-v1",
               "benchmarks/paper/PAPER-ROOT-ADD-005/implementations/initial-evaluator-v1"
           ]
-          assert len(rows) == 60 > 0
-          assert sum(row['bytes'] for row in rows) == 649666 <= 33554432
+          assert len(rows) == 62 > 0
+          assert sum(row['bytes'] for row in rows) == 672221 <= 33554432
           expected = {}
           def path_for(relative, *, directory=False):
               p = PurePosixPath(relative)
@@ -407,7 +417,7 @@ jobs:
                       path_for(relative)
                       observed.add(relative)
               assert observed == {p for p in expected if p.startswith(package + '/')}, package
-          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 649666,
+          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 672221,
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY
@@ -967,6 +977,33 @@ jobs:
           print(json.dumps({'test_file': 'benchmarks/neural/NEURAL-091/implementations/initial-evaluator-v1/test_independent.py', 'tests_run': result.testsRun,
                             'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
                             'generated_controls_only': True, 'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+
+      - name: Generated controls (test_state_fallback.py)
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import json
+          import sys
+          import unittest
+          suite = unittest.defaultTestLoader.discover('benchmarks/neural/NEURAL-091/implementations/initial-evaluator-v1', pattern='test_state_fallback.py')
+          def flatten(value):
+              for case in value:
+                  if isinstance(case, unittest.TestSuite):
+                      yield from flatten(case)
+                  else:
+                      yield case
+          expected_ids = ['test_state_fallback.StateFallbackControls.test_documented_controls_command_uses_exact_fallback', 'test_state_fallback.StateFallbackControls.test_fractional_unseen_fallback_and_complete_score', 'test_state_fallback.StateFallbackControls.test_huge_finite_prior_keeps_unseen_finite_training_mean', 'test_state_fallback.StateFallbackControls.test_invalid_prior_and_incomplete_predictions_still_reject', 'test_state_fallback.StateFallbackControls.test_mean_rate_comparator_is_unchanged', 'test_state_fallback.StateFallbackControls.test_prior_choice_does_not_change_unseen_fallback', 'test_state_fallback.StateFallbackControls.test_query_spikes_do_not_change_controls', 'test_state_fallback.StateFallbackControls.test_seen_cell_shrinkage_is_preserved', 'test_state_fallback.StateFallbackControls.test_zero_training_rate_policy_is_preserved']
+          assert sorted(case.id() for case in flatten(suite)) == expected_ids
+          assert suite.countTestCases() == 9
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 9
+          assert not result.skipped
+          assert not result.expectedFailures
+          assert not result.unexpectedSuccesses
+          print(json.dumps({'tests_run': result.testsRun, 'generated_controls_only': True, 'scientific_qualification': False}))
           sys.exit(0 if result.wasSuccessful() else 1)
           PY
 

@@ -346,7 +346,8 @@ def fit_controls(public):
     for row in public["query"]:
         rate, medians, cells = models[tuple(row["key"][:2])]
         count, exposure = cells.get(state_cell(row, medians), (0, 0.0))
-        state_rate = (count + prior * rate) / (exposure + prior)
+        # Unseen cells return the training mean without multiplying by the prior.
+        state_rate = rate if exposure == 0 else (count + prior * rate) / (exposure + prior)
         require(math.isfinite(state_rate), "nonfinite state rate")
         mean_predictions.append({"key": row["key"], "rate_hz": rate})
         state_predictions.append({"key": row["key"], "rate_hz": state_rate})
