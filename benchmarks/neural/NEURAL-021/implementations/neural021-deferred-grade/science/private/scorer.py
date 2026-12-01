@@ -36,7 +36,10 @@ def score(submission_bytes, cases_bytes, load_private_targets, interface):
         mu = [math.fsum(target[i][t][a] for i in indices for t in range(30))/n for a in range(2)]
         sse = [math.fsum((ordered[i][t][a]-target[i][t][a])**2
                         for i in indices for t in range(30)) for a in range(2)]
-        sst = [math.fsum((target[i][t][a]-mu[a])**2
+        # A rounded mean can differ from an exactly constant target value.
+        constant = [all(target[i][t][a] == target[indices[0]][0][a]
+                        for i in indices for t in range(30)) for a in range(2)]
+        sst = [0.0 if constant[a] else math.fsum((target[i][t][a]-mu[a])**2
                         for i in indices for t in range(30)) for a in range(2)]
         den = math.fsum(sst)
         r2 = None if den == 0 else 1-math.fsum(sse)/den

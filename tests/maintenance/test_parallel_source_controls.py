@@ -87,15 +87,15 @@ class ProcessControls(unittest.TestCase):
 
 
 class ManifestControls(unittest.TestCase):
-    def test_command_capacity_755_accepts_and_756_refuses(self):
+    def test_command_capacity_756_accepts_and_757_refuses(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);_,_,document=self.fixture(root)
             template=document['commands'][0]
-            document['commands']=[{**template,'id':'control%d'%index} for index in range(755)]
+            document['commands']=[{**template,'id':'control%d'%index} for index in range(756)]
             _,selected=launcher.validate_document(document,'stdlib')
             self.assertEqual(selected,document['commands'])
-            self.assertEqual(len(selected),755)
-            document['commands'].append({**template,'id':'control755','group':'other'})
+            self.assertEqual(len(selected),756)
+            document['commands'].append({**template,'id':'control756','group':'other'})
             with self.assertRaisesRegex(ValueError,'bounded command list required'):
                 launcher.validate_document(document,'stdlib')
 
@@ -1045,8 +1045,8 @@ class ShardControls(unittest.TestCase):
     def test_current_matrix_is_exhaustive_disjoint_and_uses_exact_interpreters(self):
         document=json.loads((ROOT/'benchmarks/integrity/parallel-source-controls.v1.json').read_text())
         # The shared finite cap reserves all six selected later source suites.
-        self.assertEqual(launcher.MAX_COMMANDS,755)
-        self.assertGreaterEqual(len(document['commands']),755)
+        self.assertEqual(launcher.MAX_COMMANDS,756)
+        self.assertGreaterEqual(len(document['commands']),756)
         self.assertLessEqual(len(document['commands']),launcher.MAX_COMMANDS)
         self.assertEqual(len(document['groups']),15)
         selected=[row for row in document['commands'] if row['id']=='PAPER-paper-method-029.command-04']
@@ -1406,8 +1406,8 @@ class Opener:
 
 
 class FixtureControls(unittest.TestCase):
-    def test_command_capacity_755_without_fixtures_and_756_refuses(self):
-        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(755)]}
+    def test_command_capacity_756_without_fixtures_and_757_refuses(self):
+        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(756)]}
         result,opener,_=self.run_fetch([])
         self.assertEqual(result['status'],'succeeded')
         self.assertEqual(result['response_bytes_read'],0)
