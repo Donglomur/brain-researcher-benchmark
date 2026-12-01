@@ -253,20 +253,57 @@ class HostRuntime:
         need(purpose != 'improvement' or condition == 'matched_support_re_evaluation',
              'improvement requires matched-support re-evaluation; historical copied scores are context only')
 
+    @staticmethod
+    def _reference_domains(rows):
+        """Admit mathematical domains after the frozen scorer checks the schema.
+
+        None retains its undefined meaning. Exact bounds do not authenticate
+        reference provenance, and no clipping or percentage conversion occurs.
+        """
+        bounds = {
+            'balanced_accuracy': (0, 1), 'average_precision': (0, 1),
+            'trapezoidal_pr_auc': (0, 1), 'auroc': (0, 1),
+            'weighted_f1': (0, 1), 'cohen_kappa': (-1, 1),
+            'pearson': (-1, 1), 'r2': (None, 1), 'rmse': (0, None),
+        }
+        for row in rows:
+            for metric, value in row['metrics'].items():
+                if value is None:
+                    continue
+                lower, upper = bounds[metric]
+                need((lower is None or value >= lower) and
+                     (upper is None or value <= upper),
+                     'reference metric domain: ' + row['id'] + ' ' + metric)
+        return rows
+
     def publish_targets(self, plan, plan_sha, source_root, output, cap, evaluation_condition):
         self._condition(evaluation_condition, plan['query']['purpose'])
         with self.modules() as bodies:
             panel = strict(bodies['runtime/source/benchmark/public/PANEL.json'])
+            scorer = importlib.import_module('benchmark.private.score')
+            self._reference_domains(scorer.references(
+                plan['reference_metrics'], panel, plan['query']['purpose']))
             result = importlib.import_module('benchmark.private.prepare').publish(plan, plan_sha, source_root, output, panel, cap)
             return {'evaluation_condition': evaluation_condition, 'result': result,
+                    'reference_metric_domains_validated': True,
                     'reference_comparability_verified': False, 'historical_superiority_claim': False}
 
     def grade_artifacts(self, candidate, query, artifact_root, load_private, evaluation_condition):
         self._condition(evaluation_condition, query['purpose'])
         with self.modules() as bodies:
             panel = strict(bodies['runtime/source/benchmark/public/PANEL.json'])
-            result = importlib.import_module('benchmark.private.score').grade(candidate, query, panel, artifact_root, load_private)
+            scorer = importlib.import_module('benchmark.private.score')
+
+            def checked_private():
+                # The frozen grader calls this only after all candidate captures.
+                gold = load_private()
+                self._reference_domains(scorer.references(
+                    gold['reference_metrics'], panel, query['purpose']))
+                return gold
+
+            result = scorer.grade(candidate, query, panel, artifact_root, checked_private)
             return {'evaluation_condition': evaluation_condition, 'result': result,
+                    'reference_metric_domains_validated': True,
                     'reference_comparability_verified': False, 'historical_superiority_claim': False,
                     'note': 'Legacy query condition labels are not evidence of paper split parity or fair baselines.'}
 

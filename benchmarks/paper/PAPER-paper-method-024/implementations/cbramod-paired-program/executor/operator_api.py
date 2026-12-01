@@ -6,7 +6,7 @@ import types
 import safe_io as safe
 from engine import read_pinned, write_bytes
 
-OPERATOR = {'bytes': 15272, 'sha256': '0233582a91e3e9d6b481d75bfdb165a378675b33666e18ed72d7f897f0bbcaea'}
+OPERATOR = {'bytes': 16943, 'sha256': '11bad2750002d824d4aaf573fd4029904ba789bc0e82334d3fe1e9e85ca1b2a9'}
 TASK = 'PAPER-paper-method-024'
 ARMS = {'A': 'paper_and_data', 'B': 'paper_data_official_code'}
 

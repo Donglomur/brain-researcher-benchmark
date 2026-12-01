@@ -88,19 +88,19 @@ jobs:
           fd = os.open(p, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
           try:
               before = os.fstat(fd)
-              if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size != 10037:
+              if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size != 12850:
                   raise SystemExit('verifier type or size mismatch')
               with os.fdopen(fd, 'rb', closefd=False) as stream:
-                  source = stream.read(10037 + 1)
+                  source = stream.read(12850 + 1)
               after, linked = os.fstat(fd), p.lstat()
               fields = ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
               if any(getattr(before, k) != getattr(after, k) or getattr(before, k) != getattr(linked, k) for k in fields):
                   raise SystemExit('verifier changed while reading')
           finally:
               os.close(fd)
-          if len(source) != 10037 or hashlib.sha256(source).hexdigest() != '7cff2ade21783c057c68459d60f1a6453e2ba5ef3fe9e83612a763f32e680b77':
+          if len(source) != 12850 or hashlib.sha256(source).hexdigest() != '9ea2085f0fd277c24a4f5bdeed167b4d59f3e0c2511fcb244d6934baddb42e9d':
               raise SystemExit('verifier identity mismatch')
-          sys.argv = [str(p), 'check-package', '--manifest-bytes', str(9771), '--manifest-sha256', '5f4414b4e7569e299edb718bbca49f21049947ac2fc514aded3aa04da71204dd']
+          sys.argv = [str(p), 'check-package', '--manifest-bytes', str(10241), '--manifest-sha256', '8f3b7d19e207074558fa086e68f7ddb4fc7ff757eba3d57206a27c16f183340a']
           exec(compile(source, str(p), 'exec'), {'__name__':'__main__', '__file__':str(p)})
           PY
   neural029-portable-source:

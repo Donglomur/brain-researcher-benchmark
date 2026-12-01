@@ -60,6 +60,48 @@ def capture(root, name, expected):
     return raw
 
 
+def validate_adaptation(bodies, members):
+    """Keep immutable construction records separate from maintained source."""
+    name = 'historical/reference-domain-predecessor/SOURCE_MANIFEST.json'
+    adaptation = parse(bodies['CURRENT_ADAPTATION.json'])
+    require(set(adaptation) == {'schema', 'scope', 'scientific_qualification',
+                                'predecessor_manifest', 'changes', 'added_files'} and
+            adaptation['schema'] == 'cbramod_reference_domain_adaptation_v1' and
+            adaptation['scientific_qualification'] is False, 'explicit current adaptation')
+    prior_pin = adaptation['predecessor_manifest']
+    require(prior_pin == {'path': name, 'bytes': len(bodies[name]),
+                         'sha256': hashlib.sha256(bodies[name]).hexdigest()},
+            'preserved predecessor manifest identity')
+    predecessor = parse(bodies[name])
+    require(predecessor['schema'] == 'cbramod_public_source_manifest_v1',
+            'original public source manifest schema')
+    original = predecessor['files']
+    require(set(original) <= set(members), 'retain every original package member')
+    for path, pin in original.items():
+        if path.startswith('science/runtime/source/') or path in (
+                'science/SOURCE_FREEZE.json', 'DERIVATION.json'):
+            require(members[path] == pin, 'immutable scientific/provenance body: ' + path)
+    changed = {path for path in original if original[path] != members[path]}
+    rows = adaptation['changes']
+    require(type(rows) is list and len(rows) == len(changed) and
+            {row['path'] for row in rows} == changed, 'complete current change declarations')
+    for row in rows:
+        require(set(row) == {'path', 'previous', 'current', 'reason'} and
+                row['previous'] == original[row['path']] and
+                row['current'] == members[row['path']] and
+                type(row['reason']) is str and bool(row['reason']),
+                'exact predecessor/current change binding')
+    added = set(members) - set(original) - {name, 'CURRENT_ADAPTATION.json'}
+    rows = adaptation['added_files']
+    require(type(rows) is list and len(rows) == len(added) and
+            {row['path'] for row in rows} == added, 'complete added-file declarations')
+    for row in rows:
+        require(set(row) == {'path', 'current', 'reason'} and
+                row['current'] == members[row['path']] and
+                type(row['reason']) is str and bool(row['reason']),
+                'exact added-file binding')
+
+
 def authenticate(root, size, sha):
     require(type(size) is int and 0 < size <= 262144, 'bounded manifest')
     manifest_raw = capture(root, 'SOURCE_MANIFEST.json', dict(bytes=size, sha256=sha))
@@ -70,7 +112,9 @@ def authenticate(root, size, sha):
     require(type(members) is dict and 1 <= len(members) <= 256 and
             'SOURCE_MANIFEST.json' not in members and
             {'verify_source.py', 'source_import.py', 'package_checks.py', 'executor/tests.py',
-             'science/central_operator.py', 'science/SOURCE_FREEZE.json'} <= set(members), 'complete public source manifest')
+             'metric_domain_checks.py', 'CURRENT_ADAPTATION.json',
+              'historical/reference-domain-predecessor/SOURCE_MANIFEST.json',
+              'science/central_operator.py', 'science/SOURCE_FREEZE.json'} <= set(members), 'complete public source manifest')
     bodies = {}; total = len(manifest_raw)
     for name, pin in members.items():
         require(type(pin) is dict and type(pin.get('bytes')) is int, 'member pin')
@@ -83,6 +127,7 @@ def authenticate(root, size, sha):
         require(stat.S_ISREG(st.st_mode) or stat.S_ISDIR(st.st_mode), 'ordinary source tree only')
         if stat.S_ISREG(st.st_mode): actual.add(path.relative_to(root).as_posix())
     require(actual == set(bodies) | {'SOURCE_MANIFEST.json'}, 'exact public member population')
+    validate_adaptation(bodies, members)
     return bodies, manifest_raw, total
 
 
@@ -91,17 +136,17 @@ import importlib.util, json, pathlib, sys, unittest
 root = pathlib.Path(sys.argv[1])
 full = sys.argv[2] == 'full'
 suite = unittest.TestSuite()
-for name, relative in [('packaging', 'package_checks.py')] + ([('executor_controls', 'executor/tests.py')] if full else []):
+for name, relative in [('packaging', 'package_checks.py'), ('reference_domains', 'metric_domain_checks.py')] + ([('executor_controls', 'executor/tests.py')] if full else []):
     path = root / relative
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     suite.addTests(unittest.defaultTestLoader.loadTestsFromModule(module))
 result = unittest.TextTestRunner(verbosity=2).run(suite)
-expected = 24 if full else 8
+expected = 29 if full else 13
 observed = dict(methods=result.testsRun, failures=len(result.failures), errors=len(result.errors),
                 skipped=len(result.skipped), expected_failures=len(result.expectedFailures),
-                unexpected_successes=len(result.unexpectedSuccesses), packaging_methods=8,
+                unexpected_successes=len(result.unexpectedSuccesses), packaging_methods=8, metric_domain_methods=5,
                 executor_methods=16 if full else 0, authentic_data_reads=0, native_or_model_calls=0,
                 capacity_8gb_test=False, scientific_qualification=False)
 if full:
@@ -160,8 +205,8 @@ def main():
             if child.stderr: sys.stderr.write(child.stderr)
             require(child.returncode == 0, 'generated checks nonzero exit')
             observed = parse(child.stdout)
-            expected = dict(methods=24 if needs_official else 8, failures=0, errors=0, skipped=0,
-                            expected_failures=0, unexpected_successes=0, packaging_methods=8,
+            expected = dict(methods=29 if needs_official else 13, failures=0, errors=0, skipped=0,
+                            expected_failures=0, unexpected_successes=0, packaging_methods=8, metric_domain_methods=5,
                             executor_methods=16 if needs_official else 0, authentic_data_reads=0,
                             native_or_model_calls=0, capacity_8gb_test=False, scientific_qualification=False)
             for key, value in expected.items():
