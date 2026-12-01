@@ -93,6 +93,19 @@ def predictions(sessions):
     return rows, [method]
 
 
+def exclude_final_case(session, disposition, reason):
+    """Update dependent support bookkeeping without editing original trial data."""
+    removed = session["cases"].pop()
+    session["slots"][removed["ordinal"]].update(
+        disposition=disposition, reasons=[reason], case_id=None, split=None)
+    counts = session["counts"]
+    counts["matrix"].pop()
+    counts["case_ids"].pop()
+    counts["eligible_by_split"][removed["split"]] -= 1
+    counts["excluded_by_reason"][reason] = counts["excluded_by_reason"].get(reason, 0) + 1
+    return removed
+
+
 class SupportTests(unittest.TestCase):
     def setUp(self):
         self.sessions = fixture()
@@ -111,6 +124,65 @@ class SupportTests(unittest.TestCase):
         for condition in result["methods"][0]["conditions"]:
             self.assertAlmostEqual(condition["equal_animal_primary"]["scores"]["log_loss"], math.log(2))
             self.assertEqual(condition["equal_animal_primary"]["scores"]["brier"], .25)
+
+    def test_source_valid_slot_cannot_be_reclassified_source_invalid(self):
+        session = self.sessions[0]
+        rows, methods = predictions(self.sessions)
+        for row in rows:
+            if row["session_id"] == session["session_id"] and row["ordinal"] == 4:
+                row["p"] = .9
+        baseline = support.score_panel(self.sessions, rows, expected_methods=methods)
+        baseline_loss = math.log(2) + math.log(5) / 26
+        for condition in baseline["methods"][0]["conditions"]:
+            self.assertEqual(condition["sessions"][0]["expected_n"], 2)
+            self.assertAlmostEqual(condition["equal_animal_primary"]["scores"]["log_loss"], baseline_loss)
+        original_trial = json.dumps(session["slots"][-1]["normalized"], sort_keys=True)
+        removed = exclude_final_case(session, "source_invalid", "raw_no_response")
+        self.assertTrue(session["slots"][-1]["source_valid"])
+        self.assertEqual(json.dumps(session["slots"][-1]["normalized"], sort_keys=True), original_trial)
+        self.assertEqual(session["counts"]["source_valid_trials"], 4)
+        rows = [row for row in rows if row["case_id"] != removed["case_id"]]
+        try:
+            reduced = support.score_panel(self.sessions, rows, expected_methods=methods)
+        except support.SupportError as error:
+            self.assertEqual((error.code, error.session_index, error.ordinal),
+                             ("excluded_slot_source_validity", 0, 4))
+        else:
+            for condition in reduced["methods"][0]["conditions"]:
+                self.assertEqual(condition["sessions"][0]["expected_n"], 1)
+                self.assertEqual(len(condition["sessions"]), 29)
+                self.assertEqual(len(condition["animals"]), 13)
+                self.assertTrue(all(s["status"] == "complete_arithmetic_unqualified"
+                                    for s in condition["sessions"]))
+                self.assertAlmostEqual(condition["equal_animal_primary"]["scores"]["log_loss"], math.log(2))
+            self.fail("contradictory exclusion accepted: equal-animal log loss "
+                      f"{baseline_loss:.15g} -> {math.log(2):.15g}; "
+                      f"decrease={math.log(5) / 26:.15g}; first-session n=2 -> 1")
+
+    def test_source_invalid_slot_cannot_be_reclassified_excluded_choice(self):
+        # The genuine no-response original remains invalid and supplies history.
+        slot = self.sessions[0]["slots"][2]
+        self.assertFalse(slot["source_valid"])
+        self.assertFalse(slot["normalized"]["source_valid"])
+        slot["disposition"] = "excluded_choice"
+        with self.assertRaises(support.SupportError) as caught:
+            support.validate_prepared(self.sessions)
+        self.assertEqual((caught.exception.code, caught.exception.session_index,
+                          caught.exception.ordinal), ("excluded_slot_source_validity", 0, 2))
+
+    def test_source_valid_choice_exclusion_preserves_genuine_invalid_slot(self):
+        session = self.sessions[0]
+        # Retain a valid source row whose complete choice window is outside test.
+        session["derived_splits"]["test"][0][1] = 50.
+        exclude_final_case(session, "excluded_choice", "choice_outside_complete_split")
+        summary = support.validate_prepared(self.sessions)
+        self.assertEqual(summary[0]["eligible_by_split"]["test"], 1)
+        self.assertEqual(len(summary), 29)
+        invalid = session["slots"][2]
+        self.assertEqual((invalid["disposition"], invalid["source_valid"],
+                          invalid["normalized"]["source_valid"]), ("source_invalid", False, False))
+        self.assertEqual(session["cases"][-1]["ordinal"], 3)
+        self.assertEqual(session["cases"][-1]["H"], one(5, 7))
 
     def test_deleted_eligible_case_was_not_detected_by_retained_scorer(self):
         self.sessions[0]["cases"].pop()

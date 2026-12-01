@@ -142,6 +142,8 @@ def validate_session(session, session_index):
             _need(slot.get("disposition") in ("source_invalid", "excluded_choice") and reasons and
                   slot.get("case_id") is None and slot.get("split") is None,
                   "excluded_slot_disposition", si, ordinal)
+            _need(slot["source_valid"] == (slot["disposition"] == "excluded_choice"),
+                  "excluded_slot_source_validity", si, ordinal)
         raw_rows.append(raw)
     _need(all(type(c) is dict and type(c.get("ordinal")) is int for c in cases),
           "case_ordinal_type", si)
