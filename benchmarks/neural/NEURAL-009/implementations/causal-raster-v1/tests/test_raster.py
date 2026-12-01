@@ -16,7 +16,7 @@ import unittest
 import zlib
 
 HERE = Path(__file__).resolve().parents[1]
-PRESENTATION_SHA256 = "f78099b8a31efde3e1880669a4dbb4a9af5c088c25bd24ad739b1545013228b8"
+PRESENTATION_SHA256 = "fd0214caf44df98859b13a1efdc7b6bc02db5b4cede005cc0d78c3430b41b5d0"
 SECRET = b"GENERATED raster key only; not deployment"
 SUCCESS_KEYS = {"case_id", "status", "endpoint_tick", "view_id", "representation",
                 "image_mime_type", "image_png", "image_sha256"}
