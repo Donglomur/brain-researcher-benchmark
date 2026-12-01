@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import math
+from fractions import Fraction
 from pathlib import Path
 from statistics import median
 
@@ -88,16 +89,34 @@ def source_ve(actual, predicted):
     target channels are rejected instead of omitting a joint or inventing zero.
     """
     require(len(actual) == len(predicted) and len(actual) >= 2, "VE row mismatch")
+    n = len(actual)
     result = []
     for joint in range(24):
-        y = [finite(row[joint]) for row in actual]
-        residual = [a - finite(row[joint]) for a, row in zip(y, predicted)]
-        ym = math.fsum(y) / len(y)
-        rm = math.fsum(residual) / len(y)
-        denom = math.fsum((a - ym) ** 2 for a in y)
-        numerator = math.fsum((e - rm) ** 2 for e in residual)
-        require(math.isfinite(denom) and denom > 0, "constant or overflow target: original VE undefined")
-        score = 1 - numerator / denom
+        y = [finite(row[joint]).as_integer_ratio() for row in actual]
+        p = [finite(row[joint]).as_integer_ratio() for row in predicted]
+        # Admitted binary64 values have power-of-two denominators. Exact
+        # coordinates prevent large offsets or tiny scales from erasing
+        # variance. Independent origin shifts preserve residual variance.
+        scale = max(d for values in (y, p) for _, d in values)
+        y_origin = y[0][0] * (scale // y[0][1])
+        p_origin = p[0][0] * (scale // p[0][1])
+        target_sum = error_sum = target_square_sum = error_square_sum = 0
+        for (yn, yd), (pn, pd) in zip(y, p):
+            target = yn * (scale // yd) - y_origin
+            error = target - (pn * (scale // pd) - p_origin)
+            target_sum += target
+            error_sum += error
+            target_square_sum += target * target
+            error_square_sum += error * error
+        # These centered moments share n * (n-1) * scale**2, which cancels.
+        denom = n * target_square_sum - target_sum * target_sum
+        numerator = n * error_square_sum - error_sum * error_sum
+        require(denom > 0, "constant target: original VE undefined")
+        try:
+            # Convert once, preserving representable VE near zero as well.
+            score = float(Fraction(denom - numerator, denom))
+        except OverflowError as error:
+            raise PanelError("nonfinite VE") from error
         require(math.isfinite(score), "nonfinite VE")
         result.append(score)
     return result
