@@ -81,6 +81,17 @@ replay remain unresolved. No model was deserialized or executed, no paper result
 was reproduced, and no scientific readiness was promoted. Existing source-data,
 metric, exposure and reproduction/improvement requirements remain in force.
 
+## Supplementary source evidence
+
+Supplement identity and page/figure locators are recorded in `paper_supplement`
+in [SOURCE.json](SOURCE.json). The [official supplement](https://pmc-oa-opendata.s3.amazonaws.com/PMC12460167.1/42256_2025_1104_MOESM1_ESM.pdf)
+supports the evaluation correlation criterion, primary cohort and distinction
+from transfer/physiology experiments. All six text pages and five figure pages
+were reviewed jointly. Attribution follows the parent article's CC BY metadata.
+
+Presentation order supplies no array-column mapping. Evaluation assembly,
+runtime/model binding and author-reference replay remain unresolved.
+
 ## Prepare the source panel
 
 Use Python 3.11+ and NumPy. No SciPy, TensorFlow, checkpoint or author code is
