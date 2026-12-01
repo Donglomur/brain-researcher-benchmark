@@ -285,7 +285,9 @@ def cell_metrics(cases, ys, predictions):
         with np.errstate(over='ignore', invalid='ignore'):
             sst = np.sum((y-y.mean(axis=0))**2, axis=0)
         require(np.isfinite(sst).all(), 'nonfinite target variance')
-        require(np.all(sst > 0), 'constant target in a frozen run: reject; do not omit')
+        # A rounded mean can give an exactly constant column a positive SST.
+        require(not np.any(np.all(y == y[0], axis=0)) and np.all(sst > 0),
+                'constant target in a frozen run: reject; do not omit')
         key = (r['listener'],r['story_family'])
         cell = sums.setdefault(key, {'sst':np.zeros(y.shape[1]), 'sse':{a:np.zeros(y.shape[1]) for a in ARMS}, 'runs':[]})
         cell['sst'] += sst; cell['runs'].append(r['id'])

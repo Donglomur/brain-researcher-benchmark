@@ -16,7 +16,7 @@ import types
 
 
 LEGACY_PATH = Path(__file__).resolve().parents[1] / 'initial-evaluator-v1' / 'evaluator.py'
-LEGACY_SHA256 = '66acc703b7f169d87d0d6e334e30588e03af4e41409ecc48e975d213051e375f'
+LEGACY_SHA256 = 'b9b2bbc0582fc3a8a3bfb89a8317c06a2fc19c7a00a5e4c7c84bf8f8dca7cc0d'
 REFERENCE_SCHEMA = 'neural072-fixed-comparators/v2'
 CANDIDATE_SCHEMA = 'neural072-contextual-predictions/v2'
 COMPARATORS = ('nuisance', 'lexical')

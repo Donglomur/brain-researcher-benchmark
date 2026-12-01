@@ -135,8 +135,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-072/implementations/initial-evaluator-v1/evaluator.py",
-                  "sha256": "66acc703b7f169d87d0d6e334e30588e03af4e41409ecc48e975d213051e375f",
-                  "bytes": 24748
+                  "sha256": "b9b2bbc0582fc3a8a3bfb89a8317c06a2fc19c7a00a5e4c7c84bf8f8dca7cc0d",
+                  "bytes": 24883
               },
               {
                   "path": "benchmarks/neural/NEURAL-072/implementations/initial-evaluator-v1/provenance.json",
@@ -320,7 +320,7 @@ jobs:
               "benchmarks/paper/PAPER-ROOT-ADD-004/implementations/initial-evaluator-v1"
           ]
           assert len(rows) == 51 > 0
-          assert sum(row['bytes'] for row in rows) == 649597 <= 33554432
+          assert sum(row['bytes'] for row in rows) == 649732 <= 33554432
           expected = {}
           def path_for(relative, *, directory=False):
               p = PurePosixPath(relative)
@@ -363,7 +363,7 @@ jobs:
                       path_for(relative)
                       observed.add(relative)
               assert observed == {p for p in expected if p.startswith(package + '/')}, package
-          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 649597,
+          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 649732,
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY
@@ -1096,8 +1096,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-072/implementations/initial-evaluator-v1/evaluator.py",
-                  "sha256": "66acc703b7f169d87d0d6e334e30588e03af4e41409ecc48e975d213051e375f",
-                  "bytes": 24748
+                  "sha256": "b9b2bbc0582fc3a8a3bfb89a8317c06a2fc19c7a00a5e4c7c84bf8f8dca7cc0d",
+                  "bytes": 24883
               },
               {
                   "path": "benchmarks/neural/NEURAL-072/implementations/initial-evaluator-v1/provenance.json",
@@ -1119,7 +1119,7 @@ jobs:
               "benchmarks/neural/NEURAL-072/implementations/initial-evaluator-v1"
           ]
           assert len(rows) == 6 > 0
-          assert sum(row['bytes'] for row in rows) == 71520 <= 33554432
+          assert sum(row['bytes'] for row in rows) == 71655 <= 33554432
           expected = {}
           def path_for(relative, *, directory=False):
               p = PurePosixPath(relative)
@@ -1162,7 +1162,7 @@ jobs:
                       path_for(relative)
                       observed.add(relative)
               assert observed == {p for p in expected if p.startswith(package + '/')}, package
-          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 71520,
+          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 71655,
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY
