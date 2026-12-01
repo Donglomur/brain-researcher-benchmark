@@ -225,6 +225,10 @@ def encode(p, features, training_targets, training_target_metadata):
 
 def pearson_columns(target, prediction):
     """Raw Pearson r per parcel; no clipping negatives or replacing constants."""
+    # A rounded mean can leave nonzero residuals for an exact constant.
+    require(np.all(np.any(target != target[0], axis=0)) and
+            np.all(np.any(prediction != prediction[0], axis=0)),
+            "constant target or prediction parcel")
     x = target - target.mean(axis=0)
     y = prediction - prediction.mean(axis=0)
     # Scale before squaring, avoiding overflow for valid finite inputs.
