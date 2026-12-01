@@ -13,14 +13,18 @@ import tempfile
 import json
 import math
 import os
+import platform
 import resource
 import sys
 import time
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 import numpy as np
+import scipy
 
 LEGACY = HERE.parent / 'registered-runtime'
+_LAUNCHER_PATH = Path(__file__).resolve()
+MAX_LAUNCHER_BYTES = 262144
 SOURCE_PINS = {
     'io_contract.py': '6498192c2621cb6bb904e11d1c8b17addf172a1c89021adbb0245f4ab89ee849',
     'reference_core.py': '68593eb7b48498e74763e150ef84c07a1cbfea573016cd49add682a5e28cc647',
@@ -79,6 +83,62 @@ def pinned(path, pin, cap):
     require(len(raw) == pin['bytes'] and hashlib.sha256(raw).hexdigest() == pin['sha256'],
             'Pinned operator/public asset changed: ' + str(path))
     return raw
+
+
+
+def observe_launcher_source():
+    """Bounded file observation, not an attestation of the interpreter's code."""
+    try:
+        with _LAUNCHER_PATH.open('rb') as source:
+            before = os.fstat(source.fileno())
+            require(stat.S_ISREG(before.st_mode) and 0 < before.st_size <= MAX_LAUNCHER_BYTES,
+                    'Bounded portable launcher source required')
+            raw = source.read(MAX_LAUNCHER_BYTES + 1)
+            after = os.fstat(source.fileno())
+    except OSError as exc:
+        raise ValueError('Portable launcher source unavailable for observation') from exc
+    fields = ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+    require(len(raw) == before.st_size
+            and all(getattr(before, key) == getattr(after, key) for key in fields),
+            'Portable launcher source changed during observation')
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
+
+
+try:
+    _INITIAL_LAUNCHER_OBSERVATION = observe_launcher_source()
+except ValueError:
+    # Keep evaluate's ordinary error receipt available when observation failed.
+    _INITIAL_LAUNCHER_OBSERVATION = None
+
+
+def execution_provenance():
+    return {
+        'schema': 'neural019-portable-execution-observation/v1',
+        'launcher_source_at_module_initialization':
+            None if _INITIAL_LAUNCHER_OBSERVATION is None else dict(_INITIAL_LAUNCHER_OBSERVATION),
+        'launcher_source_checks': {'before_evaluation': None, 'after_evaluation': None},
+        'observed_environment': {
+            'python_implementation': sys.implementation.name,
+            'python_version': platform.python_version(),
+            'numpy_version': np.__version__,
+            'scipy_version': scipy.__version__,
+            'os': sys.platform,
+            'machine': platform.machine(),
+        },
+        'observation_scope': 'trusted_host_file_and_version_observations',
+        'executed_bytes_attested': False,
+        'environment_isolation_attested': False,
+        'authentic_parity_attested': False,
+    }
+
+
+def check_launcher_source(provenance, phase):
+    provenance['launcher_source_checks'][phase] = False
+    require(_INITIAL_LAUNCHER_OBSERVATION is not None,
+            'Portable launcher source observation unavailable at module initialization')
+    require(observe_launcher_source() == _INITIAL_LAUNCHER_OBSERVATION,
+            'Portable launcher source changed after module initialization')
+    provenance['launcher_source_checks'][phase] = True
 
 
 def score_value(value, name):
@@ -190,7 +250,7 @@ def evaluate(action, submission, public_packet, *, private_targets=None,
     counts tensor is never materialized; only five public identity fields load.
     """
     start = time.monotonic()
-    stage = 'operator_inputs'
+    stage = 'execution_provenance'
     result = {'candidate_id': 'NEURAL-019', 'status': 'started', 'prediction_contract_valid': False,
               'candidate_code_executed': False, 'target_loader_invocations': 0, 'new_fits': 0,
               'implementation': 'portable-score-v2', 'source_pins': SOURCE_PINS,
@@ -198,6 +258,9 @@ def evaluate(action, submission, public_packet, *, private_targets=None,
               'scientific_score_computed': False, 'scientific_success': None,
               'scientific_success_threshold': None}
     try:
+        result['execution_provenance'] = execution_provenance()
+        check_launcher_source(result['execution_provenance'], 'before_evaluation')
+        stage = 'operator_inputs'
         require(action in ('score', 'validate'), 'Action must be score or validate')
         assets = ASSETS
         require(assets['candidate_id'] == 'NEURAL-019', 'Exact task asset manifest required')
@@ -215,6 +278,8 @@ def evaluate(action, submission, public_packet, *, private_targets=None,
             prediction, validation = contract.validate_candidate(contract.candidate_npz(frozen), public)
         result.update(prediction_contract_valid=True, validation=validation, submission_sha256=expected)
         if action == 'validate':
+            stage = 'execution_provenance'
+            check_launcher_source(result['execution_provenance'], 'after_evaluation')
             result.update(status='valid_prediction_contract', units='m/s', private_assets_read=False)
             return result, 0
         stage = 'private_score'
@@ -247,6 +312,8 @@ def evaluate(action, submission, public_packet, *, private_targets=None,
                    'pooled_uniform_axis_r2': difference(pooled, values['pooled_uniform_axis_r2'],
                                                        arm + ' pooled difference')}
                   for arm, values in references.items()}
+        stage = 'execution_provenance'
+        check_launcher_source(result['execution_provenance'], 'after_evaluation')
         result.update(status='scored', scientific_score_computed=True, metrics=metrics,
                       primary_metric=macro, metric_name='equal_group_macro_uniform_axis_r2',
                       higher_is_better=True, reference_values=references, signed_differences=signed,
