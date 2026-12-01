@@ -95,15 +95,25 @@ def pccafa_metrics(parameters):
         noise = [number(x) for x in noise]
         require(all(x >= 0 for x in noise), "negative independent variance")
         w, l = loadings[f"W{area}"], loadings[f"L{area}"]
-        aw = [math.fsum(x * x for x in row) for row in w]
-        al = [math.fsum(x * x for x in row) for row in l]
-        total = [x + y + z for x, y, z in zip(aw, al, noise)]
-        require(all(t > 0 and math.isfinite(t) for t in total), "invalid total variance")
-        for component, diagonal, loading in (("across", aw, w), ("within", al, l)):
-            fractions = [100 * x / t for x, t in zip(diagonal, total)]
+        fractions = {"across": [], "within": []}
+        for wrow, lrow, variance in zip(w, l, noise):
+            noise_sd = math.sqrt(variance)
+            scale = max([noise_sd, *map(abs, wrow), *map(abs, lrow)])
+            require(scale > 0 and math.isfinite(scale), "invalid total variance")
+            # Scale amplitudes before norms: even hypot can round away a
+            # meaningful fraction when its unscaled result is subnormal.
+            wn = math.hypot(*(x / scale for x in wrow))
+            ln = math.hypot(*(x / scale for x in lrow))
+            total = math.hypot(wn, ln, noise_sd / scale)
+            for component, norm in (("across", wn), ("within", ln)):
+                ratio = norm / total
+                # Form the percentage before the final product so a
+                # representable tiny percentage survives intermediate squares.
+                fractions[component].append(ratio * (100 * ratio))
+        for component, loading in (("across", w), ("within", l)):
             _, dimension = spectrum(loading)
             result[f"{component}_{area}"] = {
-                "psv_percent": math.fsum(fractions) / 30,
+                "psv_percent": math.fsum(fractions[component]) / 30,
                 "dshared": dimension,
             }
     return result
