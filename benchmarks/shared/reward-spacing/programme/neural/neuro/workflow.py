@@ -15,7 +15,7 @@ import math
 import resource
 from .base import (require, loads, encode, digest, sha256, safe_member, read_member,
                    read_json, write_json, receipt, ContractError)
-from .scoring import validate_submission, score, terminal_report
+from .scoring import validate_submission, score, terminal_report, mean
 
 
 def run_engineering_producer(program, public_path, output_dir, timeout=10., output_cap=1048576):
@@ -292,8 +292,8 @@ class Workflow:
                         'reference_target_mismatch')
                 zero = [a for a, v in rr['animals'].items() if v['mse'] == 0]
                 cc['undefined_reference_animals'] = zero
-                cc['reference_relative_skill'] = None if zero else sum(
-                    1 - v['mse'] / rr['animals'][a]['mse'] for a, v in cc['animals'].items()) / len(cc['animals'])
+                cc['reference_relative_skill'] = None if zero else mean([
+                    1 - v['mse'] / rr['animals'][a]['mse'] for a, v in cc['animals'].items()])
                 cc['reference_job'] = reference
             write_json(self.root / 'closed_results.json', results, True)
             from .scoring import interpretation_packet
