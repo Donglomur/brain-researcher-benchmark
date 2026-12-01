@@ -22,7 +22,7 @@ is not established: the scoring environment and input bytes must be frozen befor
 an authentic run, and a numerical disagreement fails rather than changing the fit.
 
 The encoder source is pinned by SHA256
-`5ee821f3c1b3960d1e7d966308078fecfb198d313d3f0f4480c786dd4adce14c`.
+`255953e02297f8a5de375f11df9ac74fb938eabb7651bb78660f8bdc77aa4b7f`.
 The scorer imports only the verified predecessor bytes. Four source participants,
 1000 ordered parcels, whole-film split, training-only PCA/ridge, common rank and
 regularization, guarded rows, equal film/parcel/person Pearson aggregation,

@@ -229,8 +229,15 @@ def pearson_columns(target, prediction):
     require(np.all(np.any(target != target[0], axis=0)) and
             np.all(np.any(prediction != prediction[0], axis=0)),
             "constant target or prediction parcel")
-    x = target - target.mean(axis=0)
-    y = prediction - prediction.mean(axis=0)
+    def centered(values):
+        values = np.asarray(values, dtype=np.float64)
+        # Scale before subtraction so finite extreme means cannot overflow.
+        z = values / np.max(np.abs(values), axis=0)
+        # Remove the common offset before rounding the mean of tiny deviations.
+        z -= z[0].copy()
+        return z - z.mean(axis=0)
+
+    x, y = centered(target), centered(prediction)
     # Scale before squaring, avoiding overflow for valid finite inputs.
     xs, ys = np.max(np.abs(x), axis=0), np.max(np.abs(y), axis=0)
     require(np.all(xs > 0) and np.all(ys > 0), "constant target or prediction parcel")
