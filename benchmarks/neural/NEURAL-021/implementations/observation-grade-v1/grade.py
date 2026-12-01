@@ -27,8 +27,8 @@ SOURCES = {
                  'sha256':'d900456bbe77c27d813a5d5d8dc8352e6c67071c83c15b9e33afe38076ce0da3'},
     'interface': {'path':'paired-count-delivery-v1/interface.py','bytes':3533,
                   'sha256':'c748bdb0386713d505e1d5d79bec51645263b859471011df81f205168a6e61e2'},
-    'scorer': {'path':'neural021-deferred-grade/science/private/scorer.py','bytes':3567,
-               'sha256':'320234c9e89a6c8c282d88e273a629d82217b35a8714244dee52097625e60f01'},
+    'scorer': {'path':'neural021-deferred-grade/science/private/scorer.py','bytes':3814,
+               'sha256':'7db4fefb6570c69da54fa769aaab2f2f0076b5e411de10d48c2a8fe71e4d1afc'},
 }
 PUBLIC_PINS = {
     'cases.json': {'bytes':4075,'sha256':'f5fc38ca363db9367e259c466fc017af9e8e216726b302cc6f757857554c34c0'},

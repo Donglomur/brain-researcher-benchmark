@@ -16,7 +16,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 GRADE_PIN = {'bytes': 13823,
-             'sha256': '5b3a4f212a8b8d43bffb399fc7e83d4dc6ffe751baa174a0b459ec65f42109c2'}
+             'sha256': '158d6537db88527588357205983d0a70e2d4db90b3f1ca551750fa8b8482e391'}
 MODES = ('direct_observation', 'typed_viewer')
 MAX_TARGET = 1024**2
 MAX_RESULT = 256 * 1024

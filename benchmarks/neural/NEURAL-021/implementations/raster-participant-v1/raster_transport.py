@@ -27,7 +27,7 @@ MAX_PROFILE = 8192
 MAX_MAPPING_ROW = 512
 MAX_FRAME_ROW = 448
 MAX_TRANSCRIPT = 2 * 1024**2 - 32768
-BASE_PIN = {'bytes':22957,'sha256':'7ad6af41cfcac96c1fc55388c521ed1631d3a5e099aebc1f8df865dd13807379'}
+BASE_PIN = {'bytes':22957,'sha256':'bb6ccf29241263290ae763e1d8be5d4ac0e419adc56a2daaffd2518266277ee1'}
 
 
 def need(value, message):
