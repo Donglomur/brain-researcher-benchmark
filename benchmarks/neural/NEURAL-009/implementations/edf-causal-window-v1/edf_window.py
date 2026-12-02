@@ -16,7 +16,7 @@ import struct
 import types
 
 ROOT = Path(__file__).resolve().parent
-ADMISSION_SHA256 = "07a4087a16132241e41971a83bae06d366d91312b0063d9017c399b2216d619d"
+ADMISSION_SHA256 = "f966174f9db2ba12025c3f15d9f32b22864a291ae3d50e9a458ad5addca6cd77"
 ADMISSION_BYTES = 21865
 UNIT_TO_UV = {"V": Fraction(1000000), "mV": Fraction(1000),
               "uV": Fraction(1), "nV": Fraction(1, 1000)}

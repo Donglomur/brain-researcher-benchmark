@@ -72,7 +72,7 @@ jobs:
               {
                   "path": "benchmarks/integrity/current-closures/construction-seizure-events/SOURCE_PINS.json",
                   "bytes": 4970,
-                  "sha256": "750c26797d280f51c1cc8f11cd393674fc54608591d06934820d40409d88485d"
+                  "sha256": "a13527fe79c21cfba295f259e756e52070769e88c9dd524339ffd0fb89f7552f"
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/docs/seizure-events-v1.md",
@@ -86,8 +86,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/README.md",
-                  "bytes": 15478,
-                  "sha256": "57af0be84b98fa8209fc725fbe3b5fc98912aeadccbdd888a6fdb303e1571cbb"
+                  "bytes": 15891,
+                  "sha256": "0b71ee808e7db7436378fe711b6edddc1eef231b76683031842d107dbdd34069"
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/cli.py",
@@ -96,8 +96,8 @@ jobs:
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/core.py",
-                  "bytes": 30570,
-                  "sha256": "b456b23885293feb48ac1e5b762507a45fbb7d6f5ab7b8ce80d6ee16dfb0dd58"
+                  "bytes": 31344,
+                  "sha256": "5b59553fa47ae80d976a227518d890f93ceb9be52d10cddf91961829a0bc9e71"
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/recommended_policy.json",
@@ -112,7 +112,7 @@ jobs:
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/source_manifest.json",
                   "bytes": 1616,
-                  "sha256": "6d4dbfb19fef22fd214fef2e92fc32c51b9141c731a63d8d1236177b46d37ca0"
+                  "sha256": "37a5cc07e74b7f5b337a241c8678755b60e061363bc1c4f0ebc60a5682147422"
               },
               {
                   "path": "benchmarks/neural/NEURAL-009/implementations/seizure-events-v1/source_provenance.json",
@@ -366,13 +366,13 @@ jobs:
               },
               {
                   "path": "tests/construction/test_seizure_events.py",
-                  "bytes": 41378,
-                  "sha256": "4457e898d9a47835cb2b0885b2625e45510c257ce59d79cda93ca1a8f20fc00d"
+                  "bytes": 43228,
+                  "sha256": "732c234357f855271d8544a3b266c6e2118e073f72e708fb9f965dbd41397332"
               },
               {
                   "path": "tests/construction/test_seizure_merge_ticks.py",
-                  "bytes": 3708,
-                  "sha256": "42c776891e02c2104ee9b845368768f36dd2909bd54c6ab04a94fc85ee525371"
+                  "bytes": 9821,
+                  "sha256": "f2396ae602f91ba60b912cecc11bd0a3c864d84a66b68181f044f9af75f4c9cd"
               }
           ]
           packages = [
@@ -383,7 +383,7 @@ jobs:
               "benchmarks/paper/PAPER-paper-method-add-004/implementations/sensitivity-glm-v1"
           ]
           assert len(rows) == 65 > 0
-          assert sum(row['bytes'] for row in rows) == 896133 <= 33554432
+          assert sum(row['bytes'] for row in rows) == 905283 <= 33554432
           expected = {}
           def path_for(relative, *, directory=False):
               p = PurePosixPath(relative)
@@ -426,7 +426,7 @@ jobs:
                       path_for(relative)
                       observed.add(relative)
               assert observed == {p for p in expected if p.startswith(package + '/')}, package
-          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 896133,
+          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 905283,
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY
@@ -880,9 +880,9 @@ jobs:
           import unittest
           suite = unittest.defaultTestLoader.discover('tests/construction', pattern='test_seizure_events.py')
           actual_count = suite.countTestCases()
-          assert actual_count == 53, f"Expected 53 cases, discovered {actual_count}"
+          assert actual_count == 54, f"Expected 54 cases, discovered {actual_count}"
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 53, f"Expected 53 executed cases, ran {result.testsRun}"
+          assert result.testsRun == 54, f"Expected 54 executed cases, ran {result.testsRun}"
           assert not result.expectedFailures, "Expected-failure tests do not establish completed controls"
           actual_skips = sorted(case.id() for case, _ in result.skipped)
           assert actual_skips == [], f"Unexpected skipped cases: {actual_skips}"
@@ -902,9 +902,9 @@ jobs:
           import unittest
           suite = unittest.defaultTestLoader.discover('tests/construction', pattern='test_seizure_merge_ticks.py')
           actual_count = suite.countTestCases()
-          assert actual_count == 5, f"Expected 5 cases, discovered {actual_count}"
+          assert actual_count == 10, f"Expected 10 cases, discovered {actual_count}"
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 5, f"Expected 5 executed cases, ran {result.testsRun}"
+          assert result.testsRun == 10, f"Expected 10 executed cases, ran {result.testsRun}"
           assert not result.expectedFailures, "Expected-failure tests do not establish completed controls"
           actual_skips = sorted(case.id() for case, _ in result.skipped)
           assert actual_skips == [], f"Unexpected skipped cases: {actual_skips}"

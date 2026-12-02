@@ -204,6 +204,33 @@ class CompleteCohortControls(unittest.TestCase):
     def copies(self):
         return copy.deepcopy((self.admission, self.policy, self.candidate, self.limits))
 
+    def test_exact_duration_split_preserves_complete_person_macro(self):
+        admission, policy, candidate, limits = self.copies()
+        selected = next(row for row in admission["records"]
+                        if row["biological_person"] == "chb02" and row["reference_intervals"])
+        selected["reference_intervals"] = [[2200, 5100]]
+        prediction = next(row for row in candidate["records"]
+                          if row["recording_id"] == selected["recording_id"])
+        prediction["predicted_intervals"] = [[2122, 5122]]
+        prediction["score_runs"] = score_runs(prediction["predicted_intervals"])
+        result = evaluate(admission, policy, candidate, limits)
+        person = next(row for row in result["candidate"]["patients"]
+                      if row["biological_person"] == "chb02")
+        self.assertEqual((person["processed_reference_events"], person["true_positives"],
+                          person["false_positives"]), (1, 1, 0))
+        self.assertEqual(person["event_metrics"]["f1"], 1)
+        self.assertAlmostEqual(result["primary"]["value"], float(Fraction(112, 115)))
+        pooled = result["candidate"]["pooled_diagnostic"]
+        self.assertEqual((pooled["processed_reference_events"], pooled["true_positives"],
+                          pooled["false_positives"]), (24, 23, 2))
+        self.assertAlmostEqual(pooled["event_metrics"]["f1"], float(Fraction(46, 49)))
+        self.assertEqual((pooled["sample_reference_positive_ticks"],
+                          pooled["sample_true_positive_ticks"], pooled["sample_false_positive_ticks"]),
+                         (25900, 24900, 300))
+        self.assertEqual(result["counts"]["recordings"], 686)
+        self.assertEqual(result["counts"]["biological_people"], 23)
+        self.assertFalse(result["verification"]["scientific_qualification"])
+
     def test_complete_patient_macro_result_matches_independent_fractions(self):
         r = self.result
         self.assertEqual(r["counts"]["recordings"], 686)

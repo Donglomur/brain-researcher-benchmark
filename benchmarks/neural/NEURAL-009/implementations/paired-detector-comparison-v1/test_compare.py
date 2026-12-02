@@ -102,6 +102,39 @@ class CompletePairedComparison(unittest.TestCase):
         return comparison.compare(admission, policy, support, reference, candidate,
                                   _core=cls.core, **bindings)
 
+    def test_exact_duration_cannot_reverse_complete_paired_difference(self):
+        admission, policy, support, reference, candidate, bindings = copy.deepcopy(self.fixture)
+        selected = next(row for row in admission["records"]
+                        if row["biological_person"] == "chb02" and row["reference_intervals"])
+        selected.update(observed_ticks=6000, native_sample_count=153600,
+                        reference_intervals=[[2200, 5100]])
+        for artifact, intervals in ((reference, [[2120, 5120]]),
+                                    (candidate, [[2122, 5122]])):
+            prediction = next(row for row in artifact["records"]
+                              if row["recording_id"] == selected["recording_id"])
+            prediction["predicted_intervals"] = intervals
+            prediction["score_runs"] = score_runs(intervals, 6000)
+        support = self.core.public_support(admission)
+        for artifact in (reference, candidate):
+            artifact["support_sha256"] = self.core.canonical_sha256(support)
+        bindings["limits"].update(max_record_ticks=6000, max_total_ticks=686 * 2000 + 4000)
+        result = self.run_comparison((admission, policy, support, reference, candidate, bindings))
+        self.assertAlmostEqual(result["primary"]["reference"], float(Fraction(68, 69)))
+        self.assertAlmostEqual(result["primary"]["candidate"], float(Fraction(114, 115)))
+        self.assertAlmostEqual(result["primary"]["candidate_minus_reference"], float(Fraction(2, 345)))
+        person = next(row for row in result["paired_people"]
+                      if row["biological_person"] == "chb02")
+        self.assertEqual(person["event_metric_differences"]["f1"]["candidate_minus_reference"], 0)
+        for arm in result["evaluations"].values():
+            record = next(row for row in arm["record_results"]
+                          if row["recording_id"] == selected["recording_id"])
+            self.assertEqual((record["processed_predicted_events"], record["true_positives"],
+                              record["false_positives"]), (1, 1, 0))
+            self.assertEqual(record["sample_predicted_positive_ticks"], 3000)
+        self.assertEqual(result["counts"]["recordings"], 686)
+        self.assertEqual(result["counts"]["biological_people"], 23)
+        self.assertFalse(result["scientific_qualification"])
+
     def test_hand_calculated_person_macro_and_tradeoff(self):
         result = self.result
         self.assertAlmostEqual(result["primary"]["reference"], float(Fraction(68, 69)))

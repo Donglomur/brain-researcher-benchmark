@@ -128,6 +128,33 @@ class RawAndProcessedControls(unittest.TestCase):
         self.assertEqual(len(result["processed_events"]), 2)
         self.assertEqual(result["summary"]["raw_events_with_in_event_positive_bin"], 1)
 
+    def test_processed_credit_uses_primary_integer_merge_and_split(self):
+        cases = [
+            ([[2122, 5121]], [[2122, 5121]]),
+            ([[2122, 5122]], [[2122, 5122]]),
+            ([[2122, 5123]], [[2122, 5122], [5122, 5123]]),
+            ([[2122, 3122], [4021, 5122]], [[2122, 5122]]),
+            ([[2122, 3122], [4021, 5123]], [[2122, 5122], [5122, 5123]]),
+            ([[2122, 3122], [4022, 5123]], [[2122, 3122], [4022, 5123]]),
+            ([[2122, 3122], [4023, 5123]], [[2122, 3122], [4023, 5123]]),
+        ]
+        for reference, expected in cases:
+            prediction = [[2122, 2123]]
+            before = copy.deepcopy((reference, prediction))
+            with self.subTest(reference=reference):
+                result = self.diagnose(reference, prediction, ticks=6000)
+                primary = core.evaluate_record(reference, prediction, 6000, core.recommended_policy())
+                self.assertEqual([row["interval_ticks"] for row in result["processed_events"]], expected)
+                self.assertEqual(result["summary"]["processed_event_count"], len(expected))
+                self.assertEqual(primary["processed_reference_events"], len(expected))
+                self.assertEqual(sum(row["credited"] for row in result["processed_events"]), 1)
+                self.assertEqual(primary["true_positives"], 1)
+                self.assertEqual(len(result["raw_events"]), len(reference))
+                self.assertEqual(result["raw_events"][0]["first_positive_decision_tick"], 2123)
+                self.assertEqual(result["raw_events"][0]["decision_delay_seconds"], 0.1)
+                self.assertEqual(primary["sample_true_positive_ticks"], 1)
+                self.assertEqual((reference, prediction), before)
+
     def test_invalid_intervals_rejected(self):
         for ref, hyp in (([[1.1, 2]], []), ([[1, 4], [3, 5]], []), ([], [[3, 2]]), ([], [[0, 3001]])):
             with self.subTest(ref=ref, hyp=hyp), self.assertRaises(ValueError):
