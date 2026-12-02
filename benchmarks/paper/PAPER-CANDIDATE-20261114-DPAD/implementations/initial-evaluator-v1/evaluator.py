@@ -10,6 +10,7 @@ import hashlib
 import itertools
 import json
 import math
+from fractions import Fraction
 from pathlib import Path
 from statistics import mean, pstdev
 
@@ -248,7 +249,10 @@ def signed_rank_greater(a, b):
     exact DP tail for ties; no SciPy/runtime-dependent auto approximation.
     """
     require(len(a) == len(b) and len(a) > 0, "unpaired signed-rank vectors")
-    differences = [number(x, "paired score") - number(y, "paired score") for x, y in zip(a, b)]
+    # Rank exact differences of the admitted binary64 scores. Subtracting in
+    # float first can manufacture ties between distinct absolute differences.
+    differences = [Fraction.from_float(number(x, "paired score"))
+                   - Fraction.from_float(number(y, "paired score")) for x, y in zip(a, b)]
     differences = sorted((d for d in differences if d != 0), key=abs)
     if not differences:
         return 1.0

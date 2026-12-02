@@ -19,7 +19,9 @@ channels or flattened samples.
 `paired.py` loads the pinned initial evaluator into a private module and replaces
 only its `channel_cc` function. The original evaluator's full author-grid path
 and the candidate comparison therefore call the same corrected function. The
-on-disk initial evaluator and `paired-candidate-v2` remain unchanged. Both
+original stable-Pearson revision left the on-disk initial evaluator and
+`paired-candidate-v2` unchanged. The signed-rank follow-up below updates
+their shared arithmetic and dependency pins. Both
 predecessor source identities are checked when this component loads.
 
 Author references, candidate plans and paired results use v3 schemas and carry
@@ -38,7 +40,8 @@ The original seven-session, five-fold, eight-dimension and seven-author-method
 comparison is retained: 1,960 author grid cases, 280 candidate grid cases, 35
 training-selected candidate cases and 245 paired fold contrasts. Author model
 selection, candidate dimension selection, channel order/units, target identity,
-paired aggregation and the declared frontier diagnostic are unchanged.
+paired aggregation and the declared frontier diagnostic definition are unchanged.
+The signed-rank arithmetic correction below preserves that definition.
 
 The four new test methods use exact-rational mathematical oracles, finite
 extremes, subnormals, strict input refusals and one generated complete-grid
@@ -88,7 +91,7 @@ source binding also identifies the added preflight interface and its controls.
 
 The paired scorer compiles the exact evaluator bytes whose SHA256 it checked.
 It does not execute a timestamp-valid bytecode cache or reopen the evaluator path
-after authentication. The unchanged predecessor pin and numerical policy still
+after authentication. The current authenticated dependency pins and Pearson numerical policy
 govern the calculation. `python3 -B -m unittest -v test_authenticated_dependency`
 checks valid loading, source refusal, an unrelated cache and a file replacement
 using generated source fixtures only.
@@ -121,8 +124,9 @@ changes or an operating-system resource supervisor.
 
 Result schemas, scientific functions, selection rules, Pearson equations,
 canonical result digests, full 35-fold/280-candidate/245-author comparison and all
-scientific limitations are unchanged. The initial evaluator and v2 predecessor
-remain byte-preserved. Historical provenance records are retained.
+scientific limitations are unchanged. The original output-publication revision preserved the initial evaluator and v2
+predecessor bytes. The signed-rank follow-up below updates their arithmetic and
+dependency pins; historical provenance records remain retained.
 
 Run `python3 -B -m unittest -v test_output_preservation` for generated alias,
 exclusive-publication, failure/race and complete-comparison controls. The existing
@@ -130,3 +134,19 @@ preflight CLI test now observes the exclusive publisher instead of mocking the
 removed unrestricted write. `DPAD_CONTROL_ROOT` optionally retains generated
 fixtures; absent that setting, temporary fixture directories are cleaned up.
 No authentic recordings, model fits or scientific results are created.
+
+## Exact signed-rank differences
+
+The inherited signed-rank comparison now subtracts exact rational representations
+of the already-admitted finite floats before ranking absolute differences. Genuine
+ties, zero removal, the sign-flip test definition and the public floating p-value
+remain unchanged. This corrects manufactured ties at the frontier: for 35 pairs
+with one difference of -1, five differences of 1 + 2**-53, and 29 zeros, the
+one-sided p-value is 2/64 rather than the rounded-difference result 7/64.
+
+The active v3 scorer inherits this corrected helper through its authenticated
+dependencies. Run `python3 -B -m unittest -v test_exact_signed_rank` for five
+generated controls covering the exact p-value, frontier exclusion, genuine ties,
+zero removal and malformed inputs. These controls do not establish authentic-data
+execution, scientific performance or qualification. Earlier predecessor identities
+and provenance declarations remain historical records of their original revisions.
