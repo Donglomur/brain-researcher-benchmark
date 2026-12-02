@@ -17,7 +17,7 @@ from scipy.stats import sem
 from inputs import (CONSISTENCY, DECODING, SOURCE_SHA256, InputError, array_pin,
                     is_sha, read_bytes, require, row_index, sha256, source_rows)
 
-SCORER_SHA256 = '5f3938de84672f0a146fba9f807d17e3275c812b2699f56fd03833114dbd8921'
+SCORER_SHA256 = '8c2b6282e531dd5c8b513c9d62e46f632d0af90a553dae2b2235b5f7da0a0d09'
 METHODS = ('cebra-time', 'cebra-behaviour', 'marble')
 
 

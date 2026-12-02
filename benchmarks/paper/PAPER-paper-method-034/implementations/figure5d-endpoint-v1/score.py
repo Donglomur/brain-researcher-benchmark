@@ -95,13 +95,31 @@ def decode(support, training, query):
 
 
 def finite_mean(values):
-    """Preserve finite means when their intermediate binary64 sum overflows."""
-    try:
-        value = math.fsum(values) / len(values)
-    except OverflowError:
-        value = float(sum(Fraction.from_float(v) for v in values) / len(values))
+    """Round the exact mean of represented binary64 operands once."""
+    if values and all(value == values[0] for value in values):
+        value = 0.0 if values[0] == 0.0 else values[0]
+    else:
+        exact_total = sum((Fraction.from_float(value) for value in values),
+                          Fraction(0))
+        value = float(exact_total / len(values))
     require(math.isfinite(value), "mean outside finite output range")
     return value
+
+
+def _deviation_from_exact_variance(variance, scale):
+    """Use direct sqrt for normal variance, scaling at range boundaries."""
+    if variance == 0:
+        return 0.0
+    try:
+        rounded = float(variance)
+    except OverflowError:
+        rounded = math.inf
+    if math.isfinite(rounded) and rounded >= float.fromhex("0x1p-1022"):
+        return math.sqrt(rounded)
+    # Positive subnormal variance can lose precision without rounding to zero.
+    # Normalize the exact variance before conversion, as for squared overflow.
+    scaled = variance / Fraction.from_float(scale) ** 2
+    return scale * math.sqrt(float(scaled))
 
 
 def error_summary(support, prediction, targets):
@@ -113,30 +131,24 @@ def error_summary(support, prediction, targets):
     target = numbers(targets["position_m"], QUERY_COUNT, "query position")
     errors = abs(pred - target)
     require(all(math.isfinite(float(x)) for x in errors), "absolute error overflow")
-    # Preserve the ordinary fsum reduction; use exact binary input values only
-    # when an intermediate total/square cannot represent the finite statistic.
+    # Moments refer to the admitted binary64 error operands, not to exact
+    # real-valued errors before prediction/target subtraction. Center exactly;
+    # never substitute the rounded reported mean when computing variance.
     values = [float(x) for x in errors]
-    mean = finite_mean(values)
-    try:
-        terms = [(value - mean) ** 2 for value in values]
-        squares = math.fsum(terms)
-        population = math.sqrt(squares / QUERY_COUNT)
-        sample = math.sqrt(squares / (QUERY_COUNT - 1))
-        varying = any(value != values[0] for value in values)
-        fallback = (not math.isfinite(squares) or
-                    (varying and (population == 0.0 or sample == 0.0)))
-    except OverflowError:
-        fallback = True
-    if fallback:
-        # Scaling the exact variance avoids both squared underflow and overflow.
-        # Center exactly here: a rounded subnormal mean can itself be zero.
+    if all(value == values[0] for value in values):
+        mean = 0.0 if values[0] == 0.0 else values[0]
+        population = sample = 0.0
+    else:
         exact = [Fraction.from_float(value) for value in values]
-        center = sum(exact) / QUERY_COUNT
-        variance = sum((value - center) ** 2 for value in exact) / QUERY_COUNT
+        center = sum(exact, Fraction(0)) / QUERY_COUNT
+        variance = sum(((value - center) ** 2 for value in exact),
+                       Fraction(0)) / QUERY_COUNT
+        mean = float(center)
         scale = max(values)
-        scaled = variance / Fraction.from_float(scale) ** 2 if scale else Fraction(0)
-        population = scale * math.sqrt(float(scaled))
-        sample = scale * math.sqrt(float(scaled * QUERY_COUNT / (QUERY_COUNT - 1)))
+        population = _deviation_from_exact_variance(variance, scale)
+        sample = _deviation_from_exact_variance(
+            variance * QUERY_COUNT / (QUERY_COUNT - 1), scale)
+    require(math.isfinite(mean), "mean outside finite output range")
     require(math.isfinite(population) and math.isfinite(sample),
             "error deviation outside finite output range")
     return {"samples": QUERY_COUNT, "mean_absolute_error_m": mean,
