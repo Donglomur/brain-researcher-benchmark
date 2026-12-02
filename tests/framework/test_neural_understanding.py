@@ -582,5 +582,10 @@ class UnderstandingBindingTests(unittest.TestCase):
         self.assertTrue(any("count disagrees" in value for value in engine.validate_neural_understanding(self.root)))
 
 
+class CurrentRepositoryUnderstandingTests(unittest.TestCase):
+    def test_all_registered_contract_evidence_and_projections_are_current(self):
+        self.assertEqual(engine.validate_neural_understanding(ROOT), [])
+
+
 if __name__ == "__main__":
     unittest.main()
