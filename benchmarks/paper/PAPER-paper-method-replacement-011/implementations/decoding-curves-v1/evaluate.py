@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import math
+from fractions import Fraction
 from pathlib import Path
 
 TASK_ID = "PAPER-paper-method-replacement-011"
@@ -43,8 +44,8 @@ def number(value):
     return value
 
 
-def auc(labels, scores):
-    """Mann-Whitney ROC AUC; exact score ties receive half credit."""
+def _auc_credit(labels, scores):
+    """Return doubled pair credit and its integer denominator."""
     require(len(labels) == len(scores) and len(labels) > 1, "AUC length mismatch")
     require(all(type(y) is int and y in (0, 1) for y in labels),
             "binary integer labels required")
@@ -52,7 +53,7 @@ def auc(labels, scores):
     negatives = len(labels) - positives
     require(positives and negatives, "AUC requires both classes")
     ranked = sorted(zip(map(number, scores), labels))
-    credit = 0.0
+    credit2 = 0
     preceding_negatives = 0
     start = 0
     while start < len(ranked):
@@ -61,10 +62,20 @@ def auc(labels, scores):
             stop += 1
         pos = sum(label for _, label in ranked[start:stop])
         neg = stop - start - pos
-        credit += pos * (preceding_negatives + neg / 2)
+        credit2 += pos * (2 * preceding_negatives + neg)
         preceding_negatives += neg
         start = stop
-    return credit / (positives * negatives)
+    return credit2, 2 * positives * negatives
+
+
+def auc(labels, scores):
+    """Mann-Whitney ROC AUC; exact score ties receive half credit."""
+    numerator, denominator = _auc_credit(labels, scores)
+    return numerator / denominator
+
+
+def _auc_fraction(labels, scores):
+    return Fraction(*_auc_credit(labels, scores))
 
 
 def examples(value, context):
@@ -88,7 +99,7 @@ def examples(value, context):
     return folds, test
 
 
-def score_rows(rows, expected, width, context):
+def score_rows(rows, expected, width, context, *, exact=False):
     require(isinstance(rows, list), f"{context}: predictions must be a list")
     by_id = {}
     for row in rows:
@@ -100,13 +111,36 @@ def score_rows(rows, expected, width, context):
         by_id[row["id"]] = [number(v) for v in row["scores"]]
     require(set(by_id) == {row["id"] for row in expected},
             f"{context}: prediction/example identities differ")
-    return [auc([row["label"] for row in expected],
-                [by_id[row["id"]][window] for row in expected])
+    metric = _auc_fraction if exact else auc
+    return [metric([row["label"] for row in expected],
+                   [by_id[row["id"]][window] for row in expected])
             for window in range(width)]
 
 
 def mean_curves(curves):
     return [math.fsum(column) / len(curves) for column in zip(*curves)]
+
+
+def _training_cv_summary(fold_curves):
+    """Report float curves while retaining the exact selection peak."""
+    exact_curve = [sum(column, Fraction(0)) / len(fold_curves)
+                   for column in zip(*fold_curves)]
+    return ([[float(value) for value in curve] for curve in fold_curves],
+            [float(value) for value in exact_curve], max(exact_curve))
+
+
+def _select_regional_contacts(electrodes, exact_peaks, task, region):
+    pool = [e for e in electrodes if region in e["regions"] and e["subject_id"] != 5]
+    require(len(pool) >= 10, f"{task}/{region}: ten eligible regional contacts required")
+
+    def peak(electrode):
+        return exact_peaks[(task, electrode["subject_id"], electrode["electrode_id"])]
+
+    pool.sort(key=lambda e: (-peak(e), e["subject_id"], e["electrode_id"]))
+    # Source tie order is unrecovered. Do not fabricate a historical selection.
+    require(len(pool) == 10 or peak(pool[9]) > peak(pool[10]),
+            f"{task}/{region}: unresolved tie at ten-electrode selection boundary")
+    return pool[:10]
 
 
 def evaluate(reference, prediction):
@@ -146,6 +180,7 @@ def evaluate(reference, prediction):
         require(isinstance(subject["electrodes"], list), "electrodes must be a list")
         supplied[subject["id"]] = subject["electrodes"]
     results = {task: [] for task in DECODING_TASKS}
+    exact_peaks = {}
     subject_ids = set()
     exclusion_count = 0
     for subject in reference["subjects"]:
@@ -200,14 +235,15 @@ def evaluate(reference, prediction):
                     ids = {row["id"] for row in fold}
                     fold_curves.append(score_rows([row for row in rows["train_cv"]
                                                    if row["id"] in ids], fold,
-                                                  len(windows), "CV fold"))
-                cv_curve = mean_curves(fold_curves)
+                                                  len(windows), "CV fold", exact=True))
+                fold_curves, cv_curve, cv_peak = _training_cv_summary(fold_curves)
+                exact_peaks[(task, sid, eid)] = cv_peak
                 test_curve = score_rows(rows["test"], test, len(windows), "held-out test")
                 peak = max(test_curve)
                 results[task].append({"subject_id": sid, "electrode_id": eid,
                     "regions": memberships, "test_auc": test_curve,
                     "train_cv_fold_auc": fold_curves, "train_cv_mean_auc": cv_curve,
-                    "train_cv_peak_auc": max(cv_curve), "test_peak_auc": peak,
+                    "train_cv_peak_auc": float(cv_peak), "test_peak_auc": peak,
                     "test_peak_window_ids": [w for w, a in zip(windows, test_curve) if a == peak],
                     "test_example_count": len(test), "training_example_count": len(train)})
     require(subject_ids == set(supplied), "unexpected prediction subject")
@@ -218,13 +254,7 @@ def evaluate(reference, prediction):
     for task, electrodes in results.items():
         regional[task] = []
         for region in regions:
-            pool = [e for e in electrodes if region in e["regions"] and e["subject_id"] != 5]
-            require(len(pool) >= 10, f"{task}/{region}: ten eligible regional contacts required")
-            pool.sort(key=lambda e: (-e["train_cv_peak_auc"], e["subject_id"], e["electrode_id"]))
-            # Source tie order is unrecovered. Do not fabricate a historical selection.
-            require(len(pool) == 10 or pool[9]["train_cv_peak_auc"] > pool[10]["train_cv_peak_auc"],
-                    f"{task}/{region}: unresolved tie at ten-electrode selection boundary")
-            selected = pool[:10]
+            selected = _select_regional_contacts(electrodes, exact_peaks, task, region)
             regional[task].append({"region": region,
                 "selected_contacts": [{"subject_id": e["subject_id"],
                     "electrode_id": e["electrode_id"]} for e in selected],

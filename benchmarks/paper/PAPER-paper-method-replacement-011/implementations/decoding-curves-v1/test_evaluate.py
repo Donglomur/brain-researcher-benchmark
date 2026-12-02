@@ -2,6 +2,7 @@
 import copy
 import importlib.util
 import json
+from fractions import Fraction
 from pathlib import Path
 import random
 import subprocess
@@ -52,6 +53,17 @@ def fixture():
             electrodes.append({"id": f"e{index}", "tasks": tasks})
         prediction["subjects"].append({"id": sid, "electrodes": electrodes})
     return reference, prediction
+
+
+def rank_fixture(positives, negatives, wins):
+    """Realize an integer count of positive-negative wins without score ties."""
+    full, partial = divmod(wins, negatives)
+    labels = [0] * negatives + [1] * positives
+    scores = list(range(negatives)) + [negatives] * full
+    if partial:
+        scores.append(partial - 0.5)
+    scores += [-1] * (positives - full - int(bool(partial)))
+    return labels, scores
 
 
 class AUCTests(unittest.TestCase):
@@ -189,6 +201,70 @@ class PanelTests(unittest.TestCase):
                 prediction["subjects"][0]["electrodes"][0]["tasks"][task]["train_cv"])
         with self.assertRaisesRegex(ValueError, "tie"):
             module.evaluate(reference, prediction)
+
+    def test_exact_cv_mean_cutoff_tie_is_rejected(self):
+        reference, prediction = fixture()
+        train = [{"id": f"train_{fold}_{label}_{index}", "label": label, "fold": fold}
+                 for fold in range(5) for label in (0, 1) for index in range(20)]
+        for subject in reference["subjects"]:
+            for task in module.DECODING_TASKS:
+                test = [row for row in subject["examples"][task] if row["fold"] is None]
+                subject["examples"][task] = copy.deepcopy(train) + test
+        profiles = {"e9": [80, 80, 80, 80, 80],
+                    "e10": [140, 140, 116, 2, 2]}
+        for subject in prediction["subjects"]:
+            for electrode in subject["electrodes"]:
+                wins = profiles.get(electrode["id"], [400] * 5)
+                rows = []
+                for fold, count in enumerate(wins):
+                    _, scores = rank_fixture(20, 20, count)
+                    rows.extend({"id": row["id"], "scores": [score, score]}
+                                for row, score in zip(train[fold * 40:(fold + 1) * 40],
+                                                      scores))
+                for task in module.DECODING_TASKS:
+                    electrode["tasks"][task]["train_cv"] = rows
+        # Both boundary contacts have exact mean 1/5 despite different fold AUCs.
+        with self.assertRaisesRegex(
+                ValueError, "unresolved tie at ten-electrode selection boundary"):
+            module.evaluate(reference, prediction)
+
+    def test_exact_selection_distinguishes_equal_float_means(self):
+        dimensions = [(999, 1001), (1000, 1000), (101, 9901), (20, 20), (20, 20)]
+        profiles = {"a": [199999, 200000, 200000, 80, 80],
+                    "b": [200000, 199998, 200001, 80, 80]}
+        reported, peaks = {}, {}
+        for contact, wins in profiles.items():
+            curves = []
+            for fold, ((positives, negatives), count) in enumerate(zip(dimensions, wins)):
+                labels, scores = rank_fixture(positives, negatives, count)
+                expected = [{"id": f"{fold}_{index}", "label": label}
+                            for index, label in enumerate(labels)]
+                rows = [{"id": row["id"], "scores": [score, score]}
+                        for row, score in zip(expected, scores)]
+                curves.append(module.score_rows(rows, expected, 2, contact, exact=True))
+            _, reported[contact], peaks[contact] = module._training_cv_summary(curves)
+
+        denominator = 1000000
+        self.assertEqual(peaks["a"],
+                         Fraction(5 * denominator**2 - 5 * denominator - 8,
+                                  25 * (denominator**2 - 1)))
+        self.assertEqual(peaks["b"] - peaks["a"],
+                         Fraction(2, 5 * denominator * (denominator**2 - 1)))
+        self.assertEqual(reported["a"], reported["b"])
+        self.assertEqual(float(peaks["a"]), float(peaks["b"]))
+
+        task, region = module.DECODING_TASKS[0], "invented_region"
+        pool = [{"subject_id": 1, "electrode_id": f"strong_{index}",
+                 "regions": [region], "train_cv_peak_auc": 1.0}
+                for index in range(9)]
+        exact_peaks = {(task, 1, row["electrode_id"]): Fraction(1) for row in pool}
+        for contact, peak in peaks.items():
+            pool.append({"subject_id": 1, "electrode_id": contact,
+                         "regions": [region], "train_cv_peak_auc": float(peak)})
+            exact_peaks[(task, 1, contact)] = peak
+        selected = module._select_regional_contacts(pool, exact_peaks, task, region)
+        self.assertEqual({row["electrode_id"] for row in selected},
+                         {f"strong_{index}" for index in range(9)} | {"b"})
 
     def test_small_region_and_incomplete_cohort_cannot_be_source_panel(self):
         reference, prediction = fixture()
