@@ -61,16 +61,24 @@ def median(values):
 def fisher_z(left, right):
     """Pearson correlation then Fisher transform; constants remain undefined.
 
-    Pre-scaling prevents overflow. The endpoint snap is an explicit numerical
-    policy inherited from v1, not an author-specified correlation tolerance.
+    Shift before scaling so a large common offset cannot erase representable
+    variation. Halve all operands first if a finite opposite-extreme difference
+    overflows. The endpoint snap remains the explicit numerical policy inherited
+    from v1, not an author-specified correlation tolerance.
     """
     require(len(left) == len(right) and len(left) > 1, "PETH dimensions differ")
     centered = []
     for vector in (left, right):
-        scale = max(abs(x) for x in vector)
+        origin = vector[0]
+        shifted = [x - origin for x in vector]
+        if not all(math.isfinite(x) for x in shifted):
+            # The admitted PETH rates are nonnegative. Preserve the direct
+            # helper's finite signed range too, without mixing vector scales.
+            shifted = [x / 2 - origin / 2 for x in vector]
+        scale = max(abs(x) for x in shifted)
         if scale == 0:
             return None
-        scaled = [x / scale for x in vector]
+        scaled = [x / scale for x in shifted]
         mean = math.fsum(scaled) / len(scaled)
         residual = [x - mean for x in scaled]
         norm = math.sqrt(math.fsum(x * x for x in residual))
