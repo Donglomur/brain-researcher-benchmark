@@ -10,8 +10,8 @@ import sys
 import time
 
 MIB=1048576
-SELECTION_PIN={'bytes': 6198, 'sha256': 'd71cf58a16b9136471b438e5f918b005b85fc6ff5ca8409a4699ba33be0cf115'}
-OWNER_PIN={'bytes': 28864, 'sha256': '627ad4afde27aeaf88ed0a60ae2720ed42aa070c189f720c59f81659c9e2377a'}
+SELECTION_PIN={'bytes': 6198, 'sha256': '1a155cea62b2ab0fb0c9badcdc7d8303c39f0524f5e0bac95bb065416eda63aa'}
+OWNER_PIN={'bytes': 28864, 'sha256': 'aae8c63e50f726b807ffb96e78079b686834072e1098110a6759e506bfa02677'}
 METHODS=['test_actual_submission_commit_and_separate_evaluation', 'test_late_candidate_disposition_rejected_before_target', 'test_changed_native_prediction_cannot_be_recommitted', 'test_failed_candidate_keeps_complete_roster_and_no_targets', 'test_unclosed_owner_preserves_exact_failure_evidence', 'test_wrong_training_selection_refused_before_workspace_creation', 'test_changed_budget_cannot_keep_the_same_policy_identity', 'test_overlapping_workspace_refused_before_mutation', 'test_changed_target_pin_rejected_at_owner_admission', 'test_reused_context_is_not_a_new_fold', 'test_late_reference_file_tamper_has_zero_target_calls']
 
 def need(ok,why):

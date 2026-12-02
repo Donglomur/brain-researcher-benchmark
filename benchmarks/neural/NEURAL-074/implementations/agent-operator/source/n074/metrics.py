@@ -2,6 +2,23 @@
 from .contracts import require
 
 
+def _centered_unit(values, np):
+    """Pearson direction for an admitted finite, nonconstant map."""
+    with np.errstate(over='ignore'):
+        differences = values - values[0]
+    if not np.isfinite(differences).all():
+        # Use one transformation for the whole vector if subtraction overflows.
+        scaled = values / np.max(np.abs(values))
+        differences = scaled - scaled[0]
+    # Preserve close represented differences before scaling, then avoid raw
+    # squared-norm overflow and underflow by centering bounded differences.
+    differences = differences / np.max(np.abs(differences))
+    centered = differences - differences.mean()
+    norm = np.linalg.norm(centered)
+    require(np.isfinite(norm) and norm > 0, 'Nonrepresentable centered map direction')
+    return centered / norm
+
+
 def map_quantities(prediction, target):
     import numpy as np
     p = np.asarray(prediction, dtype=float)
@@ -13,9 +30,7 @@ def map_quantities(prediction, target):
     if np.all(p == p[0]) or np.all(y == y[0]):
         correlation = None
     else:
-        pc, yc = p - p.mean(), y - y.mean()
-        denom = float(np.linalg.norm(pc) * np.linalg.norm(yc))
-        correlation = None if denom == 0 else float(np.dot(pc, yc) / denom)
+        correlation = float(np.dot(_centered_unit(p, np), _centered_unit(y, np)))
     if correlation is not None:
         require(abs(correlation) <= 1 + 1e-10, 'Correlation outside numerical domain')
         correlation = max(-1.0, min(1.0, correlation))
