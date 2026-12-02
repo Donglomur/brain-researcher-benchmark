@@ -132,6 +132,56 @@ class AccessComparisonTests(unittest.TestCase):
         with self.assertRaisesRegex(s.ContractError, "target row order"):
             c.compare(layout, direct, program, targets.__getitem__)
 
+
+    def test_complete_access_contrasts_preserve_near_constant_translation(self):
+        step = 2. ** -52
+        for origin in (0., 1., -1.):
+            with self.subTest(origin=origin):
+                metadata = [{"run": run, "source_sha256": "a" * 64,
+                             "time_s": [i * .02 for i in range(603)],
+                             "trial": [1] * 500 + [2] * 100 + [3] * 3,
+                             "eval_mask": [True] * 603} for run, _ in s.RUNS]
+                layout = s.make_layout(metadata)
+                targets, direct, program = {}, {}, {}
+                for row in layout["runs"]:
+                    values = [[origin + x] * 7 for x in (0., 0., step)]
+                    targets[row["run"]] = {"row_ids": row["row_ids"], "targets": values}
+                    for arm in s.ARMS:
+                        for budget in s.BUDGETS:
+                            key = s.context_id(row["run"], arm, budget)
+                            direct[key] = {"row_ids": row["row_ids"],
+                                           "predictions": [[origin] * 7 for _ in values]}
+                            program[key] = {"row_ids": row["row_ids"],
+                                            "predictions": ([list(v) for v in values]
+                                                if arm == "neural_clock" and budget else
+                                                [[origin] * 7 for _ in values])}
+                def submission(contexts):
+                    return {"schema": s.VERSION, "packet_id": layout["packet_id"],
+                            "contexts": contexts}
+                seen = []
+                def loader(run):
+                    seen.append(run)
+                    return targets[run]
+                result = c.compare(layout, submission(direct), submission(program), loader)
+                # Baseline R²=-.5 and perfect prediction R²=1 on both translated
+                # conditions, so the paired programme benefit is exactly1.5.
+                self.assertEqual(result["status"], "compared")
+                self.assertEqual(seen, [run for run, _ in s.RUNS])
+                self.assertEqual(result["matched_panel"]["contexts_per_condition"], 84)
+                expected = {"0": 0., "5": 1.5, "10": 1.5}
+                for field in ("absolute_r2_difference", "recalibration_gain_difference"):
+                    self.assertEqual(result[field]["neural_clock"], expected)
+                    self.assertEqual(result[field]["clock_only"],
+                                     {"0": 0., "5": 0., "10": 0.})
+                self.assertEqual(result["neural_minus_clock_recalibration_gain_difference"],
+                                 expected)
+                self.assertEqual(result["condition_scores"]["frozen_program"]["primary"],
+                                 expected)
+                self.assertEqual(result["condition_scores"]["direct_observation"]["primary"],
+                                 {"0": 0., "5": 0., "10": 0.})
+                self.assertFalse(result["access_compliance_verified"])
+                self.assertFalse(result["scientific_qualification"])
+
     def test_operator_cli_and_rejection_before_target_file_open(self):
         global WRITTEN
         layout, direct, program, targets = fixture()

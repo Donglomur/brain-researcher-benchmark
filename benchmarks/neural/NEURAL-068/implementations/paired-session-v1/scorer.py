@@ -163,10 +163,16 @@ def variance_weighted_r2(target, prediction):
     for j in range(7):
         column = [float(row[j]) for row in target]
         constant = all(x == column[0] for x in column)
-        mean = column[0] if constant else finite_sum(x / len(column) for x in column)
         try:
             error = finite_sum((x - float(p[j])) ** 2 for x, p in zip(column, prediction))
-            variance = 0. if constant else finite_sum((x - mean) ** 2 for x in column)
+            if constant:
+                variance = 0.
+            else:
+                # Keep a small mean residual instead of rounding it into a large
+                # absolute origin. Translation must not alter target variance.
+                shifted = [x - column[0] for x in column]
+                mean_shift = finite_sum(x / len(column) for x in shifted)
+                variance = finite_sum((x - mean_shift) ** 2 for x in shifted)
         except OverflowError as exc:
             raise ContractError("Squared-error overflow") from exc
         require(constant or variance > 0, "Nonconstant target variance underflow")
