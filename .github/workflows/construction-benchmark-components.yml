@@ -383,7 +383,7 @@ jobs:
               "benchmarks/paper/PAPER-paper-method-add-004/implementations/sensitivity-glm-v1"
           ]
           assert len(rows) == 65 > 0
-          assert sum(row['bytes'] for row in rows) == 896133 <= 33554432
+          assert sum(row['bytes'] for row in rows) == 905283 <= 33554432
           expected = {}
           def path_for(relative, *, directory=False):
               p = PurePosixPath(relative)
@@ -426,7 +426,7 @@ jobs:
                       path_for(relative)
                       observed.add(relative)
               assert observed == {p for p in expected if p.startswith(package + '/')}, package
-          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 896133,
+          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 905283,
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY
