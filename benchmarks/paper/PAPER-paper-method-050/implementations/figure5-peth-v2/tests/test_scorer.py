@@ -18,6 +18,12 @@ def peth_pair(r=0.5):
     return [4, 4, 6, 6] * 750, [5-r-s, 5-r+s, 5+r-s, 5+r+s] * 750
 
 
+def two_level_pair(low, high):
+    # Disjoint high thirds have exact centered directions (2,-1,-1) and
+    # (-1,2,-1), hence Pearson -1/2 regardless of offset or positive scale.
+    return [high]*1000 + [low]*2000, [low]*1000 + [high]*1000 + [low]*1000
+
+
 def packet(n=100, dataset="A"):
     first, second = peth_pair()
     units, assignments = [], []
@@ -45,6 +51,68 @@ class Controls(unittest.TestCase):
         self.assertEqual(scorer.fisher_z(a, [9*x+2 for x in a]), math.inf)
         self.assertEqual(scorer.fisher_z(a, [10-x for x in a]), -math.inf)
         self.assertIsNone(scorer.fisher_z(a, [1] * 3000))
+
+    def test_near_constant_translation_preserves_correlation(self):
+        left, right = two_level_pair(5.0, math.nextafter(5.0, math.inf))
+        # Rotate whole blocks to exercise high/high-other/both-low anchors.
+        for offset in (0, 1000, 2000):
+            with self.subTest(offset=offset):
+                a = left[offset:] + left[:offset]
+                b = right[offset:] + right[:offset]
+                self.assertAlmostEqual(scorer.fisher_z(a, b),
+                                       math.atanh(-0.5), places=14)
+
+    def test_near_constant_full_packet_preserves_median_and_audit(self):
+        fixture = packet()
+        left, right = two_level_pair(5.0, math.nextafter(5.0, math.inf))
+        for unit in fixture["units"]:
+            unit["peth"] = left if unit["session_id"] == 1 else right
+        result = scorer.score(fixture, include_pair_audit=True)
+        self.assertEqual(result["original_method_common_support"], ["A"])
+        self.assertEqual(result["excluded_datasets"], {})
+        for name in scorer.BASELINES:
+            with self.subTest(method=name):
+                report = result["methods"][name]["A"]
+                self.assertEqual(report["valid_pairs"], 100)
+                self.assertEqual(report["constant_peth_pairs"], 0)
+                self.assertAlmostEqual(report["median_fisher_z"],
+                                       math.atanh(-0.5), places=14)
+                pairs = result["pair_audit"]["methods"][name]["consecutive_day_pairs"]
+                self.assertEqual(len(pairs), 100)
+                for pair in pairs:
+                    self.assertEqual(pair["outcome"], "valid")
+                    self.assertAlmostEqual(pair["fisher_z"],
+                                           math.atanh(-0.5), places=14)
+
+    def test_representable_ranges_preserve_correlation(self):
+        largest = float.fromhex("0x1.fffffffffffffp+1023")
+        cases = (("minimum_subnormal", 0.0, math.ulp(0.0)),
+                 ("maximum_scale", 0.0, largest),
+                 ("near_maximum_offset", math.nextafter(largest, 0.0), largest))
+        for label, low, high in cases:
+            with self.subTest(range=label):
+                left, right = two_level_pair(low, high)
+                self.assertAlmostEqual(scorer.fisher_z(left, right),
+                                       math.atanh(-0.5), places=14)
+        # Signed direct-helper inputs need the full-vector halving fallback.
+        # The exact centered patterns (-1,0,1) and (-1,1,0) give Pearson +1/2.
+        left = [-largest, 0.0, largest] * 1000
+        right = [-largest, largest, 0.0] * 1000
+        self.assertAlmostEqual(scorer.fisher_z(left, right),
+                               math.atanh(0.5), places=14)
+
+    def test_stable_centering_preserves_constants_and_endpoints(self):
+        largest = float.fromhex("0x1.fffffffffffffp+1023")
+        for low, high in ((0.0, math.ulp(0.0)),
+                          (5.0, math.nextafter(5.0, math.inf)),
+                          (math.nextafter(largest, 0.0), largest)):
+            with self.subTest(low=low, high=high):
+                left, _ = two_level_pair(low, high)
+                reverse = [low if value == high else high for value in left]
+                self.assertIsNone(scorer.fisher_z(left, [low] * 3000))
+                self.assertIsNone(scorer.fisher_z([low] * 3000, left))
+                self.assertEqual(scorer.fisher_z(left, left), math.inf)
+                self.assertEqual(scorer.fisher_z(left, reverse), -math.inf)
 
     def test_exact_100_pair_boundary_and_source_median(self):
         result = scorer.score(packet())
