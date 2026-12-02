@@ -1,5 +1,6 @@
 """Generated software controls only: no source arrays, labels, fits or model trials."""
 import copy
+from fractions import Fraction
 import importlib.util
 import json
 import math
@@ -152,6 +153,112 @@ class ScoreTests(unittest.TestCase):
         ]:
             with self.assertRaises(s.ContractError):
                 s.variance_weighted_r2(target, prediction)
+
+
+    def test_target_translation_and_order_preserve_near_constant_variance(self):
+        step = 2. ** -52
+        expected_sst = float(Fraction(2, 3) * Fraction(step) ** 2)
+        for origin in (0., 1., -1.):
+            for reverse in (False, True):
+                with self.subTest(origin=origin, reverse=reverse):
+                    values = [origin, origin, origin + step]
+                    if reverse:
+                        values.reverse()
+                    result = s.variance_weighted_r2(
+                        [[x] * 7 for x in values], [[origin] * 7 for _ in values])
+                    # SSE=step² and SST=2*step²/3 in every channel.
+                    self.assertAlmostEqual(result["r2"], -.5, places=14)
+                    self.assertEqual(result["constant_channels"], [False] * 7)
+                    for variance in result["sst"]:
+                        self.assertTrue(math.isclose(variance, expected_sst,
+                                                     rel_tol=1e-14, abs_tol=0.))
+                    self.assertEqual(result["sse"], [step * step] * 7)
+
+    def test_centered_variance_matches_exact_unequal_channel_oracle(self):
+        for exponent in (-300, 0, 300):
+            for varying in (2, 7):
+                for reverse in (False, True):
+                    with self.subTest(exponent=exponent, varying=varying, reverse=reverse):
+                        origin = math.ldexp(1., exponent)
+                        step = math.ldexp(1., exponent - 52)
+                        target = [[((-1.) ** j) * origin +
+                                   (step * 2 ** j if i == 2 and j < varying else 0.)
+                                   for j in range(7)] for i in range(3)]
+                        prediction = [[row[j] + origin if j >= varying else
+                                       target[0][j] if j % 2 == 0 else row[j]
+                                       for j in range(7)] for row in target]
+                        if reverse:
+                            target.reverse()
+                            prediction.reverse()
+                        # Direct rational definition on admitted binary64 values;
+                        # it does not reuse the scorer's shift or floating mean.
+                        sst, sse = [], []
+                        for j in range(7):
+                            column = [Fraction(row[j]) for row in target]
+                            mean = sum(column) / len(column)
+                            sst.append(sum((x - mean) ** 2 for x in column))
+                            sse.append(sum((x - Fraction(row[j])) ** 2
+                                           for x, row in zip(column, prediction)))
+                        # Constant-channel errors remain diagnostics, with zero
+                        # weight in the existing variance-weighted estimand.
+                        expected = float(1 - sum(error for error, variance in zip(sse, sst)
+                                                 if variance) / sum(sst))
+                        result = s.variance_weighted_r2(target, prediction)
+                        self.assertAlmostEqual(result["r2"], expected, places=14)
+                        self.assertEqual(result["constant_channels"],
+                                         [False] * varying + [True] * (7 - varying))
+                        for actual, exact in zip(result["sst"], sst):
+                            self.assertTrue(math.isclose(actual, float(exact),
+                                                         rel_tol=1e-14, abs_tol=0.))
+                        for actual, exact in zip(result["sse"], sse):
+                            self.assertEqual(actual, float(exact))
+                        self.assertEqual(result["per_channel_r2"][varying:],
+                                         [None] * (7 - varying))
+
+    def test_full_paired_gain_is_invariant_to_target_origin(self):
+        step = 2. ** -52
+        for origin in (0., 1., -1.):
+            with self.subTest(origin=origin):
+                metadata = [{"run": run, "source_sha256": "a" * 64,
+                             "time_s": [i * .02 for i in range(604)],
+                             "trial": [1] * 500 + [2] * 100 + [3] * 4,
+                             "eval_mask": [True] * 603 + [False]}
+                            for run, _ in s.RUNS]
+                layout = s.make_layout(metadata)
+                targets, contexts = {}, {}
+                for row in layout["runs"]:
+                    values = [[origin + x] * 7 for x in (0., 0., step, 999.)]
+                    targets[row["run"]] = {"row_ids": row["row_ids"], "targets": values}
+                    for arm in s.ARMS:
+                        for budget in s.BUDGETS:
+                            prediction = ([list(v) for v in values]
+                                          if arm == "neural_clock" and budget else
+                                          [[origin] * 7 for _ in values])
+                            prediction[-1] = [-999.] * 7
+                            contexts[s.context_id(row["run"], arm, budget)] = {
+                                "row_ids": row["row_ids"], "predictions": prediction}
+                submission = {"schema": s.VERSION, "packet_id": layout["packet_id"],
+                              "contexts": contexts}
+                seen = []
+                def loader(run):
+                    seen.append(run)
+                    return targets[run]
+                result = s.score(layout, submission, loader)
+                # Each session has two copies of [0,0,step]: SSE=2*step²,
+                # SST=4*step²/3, baseline R²=-.5, perfect calibrated R²=1.
+                self.assertEqual(seen, [run for run, _ in s.RUNS])
+                self.assertEqual(result["status"], "scored")
+                self.assertEqual((result["contexts"], result["full_rows"],
+                                  result["scored_rows"]), (84, 56, 42))
+                self.assertEqual(result["primary"], {"0": 0., "5": 1.5, "10": 1.5})
+                self.assertEqual(result["paired_gains"]["clock_only"],
+                                 {"0": 0., "5": 0., "10": 0.})
+                self.assertEqual(result["neural_minus_clock_recalibration_gain"],
+                                 {"0": 0., "5": 1.5, "10": 1.5})
+                for row in result["by_session"]:
+                    self.assertAlmostEqual(row["metrics"]["neural_clock"]["0"]["r2"],
+                                           -.5, places=14)
+                    self.assertEqual(row["metrics"]["neural_clock"]["10"]["r2"], 1.)
 
     def test_cli_and_strict_json(self):
         _, layout, submission, targets = fixture()
