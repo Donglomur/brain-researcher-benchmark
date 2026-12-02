@@ -35,6 +35,18 @@ equal-acquisition mean of the two order RMSEs. The code reports both levels plus
 raw-unit context RMSE and per-cell support. It does not pool all cells or frames
 into a single RMSE or take a root after averaging order MSEs.
 
+The training normalizer first subtracts an observed frame value within each ROI,
+then computes its temporal deviations. This avoids rounding an absolute mean
+before centering, which can distort preserved small differences or manufacture
+positive variance from identical nonzero observations. Missing frames remain
+masked; observed constant and singleton ROIs contribute zero variance with the
+same equal ROI weight as other observed ROIs. Positive trial-count magnitudes do
+not add weight. The normalizer retains native binary64 squared deviations and
+variance averaging: zero or nonfinite computed scales block preparation. A finite
+mathematical SD alone does not guarantee that those intermediates fit; no epsilon
+or rescaled fallback is introduced. Offset controls concern exactly represented
+input differences, not arbitrary translations that round or collapse them.
+
 The numerical reducer uses magnitude-scaled RMS at the frame and cell levels,
 then applies the context-constant training scale. This avoids premature residual
 squaring, subnormal squared-term division and overflowing intermediate sums.
