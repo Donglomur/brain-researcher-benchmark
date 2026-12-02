@@ -271,8 +271,8 @@ class BoundaryControls(unittest.TestCase):
         current = {'bytes': len(BODIES['core.py']),
                    'sha256': hashlib.sha256(BODIES['core.py']).hexdigest()}
         self.assertEqual(current, {
-            'bytes': 9137,
-            'sha256': 'cfa13c3d1e43e7705221c74c6fe5ba1000934e3a743a014f4682b8445b3f3ed1'})
+            'bytes': 9641,
+            'sha256': '80886dff7cd7f76ec0b86b1d1abc41cb6de7c101043a99bfefbf1f08e27b221d'})
         self.assertEqual(executor.METHOD['core.py'], (current['bytes'], current['sha256']))
         resource=json.loads(BODIES['RESOURCE_BOUND.json'])
         self.assertEqual(resource['aggregate_reservation_minimum_bytes'],536870912)

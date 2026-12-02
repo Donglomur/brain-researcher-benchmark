@@ -64,6 +64,22 @@ def normalized_rms(square_mean, rms, scale):
     return value
 
 
+def _mean(values):
+    """Preserve ordinary reduction; recover only an overflowing finite sum."""
+    values = tuple(values)
+    if any(value is None for value in values):
+        return None
+    try:
+        total = math.fsum(values)
+    except OverflowError:
+        # Signed comparisons can cancel after an overflowing partial sum.
+        # Sum exact represented values and round only their final mean.
+        from fractions import Fraction
+        exact_total = sum((Fraction(value) for value in values), Fraction())
+        return float(exact_total / len(values))
+    return total / len(values)
+
+
 def grade(doc, public, private_loader, np):
     answer = validate(doc, public, np)
     # The operator's private target reader is called only after every output passes.
@@ -121,30 +137,28 @@ def grade(doc, public, private_loader, np):
                 'candidate_minus_fixed_warp': None if normalized is None else normalized - fixed_warp_normalized,
                 'fixed_warp_minus_baseline': None if normalized is None else fixed_warp_normalized - base_normalized,
                 'undefined_normalization': scale == 0, 'undefined_target_variance': target_rms == 0})
-    def mean(values):
-        return None if any(x is None for x in values) else math.fsum(values) / len(values)
     mice = []
     for m in sorted({r['mouse_id'] for r in rows}):
         subset = [r for r in rows if r['mouse_id'] == m]
-        mice.append({'mouse_id': m, 'pairs': len(subset), 'nrmse': mean([r['nrmse'] for r in subset]),
-                     'baseline_nrmse': mean([r['baseline_nrmse'] for r in subset]),
-                     'fixed_warp_nrmse': mean([r['fixed_warp_nrmse'] for r in subset]),
-                     'candidate_minus_baseline': mean([r['candidate_minus_baseline'] for r in subset]),
-                     'candidate_minus_fixed_warp': mean([r['candidate_minus_fixed_warp'] for r in subset]),
-                     'fixed_warp_minus_baseline': mean([r['fixed_warp_minus_baseline'] for r in subset])})
+        mice.append({'mouse_id': m, 'pairs': len(subset), 'nrmse': _mean([r['nrmse'] for r in subset]),
+                     'baseline_nrmse': _mean([r['baseline_nrmse'] for r in subset]),
+                     'fixed_warp_nrmse': _mean([r['fixed_warp_nrmse'] for r in subset]),
+                     'candidate_minus_baseline': _mean([r['candidate_minus_baseline'] for r in subset]),
+                     'candidate_minus_fixed_warp': _mean([r['candidate_minus_fixed_warp'] for r in subset]),
+                     'fixed_warp_minus_baseline': _mean([r['fixed_warp_minus_baseline'] for r in subset])})
     leave_one_mouse = []
     for held in mice:
         kept = [m for m in mice if m['mouse_id'] != held['mouse_id']]
         leave_one_mouse.append({'omitted_mouse_id': held['mouse_id'], 'retained_mice': len(kept),
-            **{key: mean([m[key] for m in kept]) if kept else None for key in
+            **{key: _mean([m[key] for m in kept]) if kept else None for key in
                ('nrmse', 'baseline_nrmse', 'fixed_warp_nrmse', 'candidate_minus_baseline',
                 'candidate_minus_fixed_warp', 'fixed_warp_minus_baseline')}})
-    return {'schema': 'neural029-grade-v2', 'primary_nrmse': mean([m['nrmse'] for m in mice]),
-            'baseline_nrmse': mean([m['baseline_nrmse'] for m in mice]), 'pairs': rows, 'mice': mice,
-            'fixed_warp_nrmse': mean([m['fixed_warp_nrmse'] for m in mice]),
-            'candidate_minus_baseline': mean([m['candidate_minus_baseline'] for m in mice]),
-            'candidate_minus_fixed_warp': mean([m['candidate_minus_fixed_warp'] for m in mice]),
-            'fixed_warp_minus_baseline': mean([m['fixed_warp_minus_baseline'] for m in mice]),
+    return {'schema': 'neural029-grade-v2', 'primary_nrmse': _mean([m['nrmse'] for m in mice]),
+            'baseline_nrmse': _mean([m['baseline_nrmse'] for m in mice]), 'pairs': rows, 'mice': mice,
+            'fixed_warp_nrmse': _mean([m['fixed_warp_nrmse'] for m in mice]),
+            'candidate_minus_baseline': _mean([m['candidate_minus_baseline'] for m in mice]),
+            'candidate_minus_fixed_warp': _mean([m['candidate_minus_fixed_warp'] for m in mice]),
+            'fixed_warp_minus_baseline': _mean([m['fixed_warp_minus_baseline'] for m in mice]),
             'leave_one_mouse': leave_one_mouse, 'support': support,
             'primary_weighting': 'pair sqrt(pooled MSE / pooled training variance); equal pairs within mouse; equal mice',
             'estimand': 'all-trial expected trajectory; target outcomes hidden',

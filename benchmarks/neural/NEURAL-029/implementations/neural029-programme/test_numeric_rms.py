@@ -150,6 +150,69 @@ class CompleteRmsControls(unittest.TestCase):
         self.assertEqual(result['candidate_minus_fixed_warp'], .5)
         self.assertEqual(result['pairs'][0]['r_squared'], 1 - 9 / 310)
 
+    def test_complete_extreme_aggregate_means_and_companions(self):
+        for limit in (1e308, sys.float_info.max):
+            for candidate, baseline, warp in ((limit, 0., 0.), (0., limit, limit),
+                                               (limit, limit, limit)):
+                with self.subTest(limit=limit, candidate=candidate, baseline=baseline, warp=warp):
+                    result = grade(fixture(prediction=candidate, baseline=baseline, warp=warp))
+                    expected = {'nrmse': candidate, 'baseline_nrmse': baseline,
+                                'fixed_warp_nrmse': warp,
+                                'candidate_minus_baseline': candidate - baseline,
+                                'candidate_minus_fixed_warp': candidate - warp,
+                                'fixed_warp_minus_baseline': warp - baseline}
+                    self.assertEqual(len(result['pairs']), 3)
+                    self.assertEqual([row['mouse_id'] for row in result['mice']], ['A', 'B'])
+                    self.assertFalse(result['scientific_execution_qualified'])
+                    for row in result['pairs'] + result['mice'] + result['leave_one_mouse']:
+                        for key, value in expected.items():
+                            self.assertIs(type(row[key]), float)
+                            self.assertTrue(math.isfinite(row[key]))
+                            self.assertEqual(row[key], value)
+                    for key, value in expected.items():
+                        self.assertEqual(result['primary_nrmse' if key == 'nrmse' else key], value)
+                    self.assertTrue(all(row['r_squared'] is None for row in result['pairs']))
+
+    def test_complete_unequal_pair_counts_preserve_mouse_weighting(self):
+        arguments = fixture()
+        for row, value in zip(arguments[0]['predictions'], (1., 3., 7.)):
+            row['values'] = np.full((2, 1, 61), value).tolist()
+        result = grade(arguments)
+        self.assertEqual([row['nrmse'] for row in result['pairs']], [1., 3., 7.])
+        self.assertEqual([row['nrmse'] for row in result['mice']], [2., 7.])
+        self.assertEqual(result['primary_nrmse'], 4.5)
+        self.assertEqual(result['candidate_minus_baseline'], 4.5)
+        self.assertEqual(result['candidate_minus_fixed_warp'], 4.5)
+        self.assertEqual([row['nrmse'] for row in result['leave_one_mouse']], [7., 2.])
+        self.assertEqual(result['baseline_nrmse'], 0.)
+        self.assertEqual(result['fixed_warp_nrmse'], 0.)
+        for values in ([0., 0.], [.1, .2, .4], [-.3, .2, .7]):
+            self.assertEqual(core._mean(values).hex(), (math.fsum(values) / len(values)).hex())
+        self.assertIsNone(core._mean([sys.float_info.max, None, sys.float_info.max]))
+        with self.assertRaises(ZeroDivisionError):
+            core._mean([])
+
+    def test_aggregate_fallback_matches_independent_decimal_oracle(self):
+        from decimal import Decimal, localcontext
+        maximum = sys.float_info.max
+        magnitude = math.ldexp(1., 1023)
+        cases = [[maximum, maximum / 2, maximum / 4]]
+        for sign in (-1., 1.):
+            tiny = sign * 1e-100
+            cases.extend(([magnitude, magnitude, -magnitude, -magnitude, tiny],
+                          [magnitude, -magnitude, magnitude, -magnitude, tiny],
+                          [sign * magnitude, sign * magnitude, -sign * maximum],
+                          [sign * magnitude, -sign * maximum, sign * magnitude]))
+        with localcontext() as context:
+            context.prec = 1600
+            for values in cases:
+                with self.subTest(values=values):
+                    expected = float(sum((Decimal.from_float(value) for value in values), Decimal(0))
+                                     / Decimal(len(values)))
+                    self.assertNotEqual(expected, 0.)
+                    self.assertEqual(core._mean(values), expected)
+                    self.assertEqual(core._mean(iter(values)), expected)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
