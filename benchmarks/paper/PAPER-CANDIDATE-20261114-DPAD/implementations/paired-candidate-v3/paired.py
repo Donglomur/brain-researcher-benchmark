@@ -17,7 +17,7 @@ from pathlib import Path
 from statistics import mean
 
 LEGACY = Path(__file__).resolve().parents[1] / "initial-evaluator-v1" / "evaluator.py"
-LEGACY_SHA256 = "719931616b93504815b0becc0135278d4e55d41ce689b681f241bf79d7a6d3f3"
+LEGACY_SHA256 = "86bcdce87e54c07ca02e4ca368101fe5fe5f84c97dfc2a0f1e9b6ab11092bc28"
 _legacy_body = LEGACY.read_bytes()
 if hashlib.sha256(_legacy_body).hexdigest() != LEGACY_SHA256:
     raise RuntimeError("predecessor evaluator changed; review metric lineage before use")
@@ -28,7 +28,7 @@ e = importlib.util.module_from_spec(_spec)
 exec(compile(_legacy_body, str(LEGACY), "exec"), e.__dict__)
 
 PAIRED_PREDECESSOR = Path(__file__).resolve().parents[1] / "paired-candidate-v2" / "paired.py"
-PAIRED_PREDECESSOR_SHA256 = "a16df76e033e6112371a457fda58fe02952e799fcac3fe88761f4b826dbd5c42"
+PAIRED_PREDECESSOR_SHA256 = "b30acaed8bb6cd8c4a17951d562f582f6cad9a1dde0e79f5addd2958a5f31b4d"
 if hashlib.sha256(PAIRED_PREDECESSOR.read_bytes()).hexdigest() != PAIRED_PREDECESSOR_SHA256:
     raise RuntimeError("paired predecessor changed; review scorer lineage before use")
 NUMERICAL_POLICY = "dpad-shifted-channel-pearson-float64-v1"

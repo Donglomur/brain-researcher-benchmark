@@ -738,8 +738,8 @@ jobs:
               },
               {
                   "path": "benchmarks/paper/PAPER-CANDIDATE-20261114-DPAD/implementations/initial-evaluator-v1/evaluator.py",
-                  "bytes": 23034,
-                  "sha256": "719931616b93504815b0becc0135278d4e55d41ce689b681f241bf79d7a6d3f3"
+                  "bytes": 23281,
+                  "sha256": "86bcdce87e54c07ca02e4ca368101fe5fe5f84c97dfc2a0f1e9b6ab11092bc28"
               },
               {
                   "path": "benchmarks/paper/PAPER-CANDIDATE-20261114-DPAD/implementations/initial-evaluator-v1/generated_control.py",
@@ -766,7 +766,7 @@ jobs:
               "benchmarks/paper/PAPER-CANDIDATE-20261114-DPAD/implementations/initial-evaluator-v1"
           ]
           assert len(rows) == 7 > 0
-          assert sum(row['bytes'] for row in rows) == 61545 <= 33554432
+          assert sum(row['bytes'] for row in rows) == 61792 <= 33554432
           expected = {}
           def path_for(relative, *, directory=False):
               p = PurePosixPath(relative)
@@ -809,7 +809,7 @@ jobs:
                       path_for(relative)
                       observed.add(relative)
               assert observed == {p for p in expected if p.startswith(package + '/')}, package
-          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 61545,
+          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 61792,
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY

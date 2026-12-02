@@ -14,7 +14,7 @@ from pathlib import Path
 from statistics import mean
 
 LEGACY = Path(__file__).resolve().parents[1] / "initial-evaluator-v1" / "evaluator.py"
-LEGACY_SHA256 = "719931616b93504815b0becc0135278d4e55d41ce689b681f241bf79d7a6d3f3"
+LEGACY_SHA256 = "86bcdce87e54c07ca02e4ca368101fe5fe5f84c97dfc2a0f1e9b6ab11092bc28"
 if hashlib.sha256(LEGACY.read_bytes()).hexdigest() != LEGACY_SHA256:
     raise RuntimeError("predecessor evaluator changed; review metric lineage before use")
 _spec = importlib.util.spec_from_file_location("dpad_initial_evaluator", LEGACY)
