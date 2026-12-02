@@ -208,6 +208,12 @@ class CompletePanelControls(unittest.TestCase):
 
     def test_complete_primary_preserves_offset_scale_and_family_weights(self):
         epsilon, tiny, large = 2. ** -52, 2. ** -600, 2. ** 512
+        # These dyadic fixtures center exactly. Bound binary64 norm and dot
+        # reductions by gamma_n, covering both signed correlations and the
+        # three convex means without assuming a BLAS reduction order.
+        u = np.finfo(np.float64).eps / 2
+        gamma_n = MAP_LENGTH * u / (1 - MAP_LENGTH * u)
+        effect_tolerance = 8 * gamma_n + 32 * u
         scenarios = [
             (np.array((epsilon, 0., 0., 0.)) + offset,
              np.array((0., 0., epsilon, 0.)) + offset)
@@ -229,16 +235,16 @@ class CompletePanelControls(unittest.TestCase):
                 self.assertTrue(all(row.status == 'paired' for row in rows))
                 small_gain = fraction_correlation(candidate_pattern, target_pattern) - 1.
                 expected = small_gain / 2
-                self.assertAlmostEqual(report['primary_effect'], expected, delta=2e-14)
+                self.assertAlmostEqual(report['primary_effect'], expected, delta=effect_tolerance)
                 self.assertEqual(report['primary_status'], 'complete_descriptive')
                 selected = next(effect for effect in report['effects']
                     if effect['reference'] == 'rank_matched_ridge'
                     and effect['metric'] == 'map_correlation')
                 for _, family, effect in selected['cells']:
                     self.assertAlmostEqual(effect, small_gain if family == 'small' else 0.,
-                                           delta=2e-14)
+                                           delta=effect_tolerance)
                 for _, effect in selected['person_effects']:
-                    self.assertAlmostEqual(effect, expected, delta=2e-14)
+                    self.assertAlmostEqual(effect, expected, delta=effect_tolerance)
                 self.assertIsNone(report['primary_decision'])
                 self.assertIsNone(report['population_inference'])
 
