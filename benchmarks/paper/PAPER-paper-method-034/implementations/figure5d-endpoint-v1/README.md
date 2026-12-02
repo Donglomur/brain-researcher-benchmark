@@ -136,9 +136,21 @@ method completeness, row order, and target access only after all decoders finish
 
 ## Finite numerical range
 
-The ordinary mean and deviation reductions are preserved. If their intermediate
-sum or squared deviations overflow, or a nonconstant error distribution produces
-zero deviation by squared underflow, a bounded exact-input reduction supplies
-the same finite mathematical statistics. This also preserves finite signed panel
-means when their intermediate sum overflows. Source support, units and scientific
-qualification are unchanged. Generated range controls include all2,000 rows.
+Means and variances are computed from the exact represented binary64 error
+operands, with constant distributions handled directly. The reported mean is
+rounded once; the variance is centered at its exact mean, not that rounded
+report. The same mean reduction applies to signed descriptive panel differences.
+The prediction/target subtraction that produces each error remains unchanged;
+this does not claim exact real-valued errors before that floating-point step.
+
+A normal finite variance uses the ordinary square root. Subnormal, zero-rounded
+or overflowing squared values instead use a normalized exact variance before
+square root and rescaling. Both population and sample denominators remain
+explicit. A nonconstant distribution may legitimately round to zero deviation.
+This is a stable finite-range calculation, not a claim of correctly rounded SD
+at every last bit. Existing finite-input/output refusals, source support, units,
+target custody and scientific qualification are unchanged.
+
+Generated controls retain all 2,000 rows and include adjacent represented errors,
+signed panel means, positive subnormal variance, legitimately rounded-zero SD,
+constant and extreme-range cases, and the complete native 36-neighbor endpoint.

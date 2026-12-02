@@ -290,7 +290,7 @@ class SourceSupportControls(unittest.TestCase):
     def test_existing_endpoint_still_rejects_1999_rows_before_decoding(self):
         path = HERE.parent / "figure5d-endpoint-v1/score.py"
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
-                         "5f3938de84672f0a146fba9f807d17e3275c812b2699f56fd03833114dbd8921")
+                         "8c2b6282e531dd5c8b513c9d62e46f632d0af90a553dae2b2235b5f7da0a0d09")
         spec = importlib.util.spec_from_file_location("marble_retained_endpoint_under_test", path)
         endpoint = importlib.util.module_from_spec(spec); spec.loader.exec_module(endpoint)
         support = {"schema": "marble_figure5d_support_v1", "task_id": "PAPER-paper-method-034",

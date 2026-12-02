@@ -49,6 +49,29 @@ class EndpointTests(unittest.TestCase):
         self.assertFalse(result["historical_source_support_verified"])
         self.assertIsNone(result["scientific_improvement_awarded"])
 
+    def test_native_endpoint_reduces_adjacent_errors_without_rounded_center(self):
+        # Exactly 36 zero-labelled neighbors make every native prediction zero.
+        # The target values then are the exact represented absolute errors.
+        support, train, query, targets = fixture()
+        support["training_row_ids"] = support["training_row_ids"][:36]
+        train["row_ids"] = train["row_ids"][:36]
+        train["embedding"] = train["embedding"][:36]
+        train["position_m"] = [0.0] * 36
+        epsilon = 2.0 ** -52
+        targets["position_m"] = [1.0] * 1000 + [1.0 + epsilon] * 1000
+        report = m.score(support, train, query, targets)
+        self.assertEqual(report["score"]["samples"], 2000)
+        self.assertEqual(report["score"]["mean_absolute_error_m"], 1.0)
+        self.assertEqual(report["score"]["absolute_error_sd_population_m"], epsilon / 2)
+        self.assertTrue(math.isclose(
+            report["score"]["absolute_error_sd_sample_m"],
+            (epsilon / 2) * math.sqrt(2000 / 1999),
+            rel_tol=2e-15, abs_tol=0.0))
+        self.assertEqual(report["decoder"]["neighbors"], 36)
+        self.assertFalse(report["historical_source_support_verified"])
+        self.assertFalse(report["author_baseline_qualified"])
+        self.assertIsNone(report["scientific_improvement_awarded"])
+
     def test_query_targets_cannot_enter_decoder(self):
         support, train, query, targets = fixture()
         query["position_m"] = targets["position_m"]

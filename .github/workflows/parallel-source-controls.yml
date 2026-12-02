@@ -121,7 +121,7 @@ jobs:
         run: |
           python3 -I -S -B - <<'PY'
           import hashlib, os, stat
-          pins = [{'path': 'scripts/maintenance/run_parallel_source_controls.py', 'bytes': 29993, 'sha256': 'e0c9a1bc29c371d9f8d4e2130f187668e8b18ea47cd4457ccc349eff924d2ef3'}, {'path': 'tests/maintenance/test_parallel_source_controls.py', 'bytes': 122554, 'sha256': 'aac05d3d9e95c2de62b19c19216ca2857d7d7ee912ad8c040d0a444c470036b3'}, {'path': 'benchmarks/integrity/parallel-source-controls.v1.json', 'bytes': 789305, 'sha256': 'c3732410d3e0885e5faac67b4c2490655d3f512fc9e85c03e45e59b09850cb76'}]
+          pins = [{'path': 'scripts/maintenance/run_parallel_source_controls.py', 'bytes': 29993, 'sha256': 'e0c9a1bc29c371d9f8d4e2130f187668e8b18ea47cd4457ccc349eff924d2ef3'}, {'path': 'tests/maintenance/test_parallel_source_controls.py', 'bytes': 122554, 'sha256': 'aac05d3d9e95c2de62b19c19216ca2857d7d7ee912ad8c040d0a444c470036b3'}, {'path': 'benchmarks/integrity/parallel-source-controls.v1.json', 'bytes': 789347, 'sha256': 'dc7db019137c3f8910d29defeff8b8296249acd0f087c5498da2f94070a63475'}]
           for pin in pins:
               path, size, digest = pin['path'], pin['bytes'], pin['sha256']
               with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
@@ -920,7 +920,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 90s python -I -B benchmarks/paper/PAPER-paper-method-034/implementations/figure5d-endpoint-v1/test_panel.py
+          timeout --signal=TERM --kill-after=5s 90s python -I -B benchmarks/paper/PAPER-paper-method-034/implementations/figure5d-endpoint-v1/test_panel.py -v
       - name: Check PAPER-paper-method-050 generated test_scorer controls
         if: (matrix.group == 'stdlib-a') && matrix.shard == 0
         shell: bash
