@@ -1,5 +1,6 @@
 """Generated software controls only; no original arrays or historical targets."""
 import math
+from fractions import Fraction
 from pathlib import Path
 import tempfile
 import unittest
@@ -34,7 +35,137 @@ def panel():
     return public, targets, submission
 
 
+def exact_training_variance(means, counts):
+    """Independent rational oracle on the represented observed frame means."""
+    variances = []
+    for row, support in zip(means, counts):
+        values = [Fraction.from_float(float(value))
+                  for value, count in zip(row, support) if count > 0]
+        if values:
+            center = sum(values, Fraction(0)) / len(values)
+            variances.append(sum(((value - center) ** 2 for value in values),
+                                 Fraction(0)) / len(values))
+    if not variances:
+        raise ValueError('No observed ROI for the exact oracle')
+    return sum(variances, Fraction(0)) / len(variances)
+
+
+def native_trial_panel(offset, cba_width=1):
+    """Generated native geometry; one finite trial at two frames per seen ROI."""
+    epsilon = 2. ** -52
+    public, targets, submission = panel()
+    pool = {}
+    for context, outcome in zip(public['contexts'], submission['outcomes']):
+        cells, frames = len(context['cell_keys']), context['frames']
+        width = epsilon * (cba_width if context['query_order'] == 'CBA' else 1)
+        traces = np.full((cells, 50, frames), np.nan, dtype='<f8')
+        # Leading/interior missing frames and a wholly missing original ROI.
+        traces[:-1, 0, 1] = offset
+        traces[:-1, 0, 3] = offset + width
+        means, counts = prep.summarize(traces, np)
+        del traces
+        name = context['context_id']
+        pool[name] = means, counts
+        targets['contexts'][name].update(means=means, counts=counts)
+        for row in outcome['responses'][:-1]:
+            row['values'][1] = offset + epsilon
+            row['values'][3] = offset + width + epsilon
+    for context in public['contexts']:
+        other = 'CBA' if context['query_order'] == 'ABC' else 'ABC'
+        training = pool[context['acquisition'] + '_' + other]
+        targets['contexts'][context['context_id']]['training_scale'] = prep.training_scale(*training, np)
+    return public, targets, submission
+
+
 class EndpointTests(unittest.TestCase):
+    def test_training_scale_exact_equal_roi_oracle_with_masks(self):
+        epsilon = 2. ** -52
+        for offset in (0., 1.):
+            with self.subTest(offset=offset):
+                means = np.zeros((4, 6), dtype=np.float64)
+                counts = np.zeros((4, 6), dtype=np.uint16)
+                means[0, [1, 3]] = [offset, offset + 2 * epsilon]
+                counts[0, [1, 3]] = [1, 50]
+                means[1, 1:5] = [offset, offset, offset, offset + 4 * epsilon]
+                counts[1, 1:5] = [50, 1, 50, 1]
+                expected = 2 * Fraction.from_float(epsilon) ** 2
+                self.assertEqual(exact_training_variance(means, counts), expected)
+                scale = prep.training_scale(means, counts, np)
+                self.assertTrue(math.isclose(scale, math.sqrt(float(expected)), rel_tol=1e-14, abs_tol=0.))
+                # Positive trial-count magnitudes do not weight either level.
+                unit_counts = (counts > 0).astype(np.uint16)
+                self.assertEqual(prep.training_scale(means, unit_counts, np), scale)
+                # A singleton ROI is observed and contributes zero variance;
+                # the final wholly missing ROI continues to be excluded.
+                means[2, 2] = offset + epsilon
+                counts[2, 2] = 50
+                expected = Fraction(4, 3) * Fraction.from_float(epsilon) ** 2
+                self.assertEqual(exact_training_variance(means, counts), expected)
+                self.assertTrue(math.isclose(prep.training_scale(means, counts, np),
+                                            math.sqrt(float(expected)), rel_tol=1e-14, abs_tol=0.))
+
+    def test_training_scale_rejects_constants_and_native_range_failures(self):
+        means = np.zeros((3, 5), dtype=np.float64)
+        counts = np.zeros((3, 5), dtype=np.uint16)
+        means[0, [1, 2, 4]] = .1
+        means[1, [1, 2, 4]] = .3
+        counts[:2, [1, 2, 4]] = 1
+        self.assertEqual(exact_training_variance(means, counts), 0)
+        with self.assertRaises(ValueError):
+            prep.training_scale(means, counts, np)
+        with self.assertRaises(ValueError):
+            prep.training_scale(means, np.zeros_like(counts), np)
+        # The normalizer retains its native squared-variance range boundary.
+        # Finite mathematical SD alone does not establish representable variance.
+        for values in ([0., 1e-200], [-1e308, 1e308], [7., 7.]):
+            with self.subTest(values=values), np.errstate(over='ignore', invalid='ignore', under='ignore'):
+                with self.assertRaises(ValueError):
+                    prep.training_scale(np.array([values]), np.ones((1, 2), dtype=np.uint16), np)
+
+    def test_full_panel_normalization_from_native_trials_preserves_offset_control(self):
+        epsilon = 2. ** -52
+        expected_variance = Fraction.from_float(epsilon) ** 2 / 4
+        for offset in (0., 1.):
+            with self.subTest(offset=offset):
+                public, targets, submission = native_trial_panel(offset)
+                for target in targets['contexts'].values():
+                    # All observed ROI rows have the same exact represented pair.
+                    self.assertEqual(exact_training_variance(target['means'][:1], target['counts'][:1]),
+                                     expected_variance)
+                    self.assertEqual(target['training_scale'], epsilon / 2)
+                    self.assertTrue(np.all(target['means'][target['counts'] == 0] == 0))
+                result = core.score(public, submission, lambda: targets, np)
+                self.assertEqual(result['status'], 'scored')
+                self.assertEqual(result['private_target_callbacks'], 1)
+                self.assertEqual(len(result['contexts']), 12)
+                self.assertTrue(math.isclose(result['metric'], 2., rel_tol=1e-14))
+                for row in result['contexts']:
+                    self.assertEqual(row['observed_cells'], row['cells'] - 1)
+                    self.assertEqual(row['unobserved_cells'], 1)
+                    self.assertEqual(row['observed_cell_frames'], 2 * (row['cells'] - 1))
+                    self.assertTrue(math.isclose(row['raw_rmse'], epsilon, rel_tol=1e-14, abs_tol=0.))
+                    self.assertTrue(math.isclose(row['normalized_rmse'], 2., rel_tol=1e-14))
+                    self.assertTrue(all(math.isclose(value, 4., rel_tol=1e-14)
+                                        for value in row['per_cell_normalized_mse'][:-1]))
+                    self.assertIsNone(row['per_cell_normalized_mse'][-1])
+                self.assertTrue(all(math.isclose(row['normalized_rmse'], 2., rel_tol=1e-14)
+                                    for row in result['acquisitions']))
+
+    def test_full_panel_normalization_uses_opposite_order_scale(self):
+        epsilon = 2. ** -52
+        public, targets, submission = native_trial_panel(1., cba_width=2)
+        for context in public['contexts']:
+            expected = epsilon if context['query_order'] == 'ABC' else epsilon / 2
+            self.assertEqual(targets['contexts'][context['context_id']]['training_scale'], expected)
+        result = core.score(public, submission, lambda: targets, np)
+        self.assertEqual(result['status'], 'scored')
+        for row in result['contexts']:
+            expected = 1. if row['query_order'] == 'ABC' else 2.
+            self.assertTrue(math.isclose(row['normalized_rmse'], expected, rel_tol=1e-14))
+        self.assertTrue(math.isclose(result['metric'], 1.5, rel_tol=1e-14))
+        self.assertTrue(all(math.isclose(row['normalized_rmse'], 1.5, rel_tol=1e-14)
+                            for row in result['acquisitions']))
+
     def test_trial_mean_keeps_missing_rows_and_frames(self):
         traces = np.full((3, 50, 4), np.nan, dtype='<f8')
         traces[0, 0, :] = [1., 2., 3., 4.]

@@ -27,9 +27,16 @@ def training_scale(mean, counts, np):
     lengths = mask.sum(axis=1)
     observed = lengths > 0
     need(np.any(observed), 'Training condition has no observed ROI')
-    centers = np.divide(np.where(mask, mean, 0).sum(axis=1), lengths,
+    # Center relative to an observed frame before averaging. Rounding an
+    # absolute mean can manufacture variance in a constant ROI or change the
+    # variance of exactly preserved small temporal differences after an offset.
+    first = mask.argmax(axis=1)
+    anchors = mean[np.arange(len(lengths)), first]
+    offsets = np.zeros_like(mean)
+    np.subtract(mean, anchors[:, None], out=offsets, where=mask)
+    centers = np.divide(offsets.sum(axis=1), lengths,
                         out=np.zeros(len(lengths),dtype=np.float64), where=observed)
-    variance = np.divide(np.where(mask, (mean - centers[:, None]) ** 2, 0).sum(axis=1), lengths,
+    variance = np.divide(np.where(mask, (offsets - centers[:, None]) ** 2, 0).sum(axis=1), lengths,
                          out=np.zeros(len(lengths),dtype=np.float64), where=observed)
     scale = math.sqrt(float(variance[observed].mean()))
     need(math.isfinite(scale) and scale > 0, 'Zero/undefined training SD blocks complete panel; no epsilon or query fallback')
