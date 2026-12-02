@@ -36,10 +36,10 @@ def unique_strings(values, context):
 def number(value):
     require(type(value) in (int, float), "scores must be finite real numbers")
     try:
-        value = float(value)
+        finite = float(value)
     except OverflowError as error:
         raise ValueError("scores must be finite real numbers") from error
-    require(math.isfinite(value), "scores must be finite real numbers")
+    require(math.isfinite(finite), "scores must be finite real numbers")
     return value
 
 

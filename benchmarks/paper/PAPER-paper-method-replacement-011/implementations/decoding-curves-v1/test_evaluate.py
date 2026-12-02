@@ -69,10 +69,45 @@ class AUCTests(unittest.TestCase):
         self.assertEqual(module.auc([0, 1], [3, 3]), .5)
         self.assertEqual(module.auc([0, 1], [1, 0]), 0)
         for labels, scores in [([0, 0], [0, 1]), ([0, 1], [0, float("nan")]),
-                               ([False, True], [0, 1]), ([0, 1], [0, True])]:
+                               ([False, True], [0, 1]), ([0, 1], [0, True]),
+                               ([0, 1], [0, float("inf")]),
+                               ([0, 1], [0, -float("inf")]),
+                               ([0, 1], [0, 10**1000]),
+                               ([0, 1], [0, "1"]), ([0, 1], [0, None])]:
             with self.assertRaises(ValueError):
                 module.auc(labels, scores)
 
+
+    def test_exact_integer_order_and_numeric_ties(self):
+        base = 2**53
+        for scores, expected in [
+            ([base, base + 1], 1.0),
+            ([base + 1, base], 0.0),
+            ([-base - 1, -base], 1.0),
+            ([-base, -base - 1], 0.0),
+            ([base, base], 0.5),
+            ([float(base), base], 0.5),
+            ([float(base), base + 1], 1.0),
+            ([0, -0.0], 0.5),
+        ]:
+            with self.subTest(scores=scores):
+                self.assertEqual(module.auc([0, 1], scores), expected)
+        for score in (base + 1, -base - 1, float(base), -0.0):
+            with self.subTest(score=score):
+                normalized = module.number(score)
+                self.assertEqual(normalized, score)
+                self.assertIs(type(normalized), type(score))
+
+    def test_score_rows_preserves_mixed_numeric_order(self):
+        base = 2**53
+        expected = [{"id": "negative", "label": 0},
+                    {"id": "tied_positive", "label": 1},
+                    {"id": "adjacent_positive", "label": 1}]
+        rows = [{"id": "negative", "scores": [float(base), -float(base)]},
+                {"id": "tied_positive", "scores": [base, -base]},
+                {"id": "adjacent_positive", "scores": [base + 1, -base - 1]}]
+        self.assertEqual(module.score_rows(rows, expected, 2, "exact numeric order"),
+                         [0.75, 0.25])
 
 class PanelTests(unittest.TestCase):
     def test_overlapping_lobe_and_anatomical_groups_preserve_contact_unit(self):
@@ -165,6 +200,29 @@ class PanelTests(unittest.TestCase):
         prediction["subjects"][0]["electrodes"] = prediction["subjects"][0]["electrodes"][:9]
         with self.assertRaisesRegex(ValueError, "ten eligible"):
             module.evaluate(reference, prediction)
+
+    def test_cli_preserves_exact_integer_scores(self):
+        reference, prediction = fixture()
+        expected = module.evaluate(reference, prediction)
+        base = 2**53
+        for subject in prediction["subjects"]:
+            for electrode in subject["electrodes"]:
+                for scores in electrode["tasks"].values():
+                    for split in ("train_cv", "test"):
+                        for row in scores[split]:
+                            row["scores"] = [base + int(value) for value in row["scores"]]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ref, pred, output = [root / f"{name}.json" for name in ("ref", "pred", "out")]
+            ref.write_text(json.dumps(reference))
+            pred.write_text(json.dumps(prediction))
+            command = [sys.executable, "-I", "-B", str(Path(module.__file__)),
+                       str(ref), str(pred), "--output", str(output)]
+            run = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            result = json.loads(output.read_text())
+            result.pop("input_sha256")
+            self.assertEqual(result, expected)
 
     def test_cli_receipts_and_no_overwrite(self):
         reference, prediction = fixture()
