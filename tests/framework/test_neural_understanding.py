@@ -401,6 +401,146 @@ class UnderstandingBindingTests(unittest.TestCase):
         self.assertNotIn("operator_route", engine._current(original, unrelated, {}, "NEURAL-UNRELATED"))
         self.assertEqual(original, saved)
 
+    def test_source_attribution_preserves_neural062_maps_and_other_projection_fields(self):
+        home = ROOT / "benchmarks/neural/NEURAL-062"
+        original_body = (home / engine.HISTORY).read_bytes()
+        original = json.loads(original_body)
+        body = (home / engine.CONTRACT).read_bytes()
+        selected = json.loads(body)
+        saved_original, saved_contract = copy.deepcopy(original), copy.deepcopy(selected)
+        expected = {
+            "official_code": {
+                "commit_url": "https://github.com/AllenInstitute/AllenSDK/commit/a56bd8ea7613a812334602b64746cdd30c325a96",
+                "role": "Official AllenSDK data-loader and analysis-notebook reference context at the declared revision; not a trained predictive baseline or evidence of execution."},
+            "data": {
+                "overview_url": "https://allensdk.readthedocs.io/en/stable/visual_behavior_optical_physiology.html",
+                "role": "Official Visual Behavior Optical Physiology dataset documentation; not an authenticated payload, acquisition receipt, or qualification of this task cohort, extraction, split, or runtime."}}
+        self.assertEqual(selected["source_attribution"], expected)
+        binding = engine._binding(body, original_body)
+        projected = engine._current(original, selected, binding, "NEURAL-062")
+        unselected = copy.deepcopy(selected)
+        del unselected["source_attribution"]
+        baseline = engine._current(original, unselected, binding, "NEURAL-062")
+        for field, value in expected.items():
+            self.assertNotIn(field, original)
+            self.assertNotIn(field, baseline)
+            self.assertEqual(projected[field], value)
+        self.assertEqual({key: value for key, value in projected.items() if key not in expected}, baseline)
+        accepted = json.loads((home / "task.json").read_bytes())
+        accepted["evaluation"]["neural_understanding"] = binding
+        self.assertEqual(engine._bytes(projected), engine._bytes(accepted))
+        self.assertEqual(engine._bytes(engine._current(original, selected, binding, "NEURAL-062")),
+                         engine._bytes(projected))
+        projected["data"]["role"] = "Mutation of returned context"
+        self.assertEqual(selected, saved_contract)
+        self.assertEqual(original, saved_original)
+        # An absent opt-in never validates or rewrites inherited data settings.
+        legacy = copy.deepcopy(original)
+        legacy["data"] = {"payload_path": "retained/authentic-input", "units": "dF/F"}
+        self.assertEqual(engine._current(legacy, unselected, binding, "NEURAL-062")["data"], legacy["data"])
+
+    def test_source_attribution_binding_idempotence_and_collision_refusal(self):
+        attribution = {
+            "official_code": {"commit_url": "https://example.org/source/commit/fixture", "role": "Synthetic source context only."},
+            "data": {"overview_url": "https://example.org/documentation", "role": "Synthetic documentation context only."}}
+        self.contract["source_attribution"] = copy.deepcopy(attribution)
+        put(self.root, self.home + "/" + engine.CONTRACT, self.contract)
+        outputs = self.apply()
+        self.assertEqual(engine.load_neural_understanding(self.root, self.task_id)["source_attribution"], attribution)
+        self.assertEqual(engine.build_outputs(self.root), outputs)
+        self.assertEqual((self.root / self.home / engine.HISTORY).read_bytes(), self.original)
+        current = json.loads((self.root / self.home / "task.json").read_bytes())
+        for field in attribution:
+            for operation in ("delete", "change"):
+                with self.subTest(field=field, operation=operation):
+                    changed = copy.deepcopy(current)
+                    if operation == "delete":
+                        del changed[field]
+                    else:
+                        changed[field]["role"] = "Unsupported current-task change"
+                    put(self.root, self.home + "/task.json", changed)
+                    with self.assertRaisesRegex(ValueError, "differs from its bound contract"):
+                        engine.load_neural_understanding(self.root, self.task_id)
+        put(self.root, self.home + "/task.json", current)
+        self.assertEqual(engine.build_outputs(self.root), outputs)
+        for field in attribution:
+            for collision in (None, {}, {"payload_path": "preserved/scientific-data"}):
+                for original, projected in (
+                        ({field: collision}, {}), ({}, {field: collision}),
+                        ({field: collision}, {field: copy.deepcopy(attribution[field])}),
+                        ({field: copy.deepcopy(attribution[field])}, {field: collision})):
+                    with self.subTest(field=field, original=original, projected=projected):
+                        saved_original, saved_current = copy.deepcopy(original), copy.deepcopy(projected)
+                        with self.assertRaisesRegex(ValueError, "Source attribution conflicts"):
+                            engine._apply_source_attribution(original, projected, attribution)
+                        self.assertEqual(original, saved_original)
+                        self.assertEqual(projected, saved_current)
+        original = copy.deepcopy(attribution)
+        projected = {key: dict(reversed(list(value.items()))) for key, value in attribution.items()}
+        existing = dict(projected)
+        engine._apply_source_attribution(original, projected, attribution)
+        for field in attribution:
+            self.assertIs(projected[field], existing[field])
+        self.assertEqual(projected, attribution)
+        self.assertEqual(original, attribution)
+
+    def test_source_attribution_rejects_shapes_overrides_and_unbounded_text(self):
+        valid = {
+            "official_code": {"commit_url": "https://example.org/commit/fixture", "role": "Source context."},
+            "data": {"overview_url": "https://example.org/documentation", "role": "Documentation context."}}
+        cases = [None, [], "unselected-profile", {}]
+        for field in valid:
+            missing = copy.deepcopy(valid)
+            del missing[field]
+            cases.append(missing)
+            malformed = copy.deepcopy(valid)
+            malformed[field] = []
+            cases.append(malformed)
+            for key in valid[field]:
+                missing = copy.deepcopy(valid)
+                del missing[field][key]
+                cases.append(missing)
+                malformed = copy.deepcopy(valid)
+                malformed[field][key] = 0
+                cases.append(malformed)
+        for key in ("status", "evaluation", "access_modes", "admission", "scientific_qualification"):
+            malformed = copy.deepcopy(valid)
+            malformed[key] = {"runnable": True}
+            cases.append(malformed)
+            malformed = copy.deepcopy(valid)
+            malformed["data"][key] = "override"
+            cases.append(malformed)
+        invalid_urls = ("http://example.org/data", "https:///missing-host", "https://user:secret@example.org/data",
+                        "https://@example.org/data", "https://example.org:invalid/data", "https://example.org:65536/data",
+                        "https://[invalid", "https://example.org\\data", " https://example.org/data",
+                        "https://example.org/\tdata", "https://example.org/\ndata", "https://example.org/\x00data",
+                        "https://example.org/" + "x" * 2048)
+        for field, url_key in (("official_code", "commit_url"), ("data", "overview_url")):
+            for value in invalid_urls:
+                malformed = copy.deepcopy(valid)
+                malformed[field][url_key] = value
+                cases.append(malformed)
+            for value in ("", " ", "x" * 1025, "line\nbreak", "control\x00", "delete\x7f", "line\u2028break"):
+                malformed = copy.deepcopy(valid)
+                malformed[field]["role"] = value
+                cases.append(malformed)
+        for index, attribution in enumerate(cases):
+            with self.subTest(case=index):
+                candidate = copy.deepcopy(self.contract)
+                candidate["source_attribution"] = attribution
+                self.assertTrue(engine.validate_contract(candidate))
+                with self.assertRaisesRegex(ValueError, "Invalid source attribution"):
+                    engine._current({}, candidate, {}, self.task_id)
+        at_limit = copy.deepcopy(valid)
+        prefix = "https://example.org/"
+        for field, url_key in (("official_code", "commit_url"), ("data", "overview_url")):
+            at_limit[field][url_key] = prefix + "x" * (2048 - len(prefix))
+            at_limit[field]["role"] = "x" * 1024
+        candidate = copy.deepcopy(self.contract)
+        candidate["source_attribution"] = at_limit
+        self.assertEqual(engine.validate_contract(candidate), [])
+        self.assertEqual(engine._current({}, candidate, {}, self.task_id)["data"], at_limit["data"])
+
     def test_current_admission_cannot_be_promoted(self):
         self.apply()
         path = self.root / self.home / "task.json"

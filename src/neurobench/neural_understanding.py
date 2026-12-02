@@ -81,6 +81,15 @@ CONTRACT_SCHEMA["properties"]["current_guidance"] = _object({
                               "evidence_ids": _array(TEXT, 1)}), 1)})
 
 
+# Descriptive source context is explicit contract content. This optional field
+# cannot replace historical data settings or grant execution/scientific status.
+SOURCE_ATTRIBUTION_SCHEMA = _object({
+    "official_code": _object({"commit_url": TEXT, "role": TEXT}),
+    "data": _object({"overview_url": TEXT, "role": TEXT}),
+})
+CONTRACT_SCHEMA["properties"]["source_attribution"] = SOURCE_ATTRIBUTION_SCHEMA
+
+
 def _shape(value, schema, path="$", active=None):
     """Validate the small explicit JSON Schema subset above without dependencies."""
     active = set() if active is None else active
@@ -141,11 +150,56 @@ def _relative(value):
     return parsed
 
 
+def _source_attribution_errors(attribution):
+    """Validate only new descriptive attribution, without changing old fields."""
+    errors = _shape(attribution, SOURCE_ATTRIBUTION_SCHEMA, "$.source_attribution")
+    if errors:
+        return errors
+    for field, url_key in (("official_code", "commit_url"), ("data", "overview_url")):
+        record = attribution[field]
+        value = record[url_key]
+        label = "$.source_attribution." + field
+        try:
+            if (len(value) > 2048 or not value.isprintable()
+                    or any(character.isspace() for character in value) or "\\" in value):
+                raise ValueError("Invalid URL text")
+            parsed = urlsplit(value)
+            if (parsed.scheme != "https" or not parsed.hostname
+                    or parsed.username is not None or parsed.password is not None):
+                raise ValueError("Expected HTTPS URL without credentials")
+            parsed.port  # Reject malformed or out-of-range ports too.
+        except ValueError:
+            errors.append(label + "." + url_key + ": expected bounded public HTTPS URL")
+        role = record["role"]
+        if len(role) > 1024 or not role.isprintable():
+            errors.append(label + ".role: expected bounded plain text")
+    return errors
+
+
+def _apply_source_attribution(original, current, attribution):
+    """Add declared context only after checking both historical and current data."""
+    errors = _source_attribution_errors(attribution)
+    if errors:
+        raise ValueError("Invalid source attribution: " + "; ".join(errors))
+    fields = ("official_code", "data")
+    # Check every collision before making any change. Presence includes null or
+    # empty historical fields; an identical existing field keeps its ordering.
+    for field in fields:
+        for label, document in (("historical", original), ("projected", current)):
+            if field in document and document[field] != attribution[field]:
+                raise ValueError("Source attribution conflicts with " + label + " field: " + field)
+    for field in fields:
+        if field not in current:
+            current[field] = copy.deepcopy(attribution[field])
+
+
 def validate_contract(contract, task_id=None):
     """Return structural/claim-consistency errors; do not authenticate source files."""
     errors = _shape(contract, CONTRACT_SCHEMA)
     if errors:
         return errors
+    if "source_attribution" in contract:
+        errors.extend(_source_attribution_errors(contract["source_attribution"]))
     if task_id is not None and contract["task_id"] != task_id:
         errors.append("$.task_id: does not match registration")
     try:
@@ -562,6 +616,8 @@ def _current(original, contract, binding, source_id):
                 raise ValueError("Current guidance requires one existing hold: " + update["id"])
             matches[0]["requirement"] = update["requirement"]
         current["next_implementation_action"] = copy.deepcopy(contract["implementation"]["missing"])
+    if "source_attribution" in contract:
+        _apply_source_attribution(original, current, contract["source_attribution"])
     return current
 
 
