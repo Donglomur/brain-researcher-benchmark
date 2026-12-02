@@ -18,7 +18,7 @@ import types
 ROOT = Path(__file__).resolve().parent
 PREDECESSOR = ROOT.parent / "seizure-events-v1"
 PREDECESSOR_CLI_SHA256 = "3b5ca6fe922a5f674a0598cd6912bae62ca139524466c42f5603c5684ae77dca"
-PREDECESSOR_MANIFEST_SHA256 = "6d4dbfb19fef22fd214fef2e92fc32c51b9141c731a63d8d1236177b46d37ca0"
+PREDECESSOR_MANIFEST_SHA256 = "37a5cc07e74b7f5b337a241c8678755b60e061363bc1c4f0ebc60a5682147422"
 METRICS = {
     "f1": "higher",
     "sensitivity": "higher",

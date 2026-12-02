@@ -18,7 +18,7 @@ import types
 ROOT = Path(__file__).resolve().parent
 PREDECESSOR = ROOT.parent / "seizure-events-v1"
 PREDECESSOR_CLI_SHA256 = "3b5ca6fe922a5f674a0598cd6912bae62ca139524466c42f5603c5684ae77dca"
-PREDECESSOR_MANIFEST_SHA256 = "6d4dbfb19fef22fd214fef2e92fc32c51b9141c731a63d8d1236177b46d37ca0"
+PREDECESSOR_MANIFEST_SHA256 = "37a5cc07e74b7f5b337a241c8678755b60e061363bc1c4f0ebc60a5682147422"
 
 
 def load_predecessor():
@@ -102,11 +102,15 @@ def diagnose_record(reference, prediction, observed_ticks, *, _core=None, _engin
         toleranceStart=policy["tolerance_start_seconds"],
         toleranceEnd=policy["tolerance_end_seconds"],
         minOverlap=policy["minimum_overlap"],
-        maxEventDuration=policy["maximum_event_seconds"],
-        minDurationBetweenEvents=policy["merge_gap_seconds"])
+        maxEventDuration=math.inf,
+        minDurationBetweenEvents=0)
+    # Credit locations must use the primary evaluator's exact grid preprocessing.
+    # Raw intervals below still define original-event overlap and alarm delays.
+    event_ref = core._prepare_event_intervals_ticks(ref, policy)
+    event_hyp = core._prepare_event_intervals_ticks(hyp, policy)
     event = scoring.EventScoring(
-        Annotation([(a / 10, b / 10) for a, b in ref], 10, ticks),
-        Annotation([(a / 10, b / 10) for a, b in hyp], 10, ticks), parameters)
+        Annotation([(a / 10, b / 10) for a, b in event_ref], 10, ticks),
+        Annotation([(a / 10, b / 10) for a, b in event_hyp], 10, ticks), parameters)
     raw_prediction = IntervalUnion(hyp)
     raw_seizure_prediction = IntervalUnion(_intersection(IntervalUnion(ref).intervals,
                                                        raw_prediction.intervals))

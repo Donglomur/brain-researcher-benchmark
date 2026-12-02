@@ -228,9 +228,27 @@ def _merge_event_intervals_ticks(intervals, gap_ticks):
     return merged
 
 
+def _split_event_intervals_ticks(intervals, maximum_ticks):
+    """Split merged events on the admitted grid, retaining a positive remainder."""
+    split = []
+    for start, end in intervals:
+        while end - start > maximum_ticks:
+            split.append([start, start + maximum_ticks])
+            start += maximum_ticks
+        split.append([start, end])
+    return split
+
+
+def _prepare_event_intervals_ticks(intervals, policy):
+    """Apply the same merge-then-split policy for scoring and credit diagnostics."""
+    gap_ticks = int(Fraction(str(policy["merge_gap_seconds"])) * 10)
+    maximum_ticks = int(Fraction(str(policy["maximum_event_seconds"])) * 10)
+    return _split_event_intervals_ticks(_merge_event_intervals_ticks(intervals, gap_ticks), maximum_ticks)
+
+
 def evaluate_record(reference_intervals_ticks, predicted_intervals_ticks, observed_ticks,
                     policy, *, _engine=None):
-    """Execute pinned scoring with exact integer-grid event merging.
+    """Execute pinned scoring with exact integer-grid event merging and splitting.
 
     This low-level function accepts explicit source parameter values for independent
     source-parity controls; complete-cohort evaluate() admits only the frozen profile.
@@ -251,14 +269,14 @@ def evaluate_record(reference_intervals_ticks, predicted_intervals_ticks, observ
         toleranceStart=policy["tolerance_start_seconds"],
         toleranceEnd=policy["tolerance_end_seconds"],
         minOverlap=policy["minimum_overlap"],
-        maxEventDuration=policy["maximum_event_seconds"],
+        maxEventDuration=math.inf,
         minDurationBetweenEvents=0)
-    # The source's strict gap comparison must use the admitted integer grid:
-    # 128.2 - 38.2 is below 90 in binary float despite an exact 900-tick gap.
-    # Disable its second merge pass; all other vendored operations stay intact.
-    gap_ticks = int(Fraction(str(policy["merge_gap_seconds"])) * 10)
-    event_ref = _merge_event_intervals_ticks(ref, gap_ticks)
-    event_hyp = _merge_event_intervals_ticks(hyp, gap_ticks)
+    # Apply both strict boundaries on the admitted integer grid. In seconds,
+    # 128.2 - 38.2 rounds below 90, while 512.2 - 212.2 rounds above 300 and
+    # can create an empty split remainder. Disable both vendored preprocessing
+    # passes; tolerance, matching and sample scoring retain their source rules.
+    event_ref = _prepare_event_intervals_ticks(ref, policy)
+    event_hyp = _prepare_event_intervals_ticks(hyp, policy)
     reference = Annotation([(a/10, b/10) for a, b in ref], 10, ticks)
     hypothesis = Annotation([(a/10, b/10) for a, b in hyp], 10, ticks)
     event = scoring.EventScoring(

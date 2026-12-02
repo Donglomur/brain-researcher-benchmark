@@ -1,4 +1,4 @@
-"""Generated controls for strict seizure-event merging on the admitted 10 Hz grid."""
+"""Generated controls for strict seizure-event merging and splitting on the 10 Hz grid."""
 from __future__ import annotations
 
 import copy
@@ -66,6 +66,105 @@ class StrictTickMergeControls(unittest.TestCase):
         self.assertEqual(result["processed_predicted_events"], 2)
         self.assertEqual(result["false_positives"], 2)
         self.assertEqual(result["sample_false_positive_ticks"], 6)
+
+
+class StrictTickSplitControls(unittest.TestCase):
+    def test_exact_duration_preserves_event_and_raw_sample_results(self):
+        references, predictions = [[2200, 5100]], [[2122, 5122]]
+        original = copy.deepcopy((references, predictions))
+        policy = core.recommended_policy()
+        result = core.evaluate_record(references, predictions, 6000, policy)
+        self.assertEqual((result["processed_reference_events"],
+                          result["processed_predicted_events"],
+                          result["true_positives"], result["false_positives"]),
+                         (1, 1, 1, 0))
+        self.assertEqual(result["event_metrics"]["f1"], 1)
+        self.assertEqual((result["raw_reference_events"], result["raw_predicted_events"]), (1, 1))
+        self.assertEqual((result["sample_reference_positive_ticks"],
+                          result["sample_true_positive_ticks"],
+                          result["sample_false_positive_ticks"],
+                          result["sample_predicted_positive_ticks"]), (2900, 2900, 100, 3000))
+        self.assertEqual(result["raw_event_alarm_diagnostics"]["events"], [{
+            "reference_event_index": 0, "reference_duration_ticks": 2900,
+            "onset_alarm_state": "continuing_alarm", "first_new_alarm_offset_ticks": None,
+            "positive_overlap_ticks": 2900, "no_raw_event_overlap": False}])
+        self.assertEqual((references, predictions), original)
+        self.assertEqual(policy, core.recommended_policy())
+        self.assertEqual(policy["maximum_event_seconds"], 300)
+
+    def test_hypothesis_split_counts_at_exact_tick_boundaries(self):
+        # Independent ceiling-count oracle, including exact long multiples.
+        cases = [(2999, 1), (3000, 1), (3001, 2), (5999, 2),
+                 (6000, 2), (6001, 3), (9000, 3), (9001, 4)]
+        for start in (0, 1, 2122, 2123, 10002):
+            for length, expected in cases:
+                with self.subTest(start=start, length=length):
+                    result = core.evaluate_record([], [[start, start + length]],
+                        start + length + 1, core.recommended_policy())
+                    self.assertEqual(result["processed_predicted_events"], expected)
+                    self.assertEqual(result["false_positives"], expected)
+                    self.assertEqual(result["raw_predicted_events"], 1)
+                    self.assertEqual(result["sample_false_positive_ticks"], length)
+
+    def test_reference_splits_retain_touching_chunks_and_partial_remainder(self):
+        chunks = {
+            2999: [[2122, 5121]],
+            3000: [[2122, 5122]],
+            3001: [[2122, 5122], [5122, 5123]],
+            5999: [[2122, 5122], [5122, 8121]],
+            6000: [[2122, 5122], [5122, 8122]],
+            6001: [[2122, 5122], [5122, 8122], [8122, 8123]],
+            9000: [[2122, 5122], [5122, 8122], [8122, 11122]],
+            9001: [[2122, 5122], [5122, 8122], [8122, 11122], [11122, 11123]],
+        }
+        for length, expected in chunks.items():
+            intervals = [[2122, 2122 + length]]
+            original = copy.deepcopy(intervals)
+            with self.subTest(length=length):
+                self.assertEqual(core._split_event_intervals_ticks(intervals, 3000), expected)
+                result = core.evaluate_record(intervals, intervals, 2123 + length,
+                                              core.recommended_policy())
+                self.assertEqual((result["processed_reference_events"], result["true_positives"]),
+                                 (len(expected), len(expected)))
+                self.assertEqual(result["false_positives"], 0)
+                self.assertEqual(result["event_metrics"]["f1"], 1)
+                self.assertEqual(result["sample_true_positive_ticks"], length)
+                self.assertEqual(intervals, original)
+
+    def test_exact_merge_then_split_preserves_raw_gaps(self):
+        # The 899-tick gap merges; 900 and 901 do not. The merged span then
+        # straddles 3000 ticks, although each original event is shorter.
+        for gap, end, expected in [(899, 5121, 1), (899, 5122, 1),
+                                   (899, 5123, 2), (900, 5123, 2),
+                                   (901, 5123, 2)]:
+            intervals = [[2122, 3122], [3122 + gap, end]]
+            original = copy.deepcopy(intervals)
+            positive_ticks = 1000 + end - (3122 + gap)
+            with self.subTest(gap=gap, end=end):
+                result = core.evaluate_record(intervals, intervals, 6000,
+                                              core.recommended_policy())
+                self.assertEqual((result["processed_reference_events"],
+                                  result["processed_predicted_events"], result["true_positives"]),
+                                 (expected, expected, expected))
+                self.assertEqual(result["false_positives"], 0)
+                self.assertEqual((result["raw_reference_events"], result["raw_predicted_events"]), (2, 2))
+                self.assertEqual(result["sample_true_positive_ticks"], positive_ticks)
+                self.assertEqual(result["sample_false_positive_ticks"], 0)
+                self.assertEqual(len(result["raw_event_alarm_diagnostics"]["events"]), 2)
+                self.assertEqual(intervals, original)
+
+    def test_low_level_decimal_maximum_uses_exact_ticks(self):
+        policy = core.recommended_policy()
+        policy.update(maximum_event_seconds=0.1, merge_gap_seconds=0,
+                      tolerance_start_seconds=0, tolerance_end_seconds=0)
+        for start in (0, 2122):
+            with self.subTest(start=start):
+                intervals = [[start, start + 3]]
+                result = core.evaluate_record(intervals, intervals, start + 4, policy)
+                self.assertEqual((result["processed_reference_events"],
+                                  result["processed_predicted_events"],
+                                  result["true_positives"], result["false_positives"]), (3, 3, 3, 0))
+                self.assertEqual(result["sample_true_positive_ticks"], 3)
 
 
 if __name__ == "__main__":

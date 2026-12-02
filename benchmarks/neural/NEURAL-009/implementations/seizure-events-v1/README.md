@@ -35,14 +35,21 @@ The fixed probability threshold, causal context, complete LOPO split and
 record-boundary resets are **prospective benchmark choices**, not claimed optimal
 settings or published clinical recommendations.
 
-The wrapper merges reference and predicted intervals using exact integer-tick
-subtraction before conversion to seconds, then sets the vendored merge gap to zero
-to prevent a second floating-point merge. A gap of exactly 900 ticks stays separate:
-`128.2 - 38.2` otherwise rounds below 90 seconds. This is a scoped correction to the
-wrapper's grid semantics, not byte-for-byte output parity with that floating-point
-boundary behavior. Vendored source and provenance remain unchanged; splitting,
-tolerances, overlap credit and all other source operations retain their existing
-behavior. Sample scoring and raw-event diagnostics use the original intervals.
+The wrapper merges and then splits reference and predicted intervals using exact
+integer-tick subtraction before conversion to seconds. A gap of exactly 900 ticks
+stays separate: `128.2 - 38.2` otherwise rounds below 90 seconds. An event of exactly
+3000 ticks stays whole: `512.2 - 212.2` otherwise rounds above 300 seconds and can
+create an empty remainder that the source counts as a false alarm. Longer events
+split into 3000-tick chunks and a positive remainder, without empty final events.
+
+The wrapper sets the vendored merge gap to zero and its maximum event duration to
+infinity only internally, preventing repeat floating-point preprocessing. The
+declared finite policy and its digest remain unchanged. These are scoped
+corrections to the wrapper's grid semantics, not byte-for-byte output parity with
+those floating-point boundary behaviors. Vendored source and provenance remain
+unchanged; tolerances, overlap credit and all subsequent source operations retain
+their existing behavior. Sample scoring and raw-event diagnostics use the original
+intervals.
 
 Freeze the entire recipe before outer evaluation. Fit preprocessing, calibration
 and model parameters only on the outer-training people. Any tuning requires inner

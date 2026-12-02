@@ -17,8 +17,8 @@ import types
 
 ROOT = Path(__file__).resolve().parent
 DEPENDENCIES = {
-    "seizure-events-v1/core.py": "b456b23885293feb48ac1e5b762507a45fbb7d6f5ab7b8ce80d6ee16dfb0dd58",
-    "edf-causal-window-v1/edf_window.py": "90071122396a2f988ecb24a1c59b5f5d0d0537def6e271adb8b7c33b1dcc80e1",
+    "seizure-events-v1/core.py": "5b59553fa47ae80d976a227518d890f93ceb9be52d10cddf91961829a0bc9e71",
+    "edf-causal-window-v1/edf_window.py": "a674de2c7623bd28e8a3c9d7f3ce38b4bcf3d42fb5f873ab599714f61a72f849",
 }
 
 
