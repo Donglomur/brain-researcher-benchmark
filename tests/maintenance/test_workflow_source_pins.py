@@ -369,6 +369,120 @@ class PinControls(unittest.TestCase):
         ledger, bodies = ci.propose(self.root, self.change(self.source, b'{"reviewed": true}\n'))
         self.assertEqual(ci.audit(self.root, ledger=ledger, bodies=bodies)['source_bytes'], 19)
 
+    def manifest_cli_fixture(self, *, size=3310, quote="'", repeated=False,
+                             source='pkg/SOURCE_MANIFEST.json'):
+        self.source = source
+        self.body = b'{}\n' + b' ' * (size - 3)
+        self.write(self.source, self.body)
+        self.make_workflow(scalar=True, extra=f'      unrelated_size = {size}\n')
+        digest = ci.identity(self.body)['sha256']
+        command = (f'sys.argv = [str(p), {quote}--manifest-bytes{quote}, str({size}), '
+                   f'{quote}--manifest-sha256{quote}, {quote}{digest}{quote}, {quote}--check{quote}]')
+        replacement = command + ('\n      ' + command if repeated else '')
+        self.mutate_workflow(('pin = ' + repr(digest)).encode(), replacement.encode(), accept_snapshot=True)
+        return self.refresh_fixture_occurrences()
+
+    def refresh_fixture_occurrences(self):
+        body = (self.root / ci.CPU_WORKFLOW).read_bytes()
+        self.ledger['workflows'][0]['occurrences'] = [
+            {'offset': match.start(), 'source': self.source} for match in ci.SHA.finditer(body)]
+        self.save_ledger()
+        return body
+
+    def test_manifest_cli_pair_updates_size_digest_and_ledger(self):
+        for quote in ("'", '"'):
+            with self.subTest(quote=quote):
+                original = self.manifest_cli_fixture(quote=quote)
+                current = self.body + b' '
+                changes = self.change(self.source, current)
+                ledger, bodies = ci.propose(self.root, changes)
+                expected = original.replace(b'str(3310)', b'str(3311)').replace(
+                    ci.identity(self.body)['sha256'].encode(), ci.identity(current)['sha256'].encode())
+                self.assertEqual(bodies[ci.CPU_WORKFLOW], expected)
+                self.assertIn(b'unrelated_size = 3310', expected)
+                self.assertEqual(ledger['sources'][self.source], {'bytes': 3311})
+                self.assertEqual(ledger['reviewed_updates'], [changes])
+                self.assertEqual(ci.audit(self.root, ledger=ledger, bodies=bodies)['source_bytes'], 3311)
+                self.assertEqual((self.root / ci.CPU_WORKFLOW).read_bytes(), original)
+
+    def test_manifest_cli_pair_updates_offsets_after_width_change(self):
+        original = self.manifest_cli_fixture(size=999, repeated=True)
+        current = self.body + b' '
+        ledger, bodies = ci.propose(self.root, self.change(self.source, current))
+        expected = original.replace(b'str(999)', b'str(1000)').replace(
+            ci.identity(self.body)['sha256'].encode(), ci.identity(current)['sha256'].encode())
+        self.assertEqual(bodies[ci.CPU_WORKFLOW], expected)
+        old_offsets = [m.start() for m in ci.SHA.finditer(original)]
+        self.assertEqual([row['offset'] for row in ledger['workflows'][0]['occurrences']],
+                         [old_offsets[0] + 1, old_offsets[1] + 2])
+        self.assertEqual(ci.audit(self.root, ledger=ledger, bodies=bodies)['source_occurrences'], 2)
+
+    def test_manifest_cli_pair_rejects_stale_size(self):
+        self.manifest_cli_fixture()
+        self.mutate_workflow(b'str(3310)', b'str(3309)', accept_snapshot=True)
+        self.refresh_fixture_occurrences()
+        with self.assertRaisesRegex(ci.InvalidSource, 'non-dictionary'):
+            ci.propose(self.root, self.change(self.source, self.body + b' '))
+
+    def test_manifest_cli_pair_rejects_unsupported_forms(self):
+        mutations = [
+            (b'str(3310)', value) for value in (
+                b'str(size)', b'str(3310 + 0)', b'3310', b'str(True)', b'str(-3310)',
+                b'str(0xCEE)', b'str(3_310)', b'str((3310))')]
+        mutations += [
+            (b'str(p),', b'str(p), *extra,'),
+            (b"'--check']", b"'--check', *['--manifest-bytes', '3310']]"),
+            (b"'--manifest-bytes'", b"'--manifest-bytes', str(3310), '--manifest-bytes'"),
+            (b"'--check'", b"'--manifest-sha256', 'ignored', '--check'"),
+            (b"'--manifest-bytes'", b"'--other-bytes'"),
+            (b'sys.argv', b'other.argv'),
+            (b'sys.argv', b'# sys.argv'),
+            (b'sys.argv = ', b'text = """sys.argv = '),
+            (b"'--check']", b"'--check']; unrelated = 1"),
+            (b"str(3310), '--manifest-sha256'", b"str(3310),\n      '--manifest-sha256'"),
+        ]
+        for old, new in mutations:
+            with self.subTest(form=new):
+                self.manifest_cli_fixture()
+                self.mutate_workflow(old, new, accept_snapshot=True)
+                if new.startswith(b'text ='):
+                    self.mutate_workflow(b"'--check']", b"'--check']\"\"\"", accept_snapshot=True)
+                self.refresh_fixture_occurrences()
+                with self.assertRaisesRegex(ci.InvalidSource, 'non-dictionary'):
+                    ci.propose(self.root, self.change(self.source, self.body + b' '))
+        # A valid nearby pair cannot authorize a different enrolled digest.
+        self.manifest_cli_fixture()
+        digest = ci.identity(self.body)['sha256'].encode()
+        self.mutate_workflow(b'unrelated_size = 3310', b'unrelated_digest = ' + repr(digest.decode()).encode(),
+                             accept_snapshot=True)
+        self.refresh_fixture_occurrences()
+        with self.assertRaisesRegex(ci.InvalidSource, 'non-dictionary'):
+            ci.propose(self.root, self.change(self.source, self.body + b' '))
+
+    def test_manifest_cli_pair_cannot_rehash_or_redirect_task(self):
+        self.manifest_cli_fixture(source='benchmarks/neural/NEURAL-001/task.json')
+        with self.assertRaisesRegex(ci.InvalidSource, 'historical redirect'):
+            ci.propose(self.root, self.change(self.source, self.body + b' '))
+        history = 'benchmarks/neural/NEURAL-001/historical/task.pre-understanding.v1.json'
+        self.register_history(history)
+        with self.assertRaisesRegex(ci.InvalidSource, 'non-dictionary'):
+            ci.propose(self.root, self.change(history, self.body))
+
+    def test_manifest_cli_pair_cli_plan_apply_and_stale_replay(self):
+        self.manifest_cli_fixture()
+        changes = self.change(self.source, self.body + b' ')
+        request, plan, report = (self.root / name for name in ('request.json', 'plan.json', 'report.json'))
+        request.write_bytes(ci.encoded(changes))
+        with patch.object(ci.sys, 'argv', ['pins', '--root', str(self.root), '--plan', str(request), '--output', str(plan)]):
+            ci.main()
+        with patch.object(ci.sys, 'argv', ['pins', '--root', str(self.root), '--apply', str(plan), '--output', str(report)]):
+            ci.main()
+        self.assertEqual(json.loads(report.read_text())['status'], 'passed')
+        self.assertIn(b'str(3311)', (self.root / ci.CPU_WORKFLOW).read_bytes())
+        with patch.object(ci.sys, 'argv', ['pins', '--root', str(self.root), '--apply', str(plan), '--output', str(report)]):
+            with self.assertRaises(SystemExit):
+                ci.main()
+
     def test_stale_explicit_previous_identity_fails(self):
         changes = self.change(self.source, self.body)
         changes['updates'][0]['previous']['sha256'] = '0' * 64

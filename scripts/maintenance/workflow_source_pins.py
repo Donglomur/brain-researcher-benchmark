@@ -232,6 +232,46 @@ def audit(root, *, ledger=None, bodies=None, verify_sources=True):
             'benchmark_execution': False, 'occurrences': occurrences}
 
 
+def manifest_cli_size(body, offset, previous_bytes):
+    """Locate one reviewed literal size/digest pair in a one-line sys.argv list."""
+    start = body.rfind(b'\n', 0, offset) + 1
+    stop = body.find(b'\n', offset)
+    line = body[start:stop if stop >= 0 else len(body)]
+    stripped = line.lstrip(b' \t')
+    start += len(line) - len(stripped)
+    try:
+        statements = ast.parse(stripped).body
+    except (SyntaxError, ValueError):
+        return None
+    if len(statements) != 1 or not isinstance(statements[0], ast.Assign):
+        return None
+    statement = statements[0]
+    if len(statement.targets) != 1 or not isinstance(statement.value, ast.List):
+        return None
+    target = statement.targets[0]
+    if not (isinstance(target, ast.Attribute) and target.attr == 'argv'
+            and isinstance(target.value, ast.Name) and target.value.id == 'sys'):
+        return None
+    arguments = statement.value.elts
+    if any(isinstance(node, ast.Starred) for node in arguments):
+        return None
+    flags = [node.value for node in arguments if isinstance(node, ast.Constant)]
+    if flags.count('--manifest-bytes') != 1 or flags.count('--manifest-sha256') != 1:
+        return None
+    pattern = (rb"(?P<bytes_quote>['\"])--manifest-bytes(?P=bytes_quote)[ \t]*,[ \t]*"
+               rb"str\([ \t]*(?P<size>0|[1-9][0-9]*)[ \t]*\)[ \t]*,[ \t]*"
+               rb"(?P<flag_quote>['\"])--manifest-sha256(?P=flag_quote)[ \t]*,[ \t]*"
+               rb"(?P<sha_quote>['\"])(?P<sha>[0-9a-f]{64})(?P=sha_quote)")
+    for index in range(3, len(arguments)):
+        begin = arguments[index - 3].col_offset
+        end = arguments[index].end_col_offset
+        match = re.fullmatch(pattern, stripped[begin:end])
+        if (match is not None and start + begin + match.start('sha') == offset
+                and int(match['size']) == previous_bytes):
+            return start + begin + match.start('size'), start + begin + match.end('size')
+    return None
+
+
 def propose(root, changes):
     """No source-discovery or re-pin mode: old/new identities are mandatory."""
     validate_changes(changes)
@@ -273,8 +313,8 @@ def propose(root, changes):
                 continue
             old, new = update['previous'], update['current']
             if old['bytes'] != new['bytes'] or old['path'] != new['path']:
-                # Only a complete literal descriptor gives an unambiguous size
-                # edit. Scalar/CLI size changes need a separately reviewed ledger.
+                # Size edits require a complete descriptor or the exact reviewed
+                # manifest CLI pair; unknown scalar/CLI forms still fail closed.
                 pattern = rb'[\"\x27]path[\"\x27]\s*:\s*[\"\x27](?P<path>' + re.escape(old['path'].encode()) + rb')[\"\x27]\s*,\s*[\"\x27]bytes[\"\x27]\s*:\s*(?P<size>[0-9]+)\s*,\s*[\"\x27]sha256[\"\x27]\s*:\s*[\"\x27](?P<sha>[0-9a-f]{64})'
                 matches = [m for m in re.finditer(pattern, original) if m.start('sha') == occurrence['offset']]
                 # One reviewed CLI form authenticates a descriptor by digest
@@ -286,11 +326,16 @@ def propose(root, changes):
                                         original[line_start:offset])
                 digest_only = (digest_flag is not None and old['path'] == new['path']
                                and original[offset+64:offset+65] == digest_flag['quote'])
-                require((len(matches) == 1 and int(matches[0]['size']) == old['bytes']) or digest_only,
+                cli_size = (manifest_cli_size(original, offset, old['bytes'])
+                            if old['path'] == new['path'] else None)
+                require((len(matches) == 1 and int(matches[0]['size']) == old['bytes'])
+                        or digest_only or cli_size is not None,
                         'Size-changing or redirected non-dictionary pin needs manual review: ' + old['path'])
                 if matches:
                     edits.append((matches[0].start('size'), matches[0].end('size'), str(new['bytes']).encode()))
                     edits.append((matches[0].start('path'), matches[0].end('path'), new['path'].encode()))
+                elif cli_size is not None:
+                    edits.append((*cli_size, str(new['bytes']).encode()))
             edits.append((occurrence['offset'], occurrence['offset'] + 64, new['sha256'].encode()))
             occurrence['source'] = new['path']
         for start, end, replacement in sorted(set(edits), reverse=True):
