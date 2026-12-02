@@ -981,15 +981,15 @@ jobs:
         shell: bash
         run: |
           timeout --kill-after=5s 190s python3 -I -S -B -c "import hashlib,pathlib,sys; p=pathlib.Path(sys.argv[1]); b=p.read_bytes(); assert len(b)==int(sys.argv[2]) and hashlib.sha256(b).hexdigest()==sys.argv[3]; sys.argv=[str(p)]+sys.argv[4:]; exec(compile(b,str(p),'exec'),{'__name__':'__main__','__file__':str(p.absolute())})" \
-            benchmarks/neural/NEURAL-074/implementations/agent-operator/controls/control_owner.py 28864 627ad4afde27aeaf88ed0a60ae2720ed42aa070c189f720c59f81659c9e2377a \
-            --owner-bytes 28864 --owner-sha256 627ad4afde27aeaf88ed0a60ae2720ed42aa070c189f720c59f81659c9e2377a \
+            benchmarks/neural/NEURAL-074/implementations/agent-operator/controls/control_owner.py 28864 aae8c63e50f726b807ffb96e78079b686834072e1098110a6759e506bfa02677 \
+            --owner-bytes 28864 --owner-sha256 aae8c63e50f726b807ffb96e78079b686834072e1098110a6759e506bfa02677 \
             --output "$RUNNER_TEMP/neural074-operator-ci-v1"
       - name: Admit original owner and complete raw results
         if: always()
         shell: bash
         run: |
           timeout --kill-after=5s 15s python3 -I -S -B -c "import hashlib,pathlib,sys; p=pathlib.Path(sys.argv[1]); b=p.read_bytes(); assert len(b)==int(sys.argv[2]) and hashlib.sha256(b).hexdigest()==sys.argv[3]; sys.argv=[str(p)]+sys.argv[4:]; exec(compile(b,str(p),'exec'),{'__name__':'__main__','__file__':str(p.absolute())})" \
-            benchmarks/neural/NEURAL-074/implementations/agent-operator/controls/admit_result.py 13089 b69637397bc99871ce0da42d52c4dc281dcb425ae13fb0ec8e34012eae5b208c \
+            benchmarks/neural/NEURAL-074/implementations/agent-operator/controls/admit_result.py 13089 56ef670bad4e0ac166335a737aca998e861de392a30eaa018c5048e14de52bb6 \
             --output "$RUNNER_TEMP/neural074-operator-ci-v1" \
             --owner-outcome "${{ steps.controls.outcome }}"
       - name: Retain exact engineering evidence

@@ -2,8 +2,8 @@
 
 This additive scorer implements the prospective primary already stated in the
 [current task contract](../../understanding.v1.json): shared-components minus
-rank-matched-ridge signed Pearson map correlation. It leaves the historical
-agent operator and its scientific modules unchanged.
+rank-matched-ridge signed Pearson map correlation. It uses the existing agent operator’s public numerical functions; the Pearson
+centering repair below preserves their interfaces and scoring policy.
 
 `primary_score.summarize_primary` consumes the existing fixed-programme
 `CaseEvaluation` records for all 13 declared people × 51 endpoints. It verifies
@@ -26,7 +26,7 @@ that selection preceded outcomes.
 
 The exact version is `neural074-primary-correlation-gain-v1`. An operator must
 select and authenticate this source version before protected scoring, along
-with the unchanged `agent-operator/source/n074` closure. Put those two source
+with the current `agent-operator/source/n074` closure. Put those two source
 directories on the evaluator's import path; then call:
 
 ```python
@@ -53,12 +53,22 @@ protocol. The complete authentic map census, reviewed endpoint taxonomy,
 independently selected geometry, target custody, native runtime and actual
 scientific execution remain unqualified. This source is not a ready benchmark.
 
+## Stable Pearson centering
+
+Pearson correlation subtracts an admitted map value before scaling and centering
+the represented differences. If finite opposite extremes overflow that subtraction,
+the entire vector is divided by its maximum absolute value before subtraction. This preserves almost-constant
+and tiny-scale geometry without changing exact-constant handling, MSE/MAE, signed
+gains or the hierarchical weights. Regression controls use independent rational
+oracles and complete 663-case primary and paired comparisons. They establish
+numerical correctness only; scientific and operator qualification remain unset.
+
 ## Source and validation scope
 
 The inherited declaration names the official IBC analysis revision
 [`2d9a6852bc7e3b164adef28b02b4d38d386c53ac`](https://github.com/individual-brain-charting/public_analysis_code/tree/2d9a6852bc7e3b164adef28b02b4d38d386c53ac).
 That is the map-analysis source, not an author implementation of this benchmark's
-unseen-task predictor. The registered prospective metric and the unchanged
+unseen-task predictor. The registered prospective metric and the
 local `n074` scorer are the implementation basis. No new download, authentic
 map read, training, inference or model trial was performed for this component.
 

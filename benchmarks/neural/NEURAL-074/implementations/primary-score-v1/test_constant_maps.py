@@ -1,6 +1,9 @@
 """Generated constant-map regressions; full scoring admission, no fitted programme."""
 import dataclasses
 import hashlib
+from fractions import Fraction
+from itertools import permutations
+import math
 import os
 from pathlib import Path
 import sys
@@ -16,7 +19,7 @@ from n074.catalogue import DECLARED_ENDPOINTS, DECLARED_PEOPLE
 from n074.contracts import Case, ContractError, Endpoint, Population, SelectedEvaluationSupport
 from n074.evaluation import result_digest
 from n074.maps import MapValue
-from n074.metrics import map_quantities, tuning_loss
+from n074.metrics import _centered_unit, map_quantities, tuning_loss
 from n074.models import ARMS
 from n074.programme import Prediction, ProgrammeResult
 
@@ -68,6 +71,22 @@ def score(pop, result, reader, authority):
         8 * MAP_LENGTH, expected_support_identity=SUPPORT,
         expected_map_length=MAP_LENGTH, support_authority=authority)
 
+def fraction_correlation(prediction, target):
+    """Exact represented-input moments; selected examples stay away from zero."""
+    p = tuple(Fraction.from_float(float(value)) for value in prediction)
+    y = tuple(Fraction.from_float(float(value)) for value in target)
+    pm, ym = sum(p) / len(p), sum(y) / len(y)
+    pc, yc = tuple(value - pm for value in p), tuple(value - ym for value in y)
+    pp, yy = sum(value * value for value in pc), sum(value * value for value in yc)
+    if pp == 0 or yy == 0:
+        return None
+    covariance = sum(a * b for a, b in zip(pc, yc))
+    # The squared ratio is bounded. This oracle is not selected for correlations
+    # so close to zero that converting their square to float would underflow.
+    magnitude = math.sqrt(float(covariance * covariance / (pp * yy)))
+    return -magnitude if covariance < 0 else magnitude
+
+
 class ConstantMapControls(unittest.TestCase):
     def test_exact_constants_on_either_side(self):
         for length in (3, MAP_LENGTH):
@@ -96,9 +115,12 @@ class ConstantMapControls(unittest.TestCase):
             expected = max(-1., min(1., float(np.dot(pc, yc) /
                 (np.linalg.norm(pc) * np.linalg.norm(yc)))))
             result = map_quantities(p, y)
-            self.assertEqual(result['map_correlation'], expected)
+            self.assertAlmostEqual(result['map_correlation'], expected, delta=2e-14)
             self.assertEqual(result['mean_squared_error'], float(np.mean((p-y)**2)))
             self.assertEqual(result['mean_absolute_error'], float(np.mean(np.abs(p-y))))
+            self.assertEqual(result['mean_bias'], float(np.mean(p-y)))
+            self.assertEqual(result['prediction_mean'], float(p.mean()))
+            self.assertEqual(result['target_mean'], float(y.mean()))
 
     def test_validation_keeps_undefined_correlation_and_finite_mse(self):
         p, y = np.full(MAP_LENGTH, .1), np.arange(MAP_LENGTH, dtype=float)
@@ -111,6 +133,69 @@ class ConstantMapControls(unittest.TestCase):
                      ([[1., 1.]], [[0., 1.]]), ([1.], [1.])):
             with self.assertRaises(ContractError): map_quantities(p, y)
 
+    def test_centered_correlation_matches_independent_fraction_examples(self):
+        epsilon = 2. ** -52
+        for base_p, base_y in (((epsilon, 0., 0.), (0., 0., epsilon)),
+                               ((epsilon, 0., 0., 0.), (0., 0., epsilon, 0.))):
+            expected = -1. / (len(base_p) - 1)
+            for order in permutations(range(len(base_p))):
+                for offset in (0., 1., -1.):
+                    with self.subTest(length=len(base_p), order=order, offset=offset):
+                        p = np.array([base_p[i] + offset for i in order])
+                        y = np.array([base_y[i] + offset for i in order])
+                        self.assertAlmostEqual(fraction_correlation(p, y), expected, delta=2e-15)
+                        quantities = map_quantities(p, y)
+                        self.assertEqual(quantities['correlation_status'], 'defined')
+                        self.assertAlmostEqual(quantities['map_correlation'], expected, delta=2e-14)
+
+        tiny, large, extreme = 2. ** -600, 2. ** 512, 2. ** 1023
+        examples = (
+            ((0., 1., 4., 2.), (3., 0., 5., 1.)),
+            (tuple(x * tiny for x in (0., 1., 4., 2.)),
+             tuple(-x * 2. ** -20 for x in (3., 0., 5., 1.))),
+            ((tiny, 0., 0., 0.), (0., 0., tiny, 0.)),
+            ((-large, 0., large), (-large, 0., large)),
+            ((-extreme, 0., extreme), (-extreme, 0., extreme)),
+        )
+        for prediction, target in examples:
+            with self.subTest(prediction=prediction, target=target):
+                p, y = np.array(prediction), np.array(target)
+                expected = fraction_correlation(p, y)
+                quantities = map_quantities(p, y)
+                self.assertEqual(quantities['correlation_status'], 'defined')
+                self.assertAlmostEqual(quantities['map_correlation'], expected, delta=2e-14)
+                error = p - y
+                for name, value in (
+                    ('mean_squared_error', float(np.mean(error * error))),
+                    ('mean_absolute_error', float(np.mean(np.abs(error)))),
+                    ('mean_bias', float(np.mean(error))),
+                    ('prediction_mean', float(p.mean())),
+                    ('target_mean', float(y.mean())),
+                ):
+                    self.assertEqual(quantities[name], value)
+
+        # Nonidentical overflow fallback is valid Pearson geometry, while its
+        # unrepresentable companion errors must still refuse a public score.
+        for target in ((-extreme, extreme, 0.), (-1., 1., 0.)):
+            with self.subTest(fallback_target=target):
+                # The second target leaves only the prediction needing fallback.
+                p, y = np.array((-extreme, 0., extreme)), np.array(target)
+                self.assertEqual(fraction_correlation(p, y), .5)
+                self.assertAlmostEqual(float(np.dot(_centered_unit(p, np), _centered_unit(y, np))),
+                                       .5, delta=2e-14)
+                with np.errstate(over='ignore', invalid='ignore'):
+                    with self.assertRaisesRegex(ContractError, 'Nonfinite score arithmetic'):
+                        map_quantities(p, y)
+
+    def test_tuning_correlation_retains_offset_and_tiny_scale_geometry(self):
+        for scale, offset in ((2. ** -52, 0.), (2. ** -52, 1.),
+                              (2. ** -52, -1.), (2. ** -600, 0.)):
+            with self.subTest(scale=scale, offset=offset):
+                p = np.array((scale, 0., 0., 0.)) + offset
+                y = np.array((0., 0., scale, 0.)) + offset
+                self.assertAlmostEqual(tuning_loss([p], [y], 'map_correlation'),
+                                       -fraction_correlation(p, y), delta=2e-14)
+
 class CompletePanelControls(unittest.TestCase):
     def assert_panel(self, rows, report, reader, authority):
         self.assertEqual((len(rows), len(reader.calls), authority.calls), (663, 663, 1))
@@ -120,6 +205,48 @@ class CompletePanelControls(unittest.TestCase):
                       and e['metric'] == 'map_correlation')
         self.assertEqual((len(effect['cells']), len(effect['person_effects'])), (26, 13))
         self.assertFalse(report['scientifically_qualified'])
+
+    def test_complete_primary_preserves_offset_scale_and_family_weights(self):
+        epsilon, tiny, large = 2. ** -52, 2. ** -600, 2. ** 512
+        # These dyadic fixtures center exactly. Bound binary64 norm and dot
+        # reductions by gamma_n, covering both signed correlations and the
+        # three convex means without assuming a BLAS reduction order.
+        u = np.finfo(np.float64).eps / 2
+        gamma_n = MAP_LENGTH * u / (1 - MAP_LENGTH * u)
+        effect_tolerance = 8 * gamma_n + 32 * u
+        scenarios = [
+            (np.array((epsilon, 0., 0., 0.)) + offset,
+             np.array((0., 0., epsilon, 0.)) + offset)
+            for offset in (0., 1., -1.)
+        ] + [(np.array((tiny, 0., 0., 0.)), np.array((0., 0., tiny, 0.))),
+             (np.array((-large, 0., large, 0.)), np.array((-large, 0., large, 0.)))]
+        for candidate_pattern, target_pattern in scenarios:
+            with self.subTest(candidate=tuple(candidate_pattern), target=tuple(target_pattern)):
+                candidate = np.tile(candidate_pattern, MAP_LENGTH // 4)
+                target = np.tile(target_pattern, MAP_LENGTH // 4)
+                pop, result, reader, authority = fixture(candidate, target)
+                # Only the one-endpoint family has the imperfect candidate.
+                result = dataclasses.replace(result, predictions=tuple(
+                    dataclasses.replace(row, value=envelope(row.value.source_identity, reader.raw))
+                    if row.arm == 'shared_components' and row.family == 'large' else row
+                    for row in result.predictions))
+                rows, report = score(pop, result, reader, authority)
+                self.assert_panel(rows, report, reader, authority)
+                self.assertTrue(all(row.status == 'paired' for row in rows))
+                small_gain = fraction_correlation(candidate_pattern, target_pattern) - 1.
+                expected = small_gain / 2
+                self.assertAlmostEqual(report['primary_effect'], expected, delta=effect_tolerance)
+                self.assertEqual(report['primary_status'], 'complete_descriptive')
+                selected = next(effect for effect in report['effects']
+                    if effect['reference'] == 'rank_matched_ridge'
+                    and effect['metric'] == 'map_correlation')
+                for _, family, effect in selected['cells']:
+                    self.assertAlmostEqual(effect, small_gain if family == 'small' else 0.,
+                                           delta=effect_tolerance)
+                for _, effect in selected['person_effects']:
+                    self.assertAlmostEqual(effect, expected, delta=effect_tolerance)
+                self.assertIsNone(report['primary_decision'])
+                self.assertIsNone(report['population_inference'])
 
     def test_constant_prediction_is_admitted_but_primary_is_undefined(self):
         pop, result, reader, authority = fixture(np.full(MAP_LENGTH, .1), np.arange(MAP_LENGTH))

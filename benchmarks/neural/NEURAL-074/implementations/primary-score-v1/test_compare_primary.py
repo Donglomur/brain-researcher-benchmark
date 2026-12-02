@@ -56,8 +56,8 @@ class Authority:
 
 
 class Reader:
-    def __init__(self, fail=None):
-        self.calls, self.fail = [], fail
+    def __init__(self, fail=None, numbers=(0., 1., 2., 3.)):
+        self.calls, self.fail, self.numbers = [], fail, numbers
 
     def read_protected_target(self, person, endpoint, source):
         self.calls.append((person, endpoint))
@@ -65,7 +65,7 @@ class Reader:
             raise OSError('generated target failure')
         if len(self.calls) != len(set(self.calls)):
             raise AssertionError('A protected target was requested twice')
-        return value(source, (0., 1., 2., 3.))
+        return value(source, self.numbers)
 
 
 class CompareControls(unittest.TestCase):
@@ -98,6 +98,50 @@ class CompareControls(unittest.TestCase):
         self.assertEqual(len(report['effects']), 6)
         self.assertIsNone(report['population_inference'])
         self.assertFalse(report['scientifically_qualified'])
+
+    def test_paired_primary_preserves_offset_scale_and_family_weights(self):
+        epsilon, tiny, large = 2. ** -52, 2. ** -600, 2. ** 512
+        scenarios = [
+            (tuple(x + offset for x in (epsilon, 0., 0., 0.)),
+             tuple(x + offset for x in (0., 0., epsilon, 0.)), -2. / 3)
+            for offset in (0., 1., -1.)
+        ] + [((tiny, 0., 0., 0.), (0., 0., tiny, 0.), -2. / 3),
+             ((-large, 0., large, 0.), (-large, 0., large, 0.), 0.)]
+        for candidate, target, expected in scenarios:
+            with self.subTest(candidate=candidate, target=target):
+                self.reader, self.authority = Reader(numbers=target), Authority(self.population)
+                first = dataclasses.replace(self.first, predictions=tuple(
+                    dataclasses.replace(row, value=value(row.value.source_identity,
+                        candidate if row.arm == 'shared_components' and row.family == 'small'
+                        else target)) for row in self.first.predictions))
+                second = dataclasses.replace(self.second, predictions=tuple(
+                    dataclasses.replace(row, value=value(row.value.source_identity, target))
+                    for row in self.second.predictions))
+                a, b, report = self.run_compare(first, second)
+                self.assertEqual((len(a), len(b), len(self.reader.calls)), (663, 663, 663))
+                self.assertEqual(len(set(self.reader.calls)), 663)
+                self.assertEqual(self.authority.calls, 1)
+                self.assertTrue(all(row.status == 'paired' for row in a + b))
+                self.assertEqual(len(report['target_captures']), 663)
+                self.assertEqual(report['target_failures'], ())
+                self.assertAlmostEqual(report['first']['primary_effect'], expected, delta=2e-14)
+                self.assertAlmostEqual(report['second']['primary_effect'], 0., delta=2e-14)
+                self.assertAlmostEqual(report['paired_primary_gain_difference'], expected,
+                                       delta=2e-14)
+                self.assertEqual(report['paired_primary_status'], 'complete_descriptive')
+                primary = next(effect for effect in report['effects']
+                    if effect['reference'] == 'rank_matched_ridge'
+                    and effect['metric'] == 'map_correlation')
+                self.assertEqual((len(primary['cells']), len(primary['person_effects'])), (26, 13))
+                for _, family, effect in primary['cells']:
+                    self.assertAlmostEqual(effect, 2 * expected if family == 'small' else 0.,
+                                           delta=2e-14)
+                for _, effect in primary['person_effects']:
+                    self.assertAlmostEqual(effect, expected, delta=2e-14)
+                self.assertEqual(len(report['effects']), 6)
+                self.assertIsNone(report['primary_decision'])
+                self.assertIsNone(report['population_inference'])
+                self.assertFalse(report['scientifically_qualified'])
 
     def test_reversed_conditions_preserve_negative_effect(self):
         _, _, report = self.run_compare(self.second, self.first)
