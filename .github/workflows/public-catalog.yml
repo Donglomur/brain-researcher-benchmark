@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           timeout --signal=TERM --kill-after=5s 600s python -I -S -B scripts/maintenance/run_framework_shard.py --expected-count 859 --shard-index "${{ matrix.shard }}"
       - name: Check remaining public interfaces
-        if: matrix.shard == 0
+        if: matrix.shard == 1
         shell: bash
         run: |
           set -euo pipefail
