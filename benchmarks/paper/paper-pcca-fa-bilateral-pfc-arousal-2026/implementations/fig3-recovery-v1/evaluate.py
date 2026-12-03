@@ -40,7 +40,9 @@ def decode(raw):
             result[key] = value
         return result
     try:
-        return json.loads(raw, object_pairs_hook=pairs,
+        # Decode explicitly: json.loads(bytes) also admits UTF-16/32 and
+        # surrogate-encoded bytes. Keep the existing UTF-8 BOM compatibility.
+        return json.loads(raw.decode("utf-8-sig"), object_pairs_hook=pairs,
                           parse_constant=lambda _: (_ for _ in ()).throw(Invalid("nonfinite JSON")))
     except Invalid:
         raise
