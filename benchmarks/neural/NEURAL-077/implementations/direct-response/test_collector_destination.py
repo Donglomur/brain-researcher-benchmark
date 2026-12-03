@@ -42,12 +42,13 @@ def verify_current_source():
         raise ValueError("The complete predecessor member roster is required")
     changed = {name for name, pin in current["members"].items()
                if pin != original["members"][name]}
-    if changed != {"portable/response_contract.py", "test_collector_destination.py"}:
-        raise ValueError("Only the response validator and its controls may change")
+    if changed != {"portable/response_contract.py", "portable/assemble_predictions.py",
+                   "test_collector_destination.py"}:
+        raise ValueError("Only the response validator, collector and their controls may change")
     predecessor_changes = {name for name, pin in current["members"].items()
                            if pin != previous["members"][name]}
     if predecessor_changes != changed:
-        raise ValueError("Only the same two members may change from the predecessor")
+        raise ValueError("Only the same three members may change from the predecessor")
     for name, pin in current["members"].items():
         if Path(name).is_absolute() or ".." in Path(name).parts:
             raise ValueError("Source member must remain inside the package")
@@ -148,6 +149,51 @@ class CollectorDestinationTests(unittest.TestCase):
     def test_incomplete_panel_prevents_output_creation(self):
         self.responses.write_text("\n".join(self.responses.read_text().splitlines()[:-1]) + "\n")
         target = self.root / "submission.npz"
+        with self.assertRaisesRegex(ValueError, "All responses required"):
+            self.invoke(target)
+        self.assertFalse(target.exists())
+        self.assertEqual(self.calls, [])
+
+    def _assert_maximum_response_panel(self, newline):
+        expected = {identifier: (0.25 if index % 2 else 0.75)
+                    for index, identifier in enumerate(self.ids)}
+        rows = [json.dumps({"trial_id": identifier,
+                            "target_probability": expected[identifier]}).encode().ljust(4096, b" ")
+                for identifier in reversed(self.ids)]
+        body = newline.join(rows) + newline
+        self.assertEqual(len(body), 400 * (4096 + len(newline)))
+        self.responses.write_bytes(body)
+        result = json.loads(self.invoke(self.root / "maximum-bytes.npz"))
+        self.assertEqual(result["rows"], 400)
+        self.assertFalse(result["scoring_performed"])
+        self.assertEqual(len(self.calls), 1)
+        arrays = self.calls[0][1]
+        self.assertEqual(arrays["trial_ids"], (self.ids, "<U48"))
+        self.assertEqual(arrays["target_probability"][0],
+                         [expected[identifier] for identifier in self.ids])
+
+    def test_maximum_response_bytes_with_lf(self):
+        self._assert_maximum_response_panel(b"\n")
+
+    def test_maximum_response_bytes_with_crlf(self):
+        self._assert_maximum_response_panel(b"\r\n")
+
+    def test_oversized_single_response_prevents_output_creation(self):
+        rows = self.responses.read_bytes().splitlines()
+        rows[0] = rows[0].ljust(4097, b" ")
+        body = b"\n".join(rows) + b"\n"
+        self.assertLess(len(body), 400 * 4096)
+        self.responses.write_bytes(body)
+        target = self.root / "oversized.npz"
+        with self.assertRaisesRegex(ValueError, "Bounded single response"):
+            self.invoke(target)
+        self.assertFalse(target.exists())
+        self.assertEqual(self.calls, [])
+
+    def test_overfull_panel_prevents_output_creation(self):
+        body = self.responses.read_bytes()
+        self.responses.write_bytes(body + body.splitlines()[0] + b"\n")
+        target = self.root / "overfull.npz"
         with self.assertRaisesRegex(ValueError, "All responses required"):
             self.invoke(target)
         self.assertFalse(target.exists())
