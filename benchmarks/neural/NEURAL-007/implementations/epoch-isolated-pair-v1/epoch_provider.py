@@ -23,6 +23,17 @@ import epoch_visual as V
 CONDITION = V.CONDITION
 EVENT_SCHEMA = 'sleep007_epoch_visual_event_v1'
 END_SCHEMA = 'sleep007_epoch_visual_end_v1'
+SCOPE_BINDING = 'pre_request_config_v1'
+
+def checked_scope(value, contract):
+    """Copy an explicitly selected scope; this validates no external audit facts."""
+    V.need(type(value) is dict and set(value) == {'claim_matched_information', 'matched_access_audit'}
+           and type(value['claim_matched_information']) is bool, 'Exact selected visual comparison scope')
+    if value['claim_matched_information']:
+        contract.checked_pin(value['matched_access_audit'])
+    else:
+        V.need(value['matched_access_audit'] is None, 'Ordinary visual scope has no matching audit')
+    return contract.decode(contract.encode(value))
 
 def checked_budget(runtime, value):
     budget = runtime['provider'].Budget(**value) if type(value) is dict else value
@@ -36,15 +47,19 @@ def checked_budget(runtime, value):
            'Finite complete overview/detail and failed-response reserve')
     return budget
 
-def config_value(runtime, session, knowledge, budget):
+def config_value(runtime, session, knowledge, budget, *, comparison_scope=None):
     runtime['contract'].checked_knowledge(knowledge)
     V.need(knowledge['provider'] == 'openai', 'Declared shared provider agrees with the reused HTTPS endpoint')
-    return {'schema': 'sleep007_epoch_visual_config_v1', 'condition': CONDITION,
+    value = {'schema': 'sleep007_epoch_visual_config_v1', 'condition': CONDITION,
             'memory_policy': V.MEMORY_POLICY, 'session_id': session.session_id,
             'target': session.packet.metadata(), 'knowledge': knowledge,
             'knowledge_pin': runtime['contract'].pin(runtime['contract'].encode(knowledge)),
             'model': knowledge['model'], 'budget': asdict(budget),
             'source': runtime['source'], 'render_runtime': runtime['runtime_identity']}
+    if comparison_scope is not None:
+        value.update(schema='sleep007_epoch_visual_config_v2', scope_binding=SCOPE_BINDING,
+                     comparison_scope=checked_scope(comparison_scope, runtime['contract']))
+    return value
 
 class RequestAdapter:
     def __init__(self, raw, session, knowledge, budget):
@@ -99,7 +114,7 @@ def _end(config_pin, session, deadline, turns, request_bytes, response_bytes, up
             'token_bound_qualified': False, 'scientific_qualification': False}
 
 def run_epoch(runtime, packet, knowledge, budget, custody_root, credential, input_token_bound,
-              *, session_id=None, http_factory=http.client.HTTPSConnection):
+              *, session_id=None, http_factory=http.client.HTTPSConnection, comparison_scope=None):
     """Future explicitly selected trusted operation, one target and no retry.
 
     Generated controls inject finite fake HTTPS at the existing Sender seam.
@@ -111,7 +126,8 @@ def run_epoch(runtime, packet, knowledge, budget, custody_root, credential, inpu
     V.need(type(credential) is str and 0 < len(credential) <= sender.CREDENTIAL_CAP
            and all(33 <= ord(c) <= 126 for c in credential), 'Explicit trusted credential')
     session = V.Session(packet, runtime, budget.max_turns, session_id)
-    config = config_value(runtime, session, knowledge, budget)
+    scope_kwargs = {} if comparison_scope is None else {'comparison_scope': comparison_scope}
+    config = config_value(runtime, session, knowledge, budget, **scope_kwargs)
     root = runtime['common'].path(custody_root)
     root.mkdir(mode=0o700, parents=False, exist_ok=False)
     directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -216,7 +232,7 @@ def run_epoch(runtime, packet, knowledge, budget, custody_root, credential, inpu
     V.need(failed is None, 'Epoch provider failed at ' + str(failed) + '; no retry or admission')
     return result
 
-def audit_session(session_root, packet, runtime, knowledge):
+def audit_session(session_root, packet, runtime, knowledge, *, comparison_scope=None):
     """Reconstruct every exact same-target image request without HTTP or token code."""
     C, base, sender = runtime['common'], runtime['base_client'], runtime['sender']
     exact = runtime['prior_admission'].exact_inventory
@@ -226,7 +242,8 @@ def audit_session(session_root, packet, runtime, knowledge):
     V.need(type(config) is dict and config_raw == V.encode(config), 'Canonical target configuration')
     budget = checked_budget(runtime, config['budget'])
     session = V.Session(packet, runtime, budget.max_turns, config['session_id'])
-    expected_config = config_value(runtime, session, knowledge, budget)
+    scope_kwargs = {} if comparison_scope is None else {'comparison_scope': comparison_scope}
+    expected_config = config_value(runtime, session, knowledge, budget, **scope_kwargs)
     V.need(config == expected_config, 'Exact source, target, model, runtime and shared prior policy')
     config_pin = V.pin(config_raw)
     end_raw = C.snapshot(root / 'END.json', 65536)
@@ -280,10 +297,13 @@ def audit_session(session_root, packet, runtime, knowledge):
     expected_end = _end(config_pin, session, deadline, end['turns'], request_bytes, response_bytes, False,
                         'complete_unscored', None, response_ids)
     V.need(end == expected_end, 'Exact complete unqualified target end receipt')
-    return {'epoch_id': packet.epoch_id, 'probabilities': session.answer[:],
+    result = {'epoch_id': packet.epoch_id, 'probabilities': session.answer[:],
             'knowledge': runtime['contract'].pin(runtime['contract'].encode(knowledge)),
             'session_id': session.session_id, 'response_ids': response_ids,
             'source': runtime['source'], 'request_bytes': request_bytes,
             'response_bytes': response_bytes, 'condition': CONDITION,
             'provider_context_qualified': False, 'provider_capacity_qualified': False,
             'token_bound_qualified': False, 'scientific_qualification': False}
+    if comparison_scope is not None:
+        result.update(scope_binding=SCOPE_BINDING, comparison_scope=expected_config['comparison_scope'])
+    return result

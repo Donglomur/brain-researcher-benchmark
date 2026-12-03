@@ -14,7 +14,7 @@ import raw_contract as C
 import raw_viewer as V
 
 PROVIDER_PATH = "benchmarks/neural/NEURAL-007/implementations/epoch-isolated-pair-v1/epoch_provider.py"
-PROVIDER_PIN = {"bytes": 16962, "sha256": "4205f7d9c8ee6bd7c3ac6968bab5576f4c13a0d4944a2acb45d57356393b5d47"}
+PROVIDER_PIN = {"bytes": 18295, "sha256": "084e643f6836a12e58f477a88df9cc84323004aae68e322d366f6ac60de6a25b"}
 
 
 def _adapter(runtime, modality):

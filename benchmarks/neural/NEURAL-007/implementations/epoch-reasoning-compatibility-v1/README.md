@@ -157,3 +157,22 @@ model computation, not an external signal-analysis tool. Visual/numeric
 representations are not proven information-equivalent; the exposure and
 matched-agent limitations of the original paired condition remain. The two
 development people provide no untouched-test or population-generalization claim.
+
+## Optional pre-request scope binding
+
+The adapter forwards explicit `comparison_scope=scope` through both `run_epoch`
+and `audit_session` to the selected epoch provider. Its private CONFIG wrapper
+preserves the provider's CONFIG v2 scope/audit-pin binding alongside the existing
+reasoning policy. Select `visual_scope_binding="pre_request_config_v1"` in the
+visual records, collection and pair request as described in the epoch provider
+guide. Omission preserves the legacy mode; legacy sessions cannot acquire the new
+guarantee through a post-session label.
+
+Only the scope metadata changes. Existing current-turn reasoning request fields,
+response parsing, condition and qualification limits remain unchanged. Current
+member pins identify this composition; retained `source_base` records the original
+integration lineage, not a claim that revised members existed at that commit.
+Historical sessions remain replayable with their originally bound source/runtime.
+The portable scope controls stub donor-identity authentication and transport to
+exercise forwarding; they do not replace the native reasoning suite or qualify
+an authentic session.

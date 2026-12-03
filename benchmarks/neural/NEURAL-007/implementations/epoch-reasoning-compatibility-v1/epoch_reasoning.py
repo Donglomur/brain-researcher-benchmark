@@ -18,7 +18,7 @@ POLICY = 'current_turn_reasoning_v1'
 PARSER_BINDING = 'pinned_previous_initializer_removed_v1'
 SOURCE_BASE = 'd15803fb8ab39d377563f56c99d3a21a81f65f1f'
 EXPECTED = {
-    'epoch_provider': {'bytes': 16962, 'sha256': '4205f7d9c8ee6bd7c3ac6968bab5576f4c13a0d4944a2acb45d57356393b5d47'},
+    'epoch_provider': {'bytes': 18295, 'sha256': '084e643f6836a12e58f477a88df9cc84323004aae68e322d366f6ac60de6a25b'},
     'epoch_visual': {'bytes': 15668, 'sha256': '5c974b5e9c853e3a35f4d1d54d12a4a001b8deb629d91bd3aa05826f7fd42e67'},
     'reasoning_provider': {'bytes': 10359, 'sha256': '02f30555f6c0ec317581d88e9bbed9d481396f5c0d668f574ea6d6bb6c6d3e77'},
     'reasoning_bindings': {'bytes': 487, 'sha256': '323406a52b294027a96cb1163c079f6632bb02230b3d6352580bd57f67da7e89'},
@@ -147,8 +147,9 @@ class Adapter:
             context = ReplyContext(model, budget)
             return context.response(raw, token_bound)
 
-        def config_value(current_runtime, session, knowledge, budget):
-            value = epoch.config_value(current_runtime, session, knowledge, budget)
+        def config_value(current_runtime, session, knowledge, budget, *, comparison_scope=None):
+            value = epoch.config_value(current_runtime, session, knowledge, budget,
+                                       comparison_scope=comparison_scope)
             value['reasoning_compatibility'] = json.loads(encode(selected))
             return value
 
@@ -199,8 +200,9 @@ class Adapter:
         return self.__run(self.__runtime, packet, knowledge, budget, custody_root,
                           credential, input_token_bound, **kwargs)
 
-    def audit_session(self, session_root, packet, knowledge):
-        return self.__audit(session_root, packet, self.__runtime, knowledge)
+    def audit_session(self, session_root, packet, knowledge, *, comparison_scope=None):
+        return self.__audit(session_root, packet, self.__runtime, knowledge,
+                            comparison_scope=comparison_scope)
 
 
 def bind(epoch_provider, reasoning_provider, runtime, *, execution_policy, reasoning_effort):

@@ -8,9 +8,42 @@ Task-trained models are permitted tools in separately declared richer-informatio
 
 Omitting claim_matched_information, or passing False, preserves declared-bundle preparation/execution under the previous source, input, exposure and closure checks. It does not require a new matched-access audit, and audit presence alone never implies a matching claim. Default prepare_programme(...) and checked_prepared(prepared) remain usable. Ordinary image/asset boundary approval still comes from the existing external exposure mechanism; this source does not qualify an image or native execution.
 
-Set claim_matched_information=True explicitly on preparation, trusted runtime loading, visual collection and the pair request only when claiming the strict matched supplied-information comparison. This requires one exact operator-selected matched_access_audit descriptor outside participant outputs. The immutable comparison_scope records the flag and, for strict mode, the audit pin. It is frozen into PREPARED/PROGRAMME, programme phase evidence, visual records, both arm collections and the protected report. Both arm scopes must equal the selected pair scope. A programme prepared or executed as ordinary cannot later become strict merely by changing scorer configuration or adding an audit pointer. The actual admit_phase path rejects that frozen-claim mismatch before opening audit/request/receipt/output operands. Visual records absent a scope remain ordinary; strict visual collection requires explicit matching record scope. This visual scope is a trusted wrapper classification made after the session: it is not frozen in existing provider CONFIG/END/request evidence. The unchanged audit_session independently verifies the actual restricted-viewer access, knowledge declaration, target custody and first final. Programme scope, in contrast, is frozen before target execution through the definition and request source binding.
+Set claim_matched_information=True explicitly on preparation, trusted runtime loading, visual collection and the pair request only when claiming the strict matched supplied-information comparison. This requires one exact operator-selected matched_access_audit descriptor outside participant outputs. The immutable comparison_scope records the flag and, for strict mode, the audit pin. It is frozen into PREPARED/PROGRAMME, programme phase evidence, visual records, both arm collections and the protected report. Both arm scopes must equal the selected pair scope. A programme prepared or executed as ordinary cannot later become strict merely by changing scorer configuration or adding an audit pointer. The actual admit_phase path rejects that frozen-claim mismatch before opening audit/request/receipt/output operands. Visual records absent a scope remain ordinary; strict visual collection requires explicit matching record scope. By default this visual scope remains a trusted wrapper classification made after the session: legacy provider CONFIG/END/request evidence does not freeze it. The auditor independently verifies the restricted-viewer access, knowledge declaration, target custody and first final. Programme scope is frozen before target execution through the definition and request source binding. The separately selected prospective mode below adds a pre-request visual scope binding; it does not retrospectively upgrade legacy sessions.
 
 Both coordinator and fresh grader independently check public scope/evidence before private truth. Unknown LLM pretraining remains a reported limitation, not a prerequisite for construction or ordinary descriptive evaluation. No AI win, candidate success or observed improvement is required to finish infrastructure. Hidden-pretraining, internal-weight identity, matched-agent and scientific qualification remain false; strict supplied-information review does not prove pure tools-only causality.
+
+## Optional pre-request visual scope binding
+
+For a new session, explicitly pass the selected plain `comparison_scope` to
+`epoch_provider.run_epoch(...)`, or to the selected reasoning adapter's
+`run_epoch(...)`. Obtain it from `matched_access.comparison_scope(...)` using the
+same trusted operator selection as collection and paired admission. It contains
+`claim_matched_information` and either the strict audit's byte count/SHA-256 or
+`None` for ordinary scope; it contains no audit path or audit body.
+
+This opts into `sleep007_epoch_visual_config_v2` with
+`scope_binding="pre_request_config_v1"`. The provider validates and copies the
+scope into CONFIG before rendering, token callbacks or the first request. The
+existing HTTP/event/END config-pin chain binds that choice without adding it to
+the model prompt or changing permitted observations. The provider validates pin
+shape, not the external review's facts; strict collection and paired admission
+still authenticate the selected audit and its source/knowledge lineage.
+
+Add `visual_scope_binding="pre_request_config_v1"` to each visual wrapper record,
+select that same keyword in `collect_visual(...)`, and put it in the pair request.
+The collector and both public admission passes require the selected policy,
+replay every session against the operator-selected scope, and preserve the policy
+in the collection and protected report evidence. Missing/changed scope, a
+substituted audit pin, mixed legacy/new policies or a legacy session with a new
+wrapper label is refused. `audit_session(..., comparison_scope=scope)` explicitly
+selects this replay; omitted scope selects the legacy configuration format.
+
+Legacy ordinary and strict wrapper classifications remain valid under their
+existing trust boundary. They do not gain the new pre-request guarantee.
+Historical source-pinned sessions require their retained original source/runtime
+for replay; updating current source pins does not rewrite old receipts. The new
+chain records ordering under the trusted implementation. It is not independent
+timestamping, hostile-host immutability or scientific qualification.
 
 ## Strict review trust boundary
 
@@ -36,4 +69,6 @@ The pinned request fields are schema="sleep007_epoch_projection_staging_v1", sou
 
 ## Public controls
 
-The migrated ProgrammeControls cover ordinary default preparation and exact mounts/resources, explicit strict missing-audit refusal, ordinary-to-strict receipt-promotion refusal with a guarded generated canary, and both protected public entries. They use actual maintained functions and no accepted-image fixture. Unrelated legacy contract/visual tests are preserved but are not replayed by this preparation. Consult the separate frozen campaign and result review for observed outcomes. Source and fixture completion do not imply model performance, native runtime qualification or scientific readiness.
+The earlier matched-access preparation covered ordinary default preparation and exact mounts/resources, explicit strict missing-audit refusal, ordinary-to-strict receipt-promotion refusal with a guarded generated canary, and both protected public entries. It preserved the unrelated contract/visual tests without replaying them in that preparation.
+
+The current epoch suite retains its nine existing methods and adds six scope-commitment controls. Those six exercise maintained provider run/replay and admission code with generated session/transport objects; the reasoning-forwarding check also substitutes donor-identity authentication. They cover pre-request copying, legacy four-argument wrapper compatibility, policy/audit substitutions, legacy-session promotion, collection/report-policy forwarding and unchanged wire bytes. They do not establish native rendering, authentic transport, accepted strict audits or the separate native reasoning suite. Consult retained run evidence for observed outcomes. Source and fixture completion do not imply model performance, native runtime qualification or scientific readiness.

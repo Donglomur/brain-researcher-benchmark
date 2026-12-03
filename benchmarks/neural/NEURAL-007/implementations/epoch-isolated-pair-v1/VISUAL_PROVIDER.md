@@ -95,6 +95,28 @@ The complete-arm collector additionally requires all original targets, unique
 target sessions/response identities, person boundaries and the paired numerical
 projection. A per-target helper success is not complete-arm admission.
 
+## Optional scope commitment for new sessions
+
+The keyword `comparison_scope=scope` on `run_epoch` and `audit_session` selects
+CONFIG v2 with `scope_binding="pre_request_config_v1"`. The scope is the exact
+ordinary/strict claim and, for strict mode, selected audit byte count/SHA-256.
+It is defensively copied into CONFIG before the first token callback or request.
+All existing custody records bind that CONFIG pin. Model request bytes and neural
+observations are unchanged. Pin validation alone does not authenticate the audit's
+review findings; the complete collector and paired admission retain that check.
+
+Select `visual_scope_binding="pre_request_config_v1"` in each wrapper record,
+`collect_visual`, and the pair request. Replay receives the expected scope from
+this operator selection; it never infers authorization from saved CONFIG. A
+changed audit pin, changed claim, mixed policy or legacy-session promotion fails.
+The protected report preserves the selected policy in its evidence.
+
+Omitting the new selection retains the legacy configuration format and trusted
+post-session wrapper classification, including legacy strict classifications.
+Old source-pinned sessions remain tied to their retained source/runtime. No
+historical receipt gains a stronger guarantee through relabelling. This is a
+trusted execution-order binding, not independent timestamping or an AI result.
+
 ## Custody and finite resources
 
 A session directory contains CONFIG.json, END.json, events/ and turns/.
