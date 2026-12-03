@@ -92,6 +92,16 @@ def validate_map(value, name):
     return [vector(row, f"{name} node") for row in nodes]
 
 
+def standardized_feature(value, mean, std):
+    """Preserve finite subtraction; rescale an overflowing difference first."""
+    difference = value - mean
+    if math.isfinite(difference):
+        return difference / std
+    # Finite operands can overflow only when their signs oppose. Dividing
+    # first avoids that intermediate overflow without introducing cancellation.
+    return value / std - mean / std
+
+
 def validate_packet(packet, *, require_source_population=True):
     keys(packet, ["schema", "task_id", "source_run", "feature_names", "feature_space",
                   "reference_mean", "reference_std", "feature_weights", "source_map",
@@ -124,7 +134,7 @@ def validate_packet(packet, *, require_source_population=True):
         records.add(record)
         require(unit["area"] == area_of(unit["region"]), "source area/region join differs")
         values = vector(unit["features"], "unit features")
-        z = tuple((v - m) / s for v, m, s in zip(values, mean, std))
+        z = tuple(standardized_feature(v, m, s) for v, m, s in zip(values, mean, std))
         require(all(math.isfinite(x) for x in z), "standardization overflow")
         standardized.append(z)
     unique_areas = {u["area"] for u in units}

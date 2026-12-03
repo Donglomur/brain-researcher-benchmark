@@ -55,6 +55,27 @@ class MeanOverflowControls(unittest.TestCase):
         self.assertEqual(result["panels"]["ED2d"]["PFC"]["candidate"]["median"], 1e308)
         self.assertEqual(result["panels"]["ED2d"]["MO"]["candidate"]["median"], 0.)
 
+    def test_complete_population_finite_standardization_survives_subtraction_overflow(self):
+        packet = complete_packet(pfc_value=1e308, other_value=1e308)
+        packet["reference_mean"][0] = -1e308
+        packet["reference_std"][0] = 1e308
+        packet["source_map"]["prototypes"] = [[1., 0., 0.], [3., 0., 0.]]
+        candidate = {"topology": "hex", "kshape": [1, 2],
+                     "prototypes": [[2., 0., 0.], [2., 0., 0.]]}
+        exact_z = float((Fraction(1e308) - Fraction(-1e308)) / Fraction(1e308))
+        self.assertEqual(exact_z, 2.)
+        result = q.score(packet, candidate)
+        self.assertEqual(result["n_units"], 19186)
+        self.assertEqual(result["diagnostic_all_unit_mean"],
+                         {"source": abs(exact_z - 1.), "candidate": 0.})
+        for regions in result["panels"].values():
+            for region in regions.values():
+                self.assertEqual(region["source"]["median"], 1.)
+                self.assertEqual(region["candidate"]["median"], 0.)
+                self.assertEqual(region["candidate_minus_source_median"], -1.)
+        self.assertEqual(result["qualification"], "arithmetic_component_only")
+        self.assertIsNone(result["paper_win"])
+
     def test_ordinary_complete_population_retains_original_mean(self):
         packet = complete_packet(pfc_value=3., other_value=7.)
         candidate = {"topology": "hex", "kshape": [1, 2], "prototypes": [[1., 0., 0.]] * 2}

@@ -85,3 +85,12 @@ that maximum. Region-wise quantiles, source support and scientific scope are
 unchanged. `test_mean_overflow.py` exercises generated complete 19,186-unit
 panels with finite extreme candidate distances, unequal groups and ordinary
 values; these controls are not authentic source execution.
+
+Standardization preserves the original subtraction-then-division arithmetic
+whenever the subtraction is finite. If opposite-sign finite feature and mean
+values overflow during subtraction, it divides each by the frozen source
+standard deviation before subtracting. This retains finite standardized values
+such as `(1e308 - (-1e308)) / 1e308 = 2`; a nonfinite final standardized value
+is still refused. Generated controls cover both signs, exact cancellation,
+genuine overflow, and the complete source-population count interface. They do
+not establish that extreme values occur in authenticated neural inputs.

@@ -120,6 +120,48 @@ class QErrorControls(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.score(candidate=candidate)
 
+    def test_negative_standardization_survives_intermediate_overflow(self):
+        packet = fixture()
+        packet["reference_mean"][0] = 1e308
+        packet["reference_std"][0] = 1e308
+        for unit in packet["units"]:
+            unit["features"][0] = -1e308
+        packet["source_map"]["prototypes"] = [[-3, 0, 0], [-1, 0, 0]]
+        candidate = {"topology": "hex", "kshape": [1, 2],
+                     "prototypes": [[-2, 0, 0], [-2, 0, 0]]}
+        # (-a - a) / a = -2, so the source error is 1 and candidate error 0.
+        result = self.score(packet, candidate)
+        self.assertEqual(result["diagnostic_all_unit_mean"], {"source": 1., "candidate": 0.})
+        for regions in result["panels"].values():
+            for region in regions.values():
+                self.assertEqual(region["source"]["median"], 1.)
+                self.assertEqual(region["candidate"]["median"], 0.)
+
+    def test_finite_subtraction_precedes_potentially_overflowing_division(self):
+        for sign in (-1, 1):
+            with self.subTest(sign=sign):
+                packet = fixture()
+                packet["reference_mean"][0] = sign * 1e308
+                packet["reference_std"][0] = 1e-308
+                for unit in packet["units"]:
+                    unit["features"][0] = sign * 1e308
+                # Equal inputs cancel exactly; dividing each first would be inf - inf.
+                result = self.score(packet)
+                self.assertEqual(result["diagnostic_all_unit_mean"],
+                                 {"source": 0., "candidate": 0.})
+
+    def test_genuinely_overflowing_standardization_is_still_refused(self):
+        for value, mean, std in [(1e308, -1e308, 1.),
+                                 (-1e308, 1e308, 1.),
+                                 (1e308, 0., 1e-308)]:
+            with self.subTest(value=value, mean=mean, std=std):
+                packet = fixture()
+                packet["reference_mean"][0] = mean
+                packet["reference_std"][0] = std
+                packet["units"][0]["features"][0] = value
+                with self.assertRaisesRegex(ValueError, "standardization overflow"):
+                    self.score(packet)
+
     def test_source_anatomy_preserves_hippocampus_and_thalamus(self):
         self.assertEqual(q.area_of("CA1"), "CA1")
         self.assertEqual(q.area_of("MOs6a"), "MOs")
