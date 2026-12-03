@@ -16,7 +16,7 @@ import types
 
 
 LEGACY_PATH = Path(__file__).resolve().parents[1] / 'initial-evaluator-v1' / 'evaluator.py'
-LEGACY_SHA256 = 'b9b2bbc0582fc3a8a3bfb89a8317c06a2fc19c7a00a5e4c7c84bf8f8dca7cc0d'
+LEGACY_SHA256 = '319bbcb52308dd06458cf53119acb5c30d3cd33bbb2c11b6ddc18c3ae3bbe716'
 REFERENCE_SCHEMA = 'neural072-fixed-comparators/v2'
 CANDIDATE_SCHEMA = 'neural072-contextual-predictions/v2'
 COMPARATORS = ('nuisance', 'lexical')
@@ -154,7 +154,7 @@ def score(protocol, cases, test_targets, candidate, reference_bytes, expected_re
         sse = {arm: None for arm in legacy.ARMS}
         for rid in cell['runs']:
             y = ys[rid]
-            run_sst = ((y - y.mean(axis=0)) ** 2).sum(axis=0)
+            run_sst = legacy.run_centered_sst(y)
             sst = run_sst if sst is None else sst + run_sst
             for arm in legacy.ARMS:
                 run_sse = ((y - arrays[rid][arm]) ** 2).sum(axis=0)

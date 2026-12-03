@@ -13,7 +13,7 @@ import types
 
 
 SCORER_PATH = Path(__file__).resolve().parents[1] / 'fixed-comparator-v2' / 'evaluator.py'
-SCORER_SHA256 = 'e1ee185ae05d231408c4c2156aa8b816a1f0bd93e7a237a0812852996a2613c6'
+SCORER_SHA256 = '1ed001e4ce32e16bb7755b2ea565c32ae0d3c12439fb0725073bfe9becc89ce4'
 _source = SCORER_PATH.read_bytes()
 if hashlib.sha256(_source).hexdigest() != SCORER_SHA256:
     raise RuntimeError('NEURAL-072 fixed-comparator source pin mismatch')
