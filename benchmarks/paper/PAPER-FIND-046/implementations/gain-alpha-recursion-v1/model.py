@@ -116,8 +116,15 @@ def first_passes(state):
         kappa, rpe = pass_states(rewards, state["starts"], alpha, 1.0)
         ordered = sorted(kappa)
         middle = len(ordered) // 2
-        initial = (ordered[middle] if len(ordered) % 2 else
-                   finite((ordered[middle - 1] + ordered[middle]) / 2.0, "median"))
+        if len(ordered) % 2:
+            initial = ordered[middle]
+        else:
+            left, right = ordered[middle - 1], ordered[middle]
+            total = left + right
+            # Keep ordinary and subnormal rounding; halve first only when
+            # the intermediate sum overflows despite a finite midpoint.
+            initial = finite(total / 2.0 if math.isfinite(total) else
+                             left / 2.0 + right / 2.0, "median")
         answer[alpha] = {"kappa": kappa, "rpe": rpe, "median_kappa": initial}
     return answer
 

@@ -134,7 +134,7 @@ assert MATLAB percentile parity.
 python3 -B -m unittest discover -s tests -v
 ```
 
-The public component needs explicit CI enrollment before integration. No
+Generated controls are enrolled in `parallel-source-controls.v1.json` as `PAPER-FIND-046.command-02`. This enrollment does not establish authentic-data execution or scientific qualification. No
 authentic array, MATLAB process, model fit or new scientific run was performed.
 Native source preprocessing, source membership, native percentile receipts and
 independent numerical parity remain gates. Supplied `BestFits`, the Figure 3
