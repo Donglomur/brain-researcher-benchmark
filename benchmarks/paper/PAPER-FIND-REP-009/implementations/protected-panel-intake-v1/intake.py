@@ -54,7 +54,7 @@ def keys(value, expected, message):
     need(type(value) is dict and set(value) == set(expected), message)
 
 
-def strict_json(raw, cap):
+def strict_json(raw, cap, *, exact_floats=False):
     need(type(raw) is bytes and 0 < len(raw) <= cap, "bounded immutable JSON bytes")
 
     def pairs(items):
@@ -67,8 +67,9 @@ def strict_json(raw, cap):
     def real(token):
         value = float(token)
         need(math.isfinite(value), "finite JSON number")
-        need(value != 0 or Decimal(token) == 0, "nonzero floating literal underflow")
-        return value
+        literal = Decimal(token)
+        need(value != 0 or literal == 0, "nonzero floating literal underflow")
+        return literal if exact_floats else value
 
     try:
         return json.loads(raw.decode("utf-8", "strict"), object_pairs_hook=pairs,
@@ -200,7 +201,7 @@ def admit(manifest_raw, expected_manifest_sha256, panel_blobs, operator_closures
              and type(closure["exit_code"]) is int and closure["exit_code"] == 0
              and closure["output_sha256"] == body_sha and pin(closure["receipt_sha256"]),
              "operator-observed successful closure and complete output identity")
-        value = strict_json(raw, PANEL_CAP)
+        value = strict_json(raw, PANEL_CAP, exact_floats=True)
         keys(value, ("schema", "task_id", "manifest_sha256", "panel_id", "program_sha256", "cells"),
              "exact target-free prediction envelope")
         need(value["schema"] == "thalamus_3c_protected_predictions_v1" and value["task_id"] == TASK
@@ -218,9 +219,10 @@ def admit(manifest_raw, expected_manifest_sha256, panel_blobs, operator_closures
                  and cell["held_trial_ids"] == list(trial_ids), "exact ordered original held-trial support")
             values = cell["probability_randomised"]
             need(type(values) is list and len(values) == len(trial_ids)
-                 and all(type(x) in (int, float) and 0 <= x <= 1 and math.isfinite(x) for x in values),
+                 and all(type(x) in (int, Decimal) and 0 <= x <= 1 and math.isfinite(x) for x in values),
                  "complete finite Randomised probability vector")
-            probabilities.append(tuple(values))
+            # Check the exact JSON domain before binary64 rounding can hide values above one.
+            probabilities.append(tuple(float(x) if type(x) is Decimal else x for x in values))
         admitted.append((panel_id, spec["role"], tuple(probabilities)))
         commitments.append((panel_id, body_sha))
         closures.append((panel_id, closure["receipt_sha256"]))

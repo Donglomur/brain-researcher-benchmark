@@ -42,8 +42,10 @@ Every prediction body uses `thalamus_3c_protected_predictions_v1`, commits to
 the same manifest and its precommitted program, and contains all 34 cells with
 the exact ordered held-trial IDs and finite Randomised probabilities. Candidate
 labels, scores, extra fields, omitted cells, changed order and selective support
-are rejected. Candidate and author probabilities need not agree. Complete
-submissions are detached into immutable tuples, preserving each trial and panel.
+are rejected. Probability literals are checked against [0, 1] as exact decimals
+before conversion to binary64, so rounding cannot admit a literal above one.
+Candidate and author probabilities need not agree. Complete submissions are
+detached into immutable tuples, preserving each trial and panel.
 
 `operator_closures` is a trusted operator argument, never a contestant claim.
 Each record binds the named producer, successful observed closure, exit code,
@@ -121,11 +123,12 @@ Memory/thread/process isolation and a deployed runner are not supplied here.
 
 ## Validation and integration
 
-Run `python3 -I -S -B test_intake.py` from this directory. Twenty-eight generated
+Run `python3 -I -S -B test_intake.py` from this directory. Twenty generated
 controls exercise the full 34-cell shape, both information conditions, omitted
 late shuffle output, exact trial alignment, label rejection, invalid numerics,
 immutable output, closure/hash failures, original support guards, and one-call
-private derivation ordering. Ten additional controls cover complete paired arms,
+private derivation ordering, and exact probability-domain boundaries. Ten additional
+controls cover complete paired arms,
 individually valid mismatched observations/splits/animal joins, reference-family
 changes, independent candidate methods and prediction values, late arm failures,
 canonical JSON, preserved shuffle repetitions and one-call paired derivation.
@@ -136,7 +139,7 @@ The `thalamus17-artifact-delivery-source` job checks only the historical
 fixed-reference package. This component is enrolled separately as
 `PAPER-FIND-REP-009.command-01` in
 `benchmarks/integrity/parallel-source-controls.v1.json` (group `stdlib-a`).
-The sole integrator must update that command's expected test count from 18 to 28
+The sole integrator must update that command's expected test count from 28 to 30
 and refresh current source ownership identities for the reviewed changed files.
 No canonical task contract, central policy, published readiness or legacy source
 pin is changed by this additive component.
