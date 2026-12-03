@@ -88,22 +88,21 @@ def verify_selection_values(a, admitted, targets, budget):
     This reads only already captured predictions, never refits or changes a
     selection. All 25 configurations and both independent banks are checked.
     """
-    from selection_worker import choose
+    from selection_worker import InnerSSE, choose
     from contracts import CONFIGS
     records = admitted['records']['references']; limits = admitted['limits']
     for (impl,endpoint,view,person,held),value in admitted['selections'].items():
-        sums = {c:[] for c in CONFIGS}; counts = {c:0 for c in CONFIGS}
+        limits.reserve('allocation_bytes', len(CONFIGS)*4096)
+        sums = {c:InnerSSE() for c in CONFIGS}; counts = {c:0 for c in CONFIGS}
         for row in value['consumer_rows']:
             budget.tick(); d = row['day']; ordinal = row['configuration']
             actual = records[row['prediction_operation']]
             desc = host_descriptor(primitive(actual['joined']['tree']['projected'],impl),actual['produced'])
             pred = load(desc,[a['roots']['reference']],limits); y = targets[(person,d,endpoint)]
             need(pred.shape == y.shape, 'complete inner labels and predictions')
-            limits.reserve('work',len(y)*4)
-            sse = math.fsum((float(t)-float(p))**2 for t,p in zip(y,pred))
-            need(math.isfinite(sse), 'finite independent selection SSE')
-            sums[ordinal].append(sse); counts[ordinal] += len(y)
-        scores = {c:{'sse':math.fsum(sums[c]),'n':counts[c]} for c in CONFIGS}
+            limits.reserve('work',len(y)*16)
+            sums[ordinal].add(zip(y,pred)); counts[ordinal] += len(y)
+        scores = {c:{'sse':sums[c].total(),'n':counts[c]} for c in CONFIGS}
         need(all(x['n'] > 0 for x in scores.values()), 'complete nonempty total inner selection')
         selected,strongest = choose(scores)
         need(value['scores'] == scores and value['selected'] == selected and value['strongest'] == strongest,

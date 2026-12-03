@@ -25,7 +25,13 @@ complete endpoint. Negative R² remains negative.
   distinct totals to the same binary64 MSE and select a worse configuration or
   family under the tie rule. Exact SSE ties retain the declared ordering. The
   selector also requires all 25 configurations to have the same positive event
-  count and finite, nonnegative SSE. No authentic reference selection was rerun.
+  count and finite, nonnegative SSE. Its shared inner-SSE accumulator recovers
+  positive squared residuals lost to binary64 underflow across all validation
+  days, preserving the ordinary per-day/total compensated reduction. A positive
+  complete SSE that still rounds to zero is refused, never treated as an exact
+  tie. Target-last verification applies the same rule. The selector and verifier
+  reserve additional scalar accumulator storage and work; full-study resource
+  qualification remains required. No authentic reference selection was rerun.
 
 - `admission.py` is a successor copy of the existing admission module with one
   change: it retains the already authenticated candidate raw descriptor. Every

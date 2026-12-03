@@ -14,6 +14,7 @@ sys.path[:0] = [str(HERE), str(ORIGINAL)]
 import grade
 from contracts import DAY_COUNTS, ENDPOINTS, FAMILIES, PEOPLE, cells
 from endpoint_metrics import finite_mean, paired_day_score, person_score
+import selection_worker
 from selection_worker import choose
 from contracts import CONFIGS
 
@@ -113,7 +114,81 @@ def predecessor_choose(scores):
     return module.choose(scores)
 
 
+def inner_selection_fixture(residual):
+    days = [1, 2]
+    targets = {str(day): {'array': {'path': f'target-{day}'}, 'ids': [f'{day}-0', f'{day}-1']}
+               for day in days}
+    arrays = {f'target-{day}': Array([0., 0.]) for day in days}
+    rows = []
+    for configuration in CONFIGS:
+        for day in days:
+            path = f'{configuration}-{day}'
+            prediction = residual if configuration == 'R00' else (0. if configuration == 'R01' else 1.)
+            arrays[path] = Array([prediction, prediction])
+            rows.append({'configuration': configuration, 'day': day,
+                         'ids': targets[str(day)]['ids'], 'projected': {'path': path},
+                         'prediction_operation': path})
+    return {'scope': {}, 'held_day': 3, 'validation_days': days, 'targets': targets, 'rows': rows}, arrays
+
+
+def run_inner_selection(request, arrays):
+    with patch.object(selection_worker, 'start', return_value=(request, Meter(), Meter(), Path('/generated'))), \
+         patch.object(selection_worker, 'load', side_effect=lambda desc, roots, limits: arrays[desc['path']]), \
+         patch.object(selection_worker, 'publish', return_value={}) as published, \
+         patch.object(selection_worker, 'finish'), patch.object(selection_worker, 'failure'):
+        selection_worker.run({})
+        return json.loads(published.call_args.args[1])
+
+
+def verify_inner_selection(request, arrays, value):
+    records = {row['prediction_operation']: {'joined': {'tree': {'projected': row['projected']}}, 'produced': {}}
+               for row in request['rows']}
+    targets = {('01', day, 'angle'): arrays[f'target-{day}'] for day in request['validation_days']}
+    admitted = {'records': {'references': records}, 'limits': Meter(),
+                'selections': {('r1', 'angle', 'C', '01', 3): value}}
+    with patch.object(grade, 'primitive', side_effect=lambda desc, impl: desc), \
+         patch.object(grade, 'host_descriptor', side_effect=lambda desc, produced: desc), \
+         patch.object(grade, 'load', side_effect=lambda desc, roots, limits: arrays[desc['path']]):
+        grade.verify_selection_values({'roots': {'reference': '/generated'}}, admitted, targets, Meter())
+
+
 class SelectionControls(unittest.TestCase):
+    def test_selection_and_verifier_recover_cross_day_underflow(self):
+        request, arrays = inner_selection_fixture(2. ** -538)
+        value = run_inner_selection(request, arrays)
+        # Four squares of 2^-538 total exactly 2^-1074; each two-row day
+        # alone rounds to zero. The later perfect configuration must win.
+        self.assertEqual(value['scores']['R00'], {'sse': 2. ** -1074, 'n': 4})
+        self.assertEqual(value['scores']['R01'], {'sse': 0., 'n': 4})
+        self.assertEqual(value['selected']['R'], 'R01')
+        verify_inner_selection(request, arrays, value)
+        value['scores']['R00']['sse'] = 0.
+        with self.assertRaisesRegex(ValueError, 'actual train-only complete inner selection values'):
+            verify_inner_selection(request, arrays, value)
+
+    def test_selection_and_verifier_refuse_unrepresentable_positive_total(self):
+        request, arrays = inner_selection_fixture(2. ** -600)
+        with self.assertRaisesRegex(ValueError, 'representable complete inner SSE'):
+            run_inner_selection(request, arrays)
+        stale = {'consumer_rows': request['rows'], 'scores': selection_scores(n=4),
+                 'selected': {}, 'strongest': 'R'}
+        with self.assertRaisesRegex(ValueError, 'representable complete inner SSE'):
+            verify_inner_selection(request, arrays, stale)
+
+    def test_exact_zero_inner_sse_keeps_declared_tie_order(self):
+        request, arrays = inner_selection_fixture(0.)
+        value = run_inner_selection(request, arrays)
+        self.assertEqual(value['scores']['R00']['sse'], 0.)
+        self.assertEqual(value['selected']['R'], 'R00')
+        verify_inner_selection(request, arrays, value)
+
+    def test_ordinary_inner_sse_retains_day_reductions(self):
+        total = selection_worker.InnerSSE()
+        total.add([(0., 3.), (0., 4.)])
+        total.add([(0., 12.)])
+        self.assertEqual(total.days, [25., 144.])
+        self.assertEqual(total.total(), 169.)
+
     def test_division_tie_must_not_replace_minimum_sse_configuration(self):
         scores = selection_scores()
         scores['R00']['sse'] = 1.5000000000000004
