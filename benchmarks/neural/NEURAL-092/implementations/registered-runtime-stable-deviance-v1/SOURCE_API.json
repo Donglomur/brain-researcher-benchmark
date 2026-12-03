@@ -300,6 +300,11 @@
           "line": 13,
           "name": "deviance_term",
           "signature": "y, mu, calls=None"
+        },
+        {
+          "line": 75,
+          "name": "finite_mean",
+          "signature": "values, count"
         }
       ],
       "imports": [
@@ -390,32 +395,32 @@
     {
       "definitions": [
         {
-          "line": 11,
+          "line": 12,
           "name": "admit_prediction",
           "signature": "value, meta, info"
         },
         {
-          "line": 18,
+          "line": 19,
           "name": "matched_indices",
           "signature": "meta, pair"
         },
         {
-          "line": 34,
+          "line": 35,
           "name": "mean",
           "signature": "values"
         },
         {
-          "line": 40,
+          "line": 39,
           "name": "difference",
           "signature": "left, right"
         },
         {
-          "line": 46,
+          "line": 45,
           "name": "score_session",
           "signature": "meta, reference, candidate, query_counts, host, calls"
         },
         {
-          "line": 74,
+          "line": 73,
           "name": "aggregate_panel",
           "signature": "sessions, expected_session_to_mouse"
         }
@@ -428,7 +433,8 @@
         "from .authority import require_live",
         "from .constants import AREAS, MODELS, MATCH_BINS, CONTRASTS",
         "from .features import validate_counts",
-        "from .solver import frozen_deviance"
+        "from .solver import frozen_deviance",
+        "from .poisson_deviance import finite_mean"
       ],
       "path": "gain/scoring.py"
     },
@@ -500,7 +506,7 @@
         "from dataclasses import dataclass",
         "import math",
         "from .authority import require_live",
-        "from .poisson_deviance import deviance_term as stable_deviance_term",
+        "from .poisson_deviance import deviance_term as stable_deviance_term, finite_mean",
         "from .constants import MAX_UPDATES, LINE_ATTEMPTS, ARMIJO, GRADIENT_TOL"
       ],
       "path": "gain/solver.py"

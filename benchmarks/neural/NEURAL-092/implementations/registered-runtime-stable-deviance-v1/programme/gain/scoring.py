@@ -7,6 +7,7 @@ from .authority import require_live
 from .constants import AREAS,MODELS,MATCH_BINS,CONTRASTS
 from .features import validate_counts
 from .solver import frozen_deviance
+from .poisson_deviance import finite_mean
 
 def admit_prediction(value,meta,info):
     if type(value)is not dict or set(value)!={'session_id','unit_ids','query_ids','means'}:raise ValueError('closed candidate prediction carrier')
@@ -33,9 +34,7 @@ def matched_indices(meta,pair):
 
 def mean(values):
     if not values or any(v is None for v in values):return None
-    value=sum(values)/len(values)
-    if not math.isfinite(value):raise ArithmeticError('aggregate overflow; no clipping')
-    return value
+    return finite_mean(values,len(values))
 
 def difference(left,right):
     if left is None or right is None:return None

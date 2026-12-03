@@ -48,7 +48,7 @@ def parse(body):
 def inspect_definition():
  resolution=parse(read(ROOT/'INSTALLED_SOURCE_RESOLUTION.json'))
  require(resolution['schema']=='n092-v4-stable-deviance-central-source-resolution-v1','selected V4 source schema')
- require(resolution['role_count']==50 and resolution['role_bytes']==254609 and len(resolution['files'])==50,'complete selected50 source roles')
+ require(resolution['role_count']==50 and resolution['role_bytes']==255664 and len(resolution['files'])==50,'complete selected50 source roles')
  source=parse(read(ROOT/'SOURCE_MANIFEST.json',resolution['source_manifest']))
  require(source['schema']=='neural092-complete-host-source-v4-stable-deviance-v1'and all(source[k]is False for k in('source_complete','runnable','research_qualified')),'original inactive flags')
  expected={(r['path'],r['bytes'],r['sha256'])for r in source['roles']}
@@ -60,7 +60,7 @@ def inspect_definition():
   require(row['installed_relative']=='programme/'+row['original_relative'],'unchanged original source layout')
   body=read(ROOT/relative(row['installed_relative']),row);total+=len(body)
   if row['original_relative'].endswith('.py'):python_roles[row['original_relative']]=row
- require(total==254609,'complete source extent')
+ require(total==255664,'complete source extent')
  contracts={(r['path'],r['bytes'],r['sha256'])for r in source['contracts']}
  require(len(contracts)==len(resolution['contracts'])==4,'all four original norms')
  require(contracts=={(r['original_relative'],r['bytes'],r['sha256'])for r in resolution['contracts']},'exact norm inverse')

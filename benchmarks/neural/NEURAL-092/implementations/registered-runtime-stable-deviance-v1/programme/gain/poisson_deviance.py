@@ -70,3 +70,29 @@ def deviance_term(y, mu, calls=None):
     if not math.isfinite(value) or value < 0:
         raise ArithmeticError('deviance outside finite nonnegative float64 range')
     return value
+
+
+def finite_mean(values, count):
+    """Stream the exact mean of finite binary64 values, rounding only at return.
+
+    Sum integer multiples of2**-1074 to preserve subnormals and avoid transient
+    overflow. The accumulator uses at most2098+ceil(log2(count)) magnitude bits;
+    no input-sized list is retained. Integer work still requires independent
+    scientific resource qualification alongside the scalar kernel.
+    """
+    if type(count) is not int or count <= 0:
+        raise ValueError('positive complete mean support required')
+    total = 0
+    seen = 0
+    for value in values:
+        if not math.isfinite(value):
+            raise ArithmeticError('nonfinite mean input; no clipping')
+        numerator, denominator = value.as_integer_ratio()
+        total += numerator << (1075 - denominator.bit_length())
+        seen += 1
+    if seen != count:
+        raise ValueError('complete mean support required')
+    result = total / (count << 1074)
+    if not math.isfinite(result):
+        raise ArithmeticError('aggregate overflow; no clipping')
+    return result
