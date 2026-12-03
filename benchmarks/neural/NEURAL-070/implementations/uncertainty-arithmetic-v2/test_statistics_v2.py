@@ -95,6 +95,149 @@ class Arithmetic(unittest.TestCase):
             s._paired_mean([1, 2], [1])
 
 
+class CoordinateCentering(unittest.TestCase):
+    def test_single_outlier_large_offset_and_row_permutations(self):
+        # n-1 zeros and one unit outlier have SSE=1, SST=(n-1)/n.
+        # Hence the independent exact R2 oracle is -1/(n-1).
+        for rows in (4, 1102):
+            residual = np.zeros((rows, 2), dtype=np.float64)
+            residual[-1] = 1.0
+            offset = np.array([2.0 ** 52, -(2.0 ** 52)])
+            prediction = np.broadcast_to(offset, residual.shape).copy()
+            expected = float(Fraction(-1, rows - 1))
+            unshifted = s.coordinate_scores(residual, np.zeros_like(residual))
+            self.assertEqual(unshifted["status"], "defined")
+            for shift in (0, 1, rows // 2):
+                with self.subTest(rows=rows, shift=shift):
+                    target = np.roll(prediction + residual, shift, axis=0)
+                    result = s.coordinate_scores(target, prediction)
+                    self.assertEqual(result["status"], "defined")
+                    np.testing.assert_allclose(result["r2"], expected,
+                                               rtol=1e-11, atol=2e-15)
+                    np.testing.assert_allclose(result["r2"], unshifted["r2"],
+                                               rtol=1e-11, atol=2e-15)
+
+    def test_perfect_tiny_symmetric_targets_all_six_row_permutations(self):
+        # Let s=2**-540, r=2**53-2, q=r*s. The original mean is exactly
+        # zero, SSE=0 and SST=2*q*q, a normal value near 2**-973, so R2=1.
+        # Anchor centering can round its mean to (r-1)*s, creating a false
+        # middle residual s whose square 2**-1080 underflows in binary64.
+        q = math.ldexp(float(2 ** 53 - 2), -540)
+        exact_sst = 2 * Fraction(q) ** 2
+        self.assertGreater(float(exact_sst), np.finfo(np.float64).tiny)
+        target = np.array([[-q], [0.0], [q]], dtype=np.float64)
+        permutations = ((0, 1, 2), (0, 2, 1), (1, 0, 2),
+                        (1, 2, 0), (2, 0, 1), (2, 1, 0))
+        for order in permutations:
+            with self.subTest(order=order):
+                permuted = target[list(order)]
+                result = s.coordinate_scores(permuted, permuted.copy())
+                self.assertEqual(result["status"], "defined")
+                np.testing.assert_array_equal(result["r2"], np.array([1.0]))
+
+    def test_mixed_coordinates_keep_corrected_denominator_during_recovery(self):
+        # First column has SSE=1, SST=2/3 and R2=-1/2; the second has
+        # normal exact SST=2*q*q and perfect-prediction R2=1.
+        a = 2.0 ** 52
+        q = math.ldexp(float(2 ** 53 - 2), -540)
+        target = np.array([[a, -q], [a, 0.0], [a + 1.0, q]])
+        prediction = target.copy()
+        prediction[:, 0] = a
+        for order in ((0, 1), (1, 0)):
+            with self.subTest(column_order=order):
+                result = s.coordinate_scores(target[:, list(order)],
+                                             prediction[:, list(order)])
+                self.assertEqual(result["status"], "defined")
+                np.testing.assert_allclose(result["r2"], np.array([-0.5, 1.0])[list(order)],
+                                           rtol=1e-14, atol=2e-15)
+
+    def test_corrected_r2_overflow_cannot_fall_back_to_finite_legacy_score(self):
+        a = 2.0 ** 52
+        d = math.ldexp(4095.0, 500)
+        # D**2 is finite, but division by the correct SST=1101/1102
+        # overflows. Check the inequalities using exact supplied input values.
+        exact_sse = (Fraction(d) - Fraction(2 ** 52 + 1)) ** 2
+        exact_sst = Fraction(1101, 1102)
+        largest = Fraction(float(np.finfo(np.float64).max))
+        self.assertLess(exact_sse, largest)
+        self.assertGreater(exact_sse / exact_sst, largest)
+        target = np.full((1102, 1), a)
+        target[-1, 0] = a + 1.0
+        prediction = np.full_like(target, a)
+        prediction[-1, 0] = d
+        result = s.coordinate_scores(target, prediction)
+        self.assertEqual(result["status"], "undefined_arithmetic_range")
+        self.assertIsNone(result["r2"])
+
+    def test_ordinary_raw_r2_is_translation_invariant(self):
+        # Mean=7/2, SST=35, SSE=6, independently giving R2=29/35.
+        target = np.array([[0.0], [2.0], [4.0], [8.0]])
+        prediction = np.array([[1.0], [2.0], [3.0], [6.0]])
+        for offset in (0.0, 2.0 ** 52, -(2.0 ** 52)):
+            with self.subTest(offset=offset):
+                result = s.coordinate_scores(target + offset, prediction + offset)
+                self.assertEqual(result["status"], "defined")
+                np.testing.assert_allclose(result["r2"], float(Fraction(29, 35)),
+                                           rtol=1e-14, atol=0.0)
+
+    def test_full_video_score_reaches_all_cells_and_uncertainty_families(self):
+        metrics = importlib.import_module("n070.metrics")
+        target = np.full((1102, 1), 2.0 ** 52)
+        target[-1, 0] += 1.0
+        prediction = np.full_like(target, 2.0 ** 52)
+        expected = float(Fraction(-1, 1101))
+        improvement = float(Fraction(-1102, 1101))
+        scored = metrics.cell(target, {m: prediction for m in metrics.MODELS},
+                              {m: target for m in s.REFERENCE_MODELS})
+        self.assertEqual(scored["status"], "defined")
+        self.assertAlmostEqual(scored["primary"], expected, delta=2e-14)
+        cells = {(p, r): scored for p in s.PARTICIPANTS for r in s.ROIS}
+        report = metrics.complete_report(cells)
+        self.assertEqual(report["aggregate_status"], "defined")
+        self.assertEqual(report["cell_count"], 460)
+        self.assertAlmostEqual(report["aggregate"], expected, delta=2e-14)
+        for value in report["paired_improvement_aggregates"].values():
+            self.assertAlmostEqual(value, improvement, delta=2e-14)
+        targets = dict.fromkeys(cells, target)
+        candidates = {(p, r, s.PRIMARY): prediction for p, r in cells}
+        references = {(p, r, m): target for p, r in cells for m in s.REFERENCE_MODELS}
+        draw = s._score_draw(targets, candidates, references,
+                             list(range(10)), list(range(1102)))
+        self.assertEqual(draw["status"], "defined")
+        self.assertEqual(set(draw["values"]), set(s.FAMILIES))
+        for family, values in draw["values"].items():
+            self.assertEqual(set(values), set(s.ROIS))
+            oracle = expected if family == "primary_dynamic_R2" else improvement
+            for value in values.values():
+                self.assertAlmostEqual(value, oracle, delta=2e-14)
+        json.dumps(report, allow_nan=False)
+        json.dumps(draw, allow_nan=False)
+        # One constant coordinate must still make the full aggregate unavailable.
+        bad = metrics.cell(prediction, {m: prediction for m in metrics.MODELS},
+                           {m: prediction for m in s.REFERENCE_MODELS})
+        cells[s.PARTICIPANTS[0], s.ROIS[0]] = bad
+        refused = metrics.complete_report(cells)
+        self.assertEqual(refused["aggregate_status"], "unavailable_full_denominator")
+        self.assertIsNone(refused["aggregate"])
+
+    def test_existing_coordinate_refusal_policies_survive(self):
+        cases = [
+            (np.array([[1.0], [1.0]]), "undefined_constant_target_coordinate"),
+            (np.array([[0.0, 1.0], [1.0, 1.0]]), "undefined_constant_target_coordinate"),
+            (np.array([[0.0], [np.inf]]), "undefined_nonfinite"),
+            (np.array([[0.0], [np.nan]]), "undefined_nonfinite"),
+            (np.array([[-1e308], [1e308]]), "undefined_arithmetic_range"),
+            (np.array([[0.0], [1e-200]]), "undefined_arithmetic_range"),
+            (np.array([[2 ** 53 + 1], [2 ** 53 + 2]], dtype=np.uint64),
+             "undefined_arithmetic_range"),
+        ]
+        for target, status in cases:
+            with self.subTest(status=status, target=target):
+                result = s.coordinate_scores(target, np.zeros_like(target))
+                self.assertEqual(result["status"], status)
+                self.assertIsNone(result["r2"])
+
+
 class Orchestration(unittest.TestCase):
     """Stub per-draw computation to test the actual 20000-draw dispatcher cheaply."""
 
