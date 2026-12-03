@@ -2844,7 +2844,7 @@ jobs:
           sys.exit(0 if outcome['execution_success'] else 2)
           PY_N010_PAIRED
       - name: Check NoMAD candidate-role generated comparisons
-        if: (matrix.group == 'numpy') && matrix.shard == 0
+        if: (matrix.group == 'numpy') && matrix.shard == 2
         shell: bash
         env:
           NOMAD_CANDIDATE_TIMEOUT_SECONDS: "600"
