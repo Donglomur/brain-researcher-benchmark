@@ -101,12 +101,27 @@ hashes, swapped response-body IDs, malformed scalars, nonfinite numbers,
 booleans, duplicate fields, prose, extra keys, and failed requests.
 
 ```sh
-python3 delivery.py collect \
+python3 collection_successor.py collect \
   --delivery /absolute/new-delivery \
   --condition legacy_waveform_no_tools \
   --responses /absolute/complete-attempts.jsonl \
   --output /absolute/trusted-parent/new-admission
 ```
+
+For new standalone collection, `collection_successor.py` authenticates the exact
+predecessor source and creates a fresh module whose only changed setting allows
+LF or CRLF delimiters in the complete response-file limit. Each envelope still
+has a 16,384-byte limit, each model response a 4,096-byte limit, and all 400
+request-bound attempts remain required. No data, target, metric or response
+schema changes.
+
+The original `delivery.py` and frozen transport entrypoints retain their original
+source and limits. This command does not migrate those transports. Their earlier
+execution records, including the original 10 standard-library/4 NumPy delivery
+controls and 50 waveform transport controls, do not validate this successor.
+The current successor descriptor is
+[`CURRENT_SOURCE.json`](../../../../integrity/current-closures/neural077-envelope-framing/CURRENT_SOURCE.json);
+its scope is source consistency, not authentic execution or scientific qualification.
 
 The collector reauthenticates the five original packet members and recomputes
 all authoritative contexts. It does not trust an edited `COMPLETE.json` or an
@@ -161,3 +176,15 @@ uses actual NumPy serialization and the existing validator on generated data.
 Neither generated suite establishes authentic waveform identity. The separate
 operator materialization receipt records that check without publishing its
 input bodies or treating generated probabilities as a solver trial.
+
+The standalone successor has separate generated controls:
+
+```sh
+python3 -I -S -B -m unittest discover \
+  -s benchmarks/neural/NEURAL-077/implementations/complete-direct-condition-v1 \
+  -p test_collection_successor.py -v
+```
+
+These controls use synthetic envelopes and a serialization stub. They establish
+framing, source authentication and collection behavior without original EEG,
+native NumPy validation, model execution or inherited historical qualification.

@@ -43,6 +43,20 @@ jobs:
           cat "$NEURAL_SOURCE_LOGS/tests.stdout"
           cat "$NEURAL_SOURCE_LOGS/tests.stderr"
           exit "$NEURAL_SOURCE_STATUS"
+      - name: Check standalone EEG collection successor
+        shell: bash
+        working-directory: benchmarks/neural/NEURAL-077/implementations/complete-direct-condition-v1
+        run: |
+          set -euo pipefail
+          umask 077
+          NEURAL_SOURCE_LOGS="${RUNNER_TEMP}/eeg-direct-response-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          set +e
+          /usr/bin/timeout --signal=TERM --kill-after=5s 60s python -I -S -B -m unittest discover -s . -p 'test_collection_successor.py' -v >"$NEURAL_SOURCE_LOGS/envelope-tests.stdout" 2>"$NEURAL_SOURCE_LOGS/envelope-tests.stderr"
+          NEURAL_SOURCE_STATUS=$?
+          printf '%s\n' "$NEURAL_SOURCE_STATUS" >"$NEURAL_SOURCE_LOGS/envelope-tests.status"
+          cat "$NEURAL_SOURCE_LOGS/envelope-tests.stdout"
+          cat "$NEURAL_SOURCE_LOGS/envelope-tests.stderr"
+          exit "$NEURAL_SOURCE_STATUS"
       - name: Preserve eeg-direct-response source evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
