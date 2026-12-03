@@ -573,19 +573,77 @@ jobs:
       - name: Check NEURAL-100 source and missing-export refusal
         run: 'python3 -I -S -B benchmarks/neural/NEURAL-100/implementations/investigation/test_portability.py'
 
-  unitmatch-native-paired-source:
+  stdlib-311-batch-01:
     needs: source-preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 22
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11'
       - name: Check UnitMatch complete source closure and missing-input refusals
+        id: unitmatch-native-paired-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
         run: 'python3 -I -S -B benchmarks/paper/PAPER-paper-method-007/implementations/native-paired/test_portability.py'
+
+      - name: Check complete MC_Maze source and direct operator help
+        id: neural017-mc-maze-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        run: 'python3 -I -S -B benchmarks/neural/NEURAL-017/implementations/registered-runtime/test_complete_operator_source.py'
+
+      - name: Check pcca-descriptive-outputs source and relocated generated interface
+        id: pcca-descriptive-outputs-portable-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        run: python3 -I -S -B benchmarks/paper/paper-pcca-fa-bilateral-pfc-arousal-2026/implementations/descriptive-outputs/test_portability.py
+
+      - name: Authenticate current DFINE source and run generated numeric and relocation controls
+        id: dfine-missing-observation-portable-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          timeout --signal=TERM --kill-after=5s 90s python3 -I -S -B - <<'DFINE_CURRENT_SOURCE'
+          import hashlib, stat, sys
+          from pathlib import Path
+          path = Path('tests/benchmarks/test_numeric_dfine.py').absolute()
+          if any(part.is_symlink() for part in (path, *path.parents)):
+              raise ValueError('DFINE control path must be ordinary')
+          info = path.lstat()
+          if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size != 5910:
+              raise ValueError('DFINE current control extent differs')
+          body = path.read_bytes()
+          if len(body) != 5910 or hashlib.sha256(body).hexdigest() != 'd5d1b4ac11ae83bc0b5367c39b5397d410260757df707561f994d965e47174ea':
+              raise ValueError('DFINE current control identity differs')
+          # The pinned wrapper authenticates the unchanged historical manifest,
+          # exact current eight-member namespace and current descriptor before
+          # importing the numeric and retained relocated CLI controls.
+          __file__ = str(path)
+          sys.argv = [str(path), '-v']
+          exec(compile(body, str(path), 'exec'), globals())
+          DFINE_CURRENT_SOURCE
+
+      - name: Require every grouped source check to succeed
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['unitmatch-native-paired-source'].outcome }}" = success
+          test "${{ steps['neural017-mc-maze-source'].outcome }}" = success
+          test "${{ steps['pcca-descriptive-outputs-portable-source'].outcome }}" = success
+          test "${{ steps['dfine-missing-observation-portable-source'].outcome }}" = success
 
   neural094-regional-source:
     needs: source-preflight
@@ -655,20 +713,6 @@ jobs:
         run: >-
           python3 -I -S -B benchmarks/neural/NEURAL-055/implementations/registered-runtime/postscore_source_entry.py
           --materialize "${RUNNER_TEMP}/neural055-current-source" --inspect
-  neural017-mc-maze-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11'
-      - name: Check complete MC_Maze source and direct operator help
-        run: 'python3 -I -S -B benchmarks/neural/NEURAL-017/implementations/registered-runtime/test_complete_operator_source.py'
-
   neural083-preparation-source:
     needs: source-preflight
     runs-on: ubuntu-24.04
@@ -2795,24 +2839,79 @@ jobs:
           test "${{ steps['opto-central-artifact-source'].outcome }}" = success
           test "${{ steps['cardiac-matched-artifact-source'].outcome }}" = success
 
-  voltron-clock-ephys-source:
+  stdlib-3116-batch-08:
     needs: source-preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.6'
       - name: Check native array decoding and malformed archive refusals
+        id: voltron-clock-ephys-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -c 'import pathlib,runpy,sys; p=pathlib.Path("benchmarks/neural/NEURAL-DISC-20261114-VOLTRON-SPIKES/implementations/voltron-complete-spike-events/clock_ephys").resolve(); sys.path.insert(0,str(p)); runpy.run_path(str(p/"test_decoder.py"),run_name="__main__")'
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/neural/NEURAL-DISC-20261114-VOLTRON-SPIKES/implementations/voltron-complete-spike-events/clock_ephys/test_inner_zip_independent.py
+
+      - name: Verify CONSENSUS source and relocated source-admission interface
+        id: consensus-held-neuron-source-delivery
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          ulimit -v 131072
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'CONSENSUS_SOURCE'
+          import hashlib, json, pathlib, runpy, stat
+          root = pathlib.Path('benchmarks/paper/PAPER-CANDIDATE-20261114-CONSENSUS/implementations/held-neuron')
+          if not stat.S_ISDIR(root.lstat().st_mode):
+              raise RuntimeError('ordinary CONSENSUS package directory required')
+          manifest_path = root / 'SOURCE_MANIFEST.json'
+          if not stat.S_ISREG(manifest_path.lstat().st_mode):
+              raise RuntimeError('ordinary CONSENSUS manifest required')
+          raw = manifest_path.read_bytes()
+          if len(raw) != 1217 or hashlib.sha256(raw).hexdigest() != '67ae2e59b54e60408c274a02e9145850f701acc26c1083dacadbc63e4fc2d91a':
+              raise RuntimeError('selected CONSENSUS manifest changed')
+          manifest = json.loads(raw)
+          members = manifest['files']
+          names = [row['path'] for row in members]
+          if len(names) != 7 or len(set(names)) != 7 or any(pathlib.PurePosixPath(name).name != name for name in names):
+              raise RuntimeError('selected CONSENSUS member namespace changed')
+          expected = set(names) | {'SOURCE_MANIFEST.json'}
+          if {p.name for p in root.iterdir()} != expected:
+              raise RuntimeError('unexpected CONSENSUS package member')
+          for row in members:
+              member = root / row['path']
+              if not stat.S_ISREG(member.lstat().st_mode):
+                  raise RuntimeError('ordinary CONSENSUS member required')
+              body = member.read_bytes()
+              if len(body) != row['bytes'] or hashlib.sha256(body).hexdigest() != row['sha256']:
+                  raise RuntimeError('selected CONSENSUS source member changed')
+          runpy.run_path(str(root / 'test_portability.py'), run_name='__main__')
+          CONSENSUS_SOURCE
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-CANDIDATE-20261114-CONSENSUS/implementations/held-neuron/test_correction.py Projection
+
+      - name: Require every grouped source check to succeed
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['voltron-clock-ephys-source'].outcome }}" = success
+          test "${{ steps['consensus-held-neuron-source-delivery'].outcome }}" = success
 
   motor-artifact-source:
     needs: source-preflight
@@ -3890,56 +3989,6 @@ jobs:
           test "${{ steps['npvc-signed-motif-portable-source'].outcome }}" = success
           test "${{ steps['sbind-whole-trial-preparation-source'].outcome }}" = success
 
-  dfine-missing-observation-portable-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11'
-      - name: Authenticate current DFINE source and run generated numeric and relocation controls
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          timeout --signal=TERM --kill-after=5s 90s python3 -I -S -B - <<'DFINE_CURRENT_SOURCE'
-          import hashlib, stat, sys
-          from pathlib import Path
-          path = Path('tests/benchmarks/test_numeric_dfine.py').absolute()
-          if any(part.is_symlink() for part in (path, *path.parents)):
-              raise ValueError('DFINE control path must be ordinary')
-          info = path.lstat()
-          if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size != 5910:
-              raise ValueError('DFINE current control extent differs')
-          body = path.read_bytes()
-          if len(body) != 5910 or hashlib.sha256(body).hexdigest() != 'd5d1b4ac11ae83bc0b5367c39b5397d410260757df707561f994d965e47174ea':
-              raise ValueError('DFINE current control identity differs')
-          # The pinned wrapper authenticates the unchanged historical manifest,
-          # exact current eight-member namespace and current descriptor before
-          # importing the numeric and retained relocated CLI controls.
-          __file__ = str(path)
-          sys.argv = [str(path), '-v']
-          exec(compile(body, str(path), 'exec'), globals())
-          DFINE_CURRENT_SOURCE
-
-  pcca-descriptive-outputs-portable-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11'
-      - name: Check pcca-descriptive-outputs source and relocated generated interface
-        run: python3 -I -S -B benchmarks/paper/paper-pcca-fa-bilateral-pfc-arousal-2026/implementations/descriptive-outputs/test_portability.py
-
   ccep-pairing-source-delivery:
     needs: source-preflight
     runs-on: ubuntu-latest
@@ -4372,53 +4421,6 @@ jobs:
           test "${{ steps['fly-pid-calibration-source'].outcome }}" = success
           test "${{ steps['stroop165-prepared-metadata-source'].outcome }}" = success
           test "${{ steps['ccep-native-metadata-source'].outcome }}" = success
-
-  consensus-held-neuron-source-delivery:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Verify CONSENSUS source and relocated source-admission interface
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          ulimit -v 131072
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'CONSENSUS_SOURCE'
-          import hashlib, json, pathlib, runpy, stat
-          root = pathlib.Path('benchmarks/paper/PAPER-CANDIDATE-20261114-CONSENSUS/implementations/held-neuron')
-          if not stat.S_ISDIR(root.lstat().st_mode):
-              raise RuntimeError('ordinary CONSENSUS package directory required')
-          manifest_path = root / 'SOURCE_MANIFEST.json'
-          if not stat.S_ISREG(manifest_path.lstat().st_mode):
-              raise RuntimeError('ordinary CONSENSUS manifest required')
-          raw = manifest_path.read_bytes()
-          if len(raw) != 1217 or hashlib.sha256(raw).hexdigest() != '67ae2e59b54e60408c274a02e9145850f701acc26c1083dacadbc63e4fc2d91a':
-              raise RuntimeError('selected CONSENSUS manifest changed')
-          manifest = json.loads(raw)
-          members = manifest['files']
-          names = [row['path'] for row in members]
-          if len(names) != 7 or len(set(names)) != 7 or any(pathlib.PurePosixPath(name).name != name for name in names):
-              raise RuntimeError('selected CONSENSUS member namespace changed')
-          expected = set(names) | {'SOURCE_MANIFEST.json'}
-          if {p.name for p in root.iterdir()} != expected:
-              raise RuntimeError('unexpected CONSENSUS package member')
-          for row in members:
-              member = root / row['path']
-              if not stat.S_ISREG(member.lstat().st_mode):
-                  raise RuntimeError('ordinary CONSENSUS member required')
-              body = member.read_bytes()
-              if len(body) != row['bytes'] or hashlib.sha256(body).hexdigest() != row['sha256']:
-                  raise RuntimeError('selected CONSENSUS source member changed')
-          runpy.run_path(str(root / 'test_portability.py'), run_name='__main__')
-          CONSENSUS_SOURCE
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-CANDIDATE-20261114-CONSENSUS/implementations/held-neuron/test_correction.py Projection
 
   stdlib-3116-batch-07:
     needs: source-preflight
@@ -5390,18 +5392,23 @@ jobs:
               raise SystemExit(1)
           REP012_SOURCE
 
-  consensus35-header-operator-source:
+  stdlib-31118-batch-02:
     needs: source-preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.18'
       - name: Authenticate CONSENSUS35 operator and check complete generated headers
+        id: consensus35-header-operator-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
@@ -5428,6 +5435,26 @@ jobs:
           CONSENSUS_SOURCE
           /usr/bin/timeout --signal=TERM --kill-after=5s 60s python3 -I -S -B benchmarks/shared/consensus35/consensus35-header-operator/test_portable.py
           /usr/bin/timeout --signal=TERM --kill-after=5s 60s python3 -I -S -B benchmarks/shared/consensus35/consensus35-header-operator/test_headers.py
+
+      - name: Check malformed candidate handling with generated records
+        id: neural042-candidate-validation-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s benchmarks/neural/NEURAL-042/implementations/original-analysis-source -p 'test_score_validation.py' -v
+      - name: Require every grouped source check to succeed
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['consensus35-header-operator-source'].outcome }}" = success
+          test "${{ steps['neural042-candidate-validation-source'].outcome }}" = success
 
   generated-numerical-regressions:
     needs: source-preflight
@@ -5490,20 +5517,3 @@ jobs:
           sys.exit(0 if result.wasSuccessful() else 1)
           PY
 
-  neural042-candidate-validation-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.18'
-      - name: Check malformed candidate handling with generated records
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s benchmarks/neural/NEURAL-042/implementations/original-analysis-source -p 'test_score_validation.py' -v
