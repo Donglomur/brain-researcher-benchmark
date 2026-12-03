@@ -189,11 +189,11 @@ comparison rule; the [next-build shortlist](../science/paper-improvement/next-bu
 identifies original endpoints and remaining native-baseline work.
 
 All **118 neural definitions** now bind versioned understanding contracts while
-preserving their exact historical definitions. The current
-[neural catalog](../../benchmarks/catalog/neural.md) records **13 delivered named
-scopes, 94 partial deliveries, seven designs and four target mismatches**. These
-are source-scope dispositions, with no scientific qualification conferred by the
-revision. `neural-contract TASK_ID` gives the target, observation limits, evaluation,
+preserving their exact historical definitions. The generated
+[neural catalog](../../benchmarks/catalog/neural.md) records the current breakdown
+of delivered named scopes, partial deliveries, design-only tasks and target
+mismatches. These are source-scope dispositions, with no scientific qualification
+conferred by the revision. `neural-contract TASK_ID` gives the target, observation limits, evaluation,
 controls and missing requirements.
 
 Native neural interpretation covers direct observation and typed-viewer conditions.
