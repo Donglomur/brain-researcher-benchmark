@@ -2565,8 +2565,8 @@ jobs:
               },
               {
                   "path": "benchmarks/paper/PAPER-paper-signal-add-001/implementations/initial-evaluator-v1/evaluator.py",
-                  "bytes": 29654,
-                  "sha256": "acaf92c0fd220a581ac15507b48e86fe286935668e5541879fb20167bd22219b"
+                  "bytes": 30064,
+                  "sha256": "d76a318004b411340286c26a081e9fafaae07608d6472eb7a74b26ab188ce00a"
               },
               {
                   "path": "benchmarks/paper/PAPER-paper-signal-add-001/implementations/initial-evaluator-v1/source_contract.json",
@@ -2575,8 +2575,8 @@ jobs:
               },
               {
                   "path": "benchmarks/paper/PAPER-paper-signal-add-001/implementations/initial-evaluator-v1/tests/test_evaluator.py",
-                  "bytes": 12722,
-                  "sha256": "c59a5a971cda2f8c50f4cc7de686ab8875e30609d65561351549222604047460"
+                  "bytes": 14488,
+                  "sha256": "216f0edb94a2f899ebb3ce4c2032f9d198ae80019d76d983a49457014f8852af"
               },
               {
                   "path": "benchmarks/paper/PAPER-paper-signal-add-001/implementations/initial-evaluator-v1/tests/test_verified_nwb.py",
@@ -2588,7 +2588,7 @@ jobs:
               "benchmarks/paper/PAPER-paper-signal-add-001/implementations/initial-evaluator-v1"
           ]
           assert len(rows) == 7 > 0
-          assert sum(row['bytes'] for row in rows) == 97672 <= 33554432
+          assert sum(row['bytes'] for row in rows) == 99848 <= 33554432
           expected = {}
           def path_for(relative, *, directory=False):
               p = PurePosixPath(relative)
@@ -2631,7 +2631,7 @@ jobs:
                       path_for(relative)
                       observed.add(relative)
               assert observed == {p for p in expected if p.startswith(package + '/')}, package
-          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 97672,
+          print(json.dumps({'verified_source_files': len(expected), 'verified_bytes': 99848,
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY
@@ -2676,7 +2676,7 @@ jobs:
           assert sys.version_info[:2] == (3, 11)
           assert os.environ.get('PYTEST_DISABLE_PLUGIN_AUTOLOAD') == '1'
           import pytest
-          expected_ids = ['test_evaluator.py::test_cli_patient_report_is_strict_json_and_preserves_holds', 'test_evaluator.py::test_epoch_clock_inclusive_and_prospective_right_edges', 'test_evaluator.py::test_generated_comodulogram_computes_raw_lfp_and_full_grid', 'test_evaluator.py::test_generated_complete_su_example_path', 'test_evaluator.py::test_generated_nwb_bridge_ragged_indices_and_exact_pin_validation', 'test_evaluator.py::test_morlet_fft_matches_direct_complex_convolution', 'test_evaluator.py::test_patient_hierarchy_complete_roster_and_deterministic_bootstrap', 'test_evaluator.py::test_source_filter_independent_sinc_oracle_and_trial_isolation', 'test_evaluator.py::test_source_trial_masks_validate_original_metadata', 'test_evaluator.py::test_spike_binary_bins_endpoint_collision_and_source_lengths', 'test_evaluator.py::test_su_nested_poisson_independent_analytic_oracle', 'test_evaluator.py::test_su_requires_explicit_correction_before_any_execution', 'test_evaluator.py::test_su_table_source_zscore_median_left_edges_and_no_offset', 'test_evaluator.py::test_surrogates_preserve_trial_structure_and_explicit_sample_sd', 'test_evaluator.py::test_tort_independent_high_precision_entropy', 'test_evaluator.py::test_uniform_and_undefined_tort']
+          expected_ids = ['test_evaluator.py::test_cli_patient_report_is_strict_json_and_preserves_holds', 'test_evaluator.py::test_epoch_clock_inclusive_and_prospective_right_edges', 'test_evaluator.py::test_generated_comodulogram_computes_raw_lfp_and_full_grid', 'test_evaluator.py::test_generated_complete_su_example_path', 'test_evaluator.py::test_generated_nwb_bridge_ragged_indices_and_exact_pin_validation', 'test_evaluator.py::test_morlet_fft_matches_direct_complex_convolution', 'test_evaluator.py::test_patient_hierarchy_complete_roster_and_deterministic_bootstrap', 'test_evaluator.py::test_source_filter_independent_sinc_oracle_and_trial_isolation', 'test_evaluator.py::test_source_trial_masks_validate_original_metadata', 'test_evaluator.py::test_spike_binary_bins_endpoint_collision_and_source_lengths', 'test_evaluator.py::test_su_nested_poisson_independent_analytic_oracle', 'test_evaluator.py::test_su_requires_explicit_correction_before_any_execution', 'test_evaluator.py::test_su_table_source_zscore_median_left_edges_and_no_offset', 'test_evaluator.py::test_surrogates_preserve_trial_structure_and_explicit_sample_sd', 'test_evaluator.py::test_tort_independent_high_precision_entropy', 'test_evaluator.py::test_tort_large_amplitude_sums_preserve_normalized_endpoint', 'test_evaluator.py::test_tort_large_amplitude_sums_preserve_undefined_bins', 'test_evaluator.py::test_uniform_and_undefined_tort']
           def normalize(nodeid):
               first, *rest = nodeid.split('::')
               return '::'.join([Path(first).name, *rest])
@@ -2700,7 +2700,7 @@ jobs:
           status = pytest.main(['benchmarks/paper/PAPER-paper-signal-add-001/implementations/initial-evaluator-v1/tests/test_evaluator.py', '-q', '-p', 'no:cacheprovider', '-c', '/dev/null',
                                 '--confcutdir', 'benchmarks/paper/PAPER-paper-signal-add-001/implementations/initial-evaluator-v1/tests', '--rootdir', 'benchmarks/paper/PAPER-paper-signal-add-001/implementations/initial-evaluator-v1'], plugins=[gate])
           assert status == 0, f'pytest exited {status}'
-          assert gate.collected == expected_ids and len(gate.collected) == 16 > 0
+          assert gate.collected == expected_ids and len(gate.collected) == 18 > 0
           expected_phases = {(case, phase) for case in expected_ids for phase in ('setup', 'call', 'teardown')}
           assert set(gate.phases) == expected_phases, 'Incomplete or duplicate executed case phases'
           assert not gate.forbidden, f'Skips, failures, xfail and xpass are forbidden: {gate.forbidden}'

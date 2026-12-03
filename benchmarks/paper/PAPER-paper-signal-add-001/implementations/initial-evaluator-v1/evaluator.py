@@ -158,10 +158,21 @@ def tort(phase: Any, amplitude: Any, bins: int = 18) -> dict[str, Any]:
     edges = np.linspace(-180., 180., bins + 1)
     indices = np.searchsorted(edges, np.rad2deg(p), side='right') - 1
     counts = np.array([np.sum(indices == k) for k in range(bins)], dtype=int)
-    means = np.array([np.mean(a[indices == k]) if counts[k] else np.nan
-                      for k in range(bins)])
+    means = np.full(bins, np.nan)
+    limit = np.finfo(float).max
+    for k in range(bins):
+        if counts[k]:
+            values = a[indices == k]
+            scale = float(np.max(values))
+            # Preserve ordinary arithmetic; avoid overflowing a finite mean.
+            means[k] = (np.mean(values / scale) * scale
+                        if scale >= limit / counts[k] else np.mean(values))
     valid = bool(np.isfinite(means).all() and np.all(means > 0))
-    probs = means / means.sum() if valid else np.full(bins, np.nan)
+    probs = np.full(bins, np.nan)
+    if valid:
+        scale = float(np.max(means))
+        weights = means / scale if scale >= limit / bins else means
+        probs = weights / weights.sum()
     mi = float(1 + np.sum(probs * np.log(probs)) / np.log(bins)) if valid else None
     return {'mi': mi, 'phase_probability': probs, 'mean_amplitude': means,
             'occupancy': counts, 'excluded_upper_edge_samples': int(np.sum(indices == bins)),
