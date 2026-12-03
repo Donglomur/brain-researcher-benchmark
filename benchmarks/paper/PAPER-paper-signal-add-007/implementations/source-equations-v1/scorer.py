@@ -118,7 +118,8 @@ def score_case(recorded_trial1, recorded_trial2, sampled_trial1,
     selected = np.flatnonzero(mask)
     n_units = len(selected)
     time_bins = shape[0]
-    means = np.empty((n_units, 4))
+    references = np.empty((n_units, 4))
+    mean_offsets = np.empty((n_units, 4))
     ss = np.empty((n_units, 4))
     cross = np.empty((n_units, 3))
     sse = np.empty((n_units, 2))
@@ -127,9 +128,14 @@ def score_case(recorded_trial1, recorded_trial2, sampled_trial1,
         stop = min(start + block_units, n_units)
         columns = selected[start:stop]
         blocks = [np.asarray(x[:, columns], dtype=np.float64) for x in arrays]
-        block_means = np.stack([x.mean(axis=0) for x in blocks[:4]], axis=1)
-        centered = [x - block_means[:, i] for i, x in enumerate(blocks[:4])]
-        means[start:stop] = block_means
+        # Keep the reference and small mean offset separate: the absolute
+        # midpoint of adjacent large integer counts need not fit in float64.
+        block_references = np.stack([x[0] for x in blocks[:4]], axis=1)
+        shifted = [x - block_references[:, i] for i, x in enumerate(blocks[:4])]
+        block_offsets = np.stack([x.mean(axis=0) for x in shifted], axis=1)
+        centered = [x - block_offsets[:, i] for i, x in enumerate(shifted)]
+        references[start:stop] = block_references
+        mean_offsets[start:stop] = block_offsets
         ss[start:stop] = np.stack([np.sum(x * x, axis=0) for x in centered], axis=1)
         cross[start:stop] = np.stack([
             np.sum(centered[a] * centered[b], axis=0)
@@ -138,16 +144,21 @@ def score_case(recorded_trial1, recorded_trial2, sampled_trial1,
             np.sum((blocks[a] - blocks[b])**2, axis=0)
             for a, b in ((0, 4), (1, 5))], axis=1)
         difference = blocks[0] - blocks[1]
+        difference -= difference[0].copy()
         difference -= difference.mean(axis=0)
         diff_ss[start:stop] = np.sum(difference**2, axis=0)
 
     by_unit = [{"unit_id": unit_ids[column], "column_zero_based": int(column),
-                **_metrics(means[i], ss[i], cross[i], sse[i], diff_ss[i],
+                **_metrics(references[i] + mean_offsets[i], ss[i], cross[i], sse[i], diff_ss[i],
                            time_bins, variance_ddof)} for i, column in enumerate(selected)]
     # Recover the flattened moments, including differences in unit means.
     # Averaging the per-unit correlations would discard this contribution.
-    flat_means = means.mean(axis=0)
-    offsets = means - flat_means
+    # Express unit means relative to one common reference before combining;
+    # rounding absolute unit means here would reintroduce the same defect.
+    relative_means = (references - references[0]) + mean_offsets
+    flat_offsets = relative_means.mean(axis=0)
+    flat_means = references[0] + flat_offsets
+    offsets = relative_means - flat_offsets
     flat_ss = (ss + time_bins * offsets**2).sum(axis=0)
     flat_cross = np.array([
         (cross[:, i] + time_bins * offsets[:, a] * offsets[:, b]).sum()

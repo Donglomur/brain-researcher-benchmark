@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-SCORER_SHA256 = "c2643973762868391ea1d32b9c7ed54f546740f615db65bb2c920bc4ca9a493a"
+SCORER_SHA256 = "53a23c886508af34cd27b3b18469b487a1d1ead72948ceabfa62929676435e12"
 METRICS = ("correlation_explained_percent", "variance_explained_percent")
 SAMPLING = "prospective_NumPy_PCG64_Poisson_two_explicit_trial_seeds"
 

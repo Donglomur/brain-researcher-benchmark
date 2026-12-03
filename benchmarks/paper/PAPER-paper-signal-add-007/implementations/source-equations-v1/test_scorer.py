@@ -54,6 +54,61 @@ class EquationsTests(unittest.TestCase):
                 self.assertAlmostEqual(unit["correlation_explained_percent"], expected[0], places=10)
                 self.assertAlmostEqual(unit["variance_explained_percent"], expected[1], places=10)
 
+    def test_large_adjacent_integer_counts_keep_signed_correlation(self):
+        # The exact centered pairs are [-1/2, 1/2] and [1/2, -1/2].
+        # Use this closed-form oracle; rounding an absolute float mean would
+        # reproduce the defect even in an ostensibly independent oracle.
+        for base in (0, 2**52, 2**53 - 2):
+            a = np.array([[base], [base + 1]], dtype=np.int64)
+            p = a[::-1]
+            for ddof in (0, 1):
+                with self.subTest(base=base, ddof=ddof):
+                    result = scorer.score_case(
+                        a, a, p, p, a, a, eligible_mask=[True],
+                        unit_ids=["boundary"], variance_ddof=ddof)
+                    for row in (result["flattened"], result["by_unit"][0]):
+                        self.assertAlmostEqual(row["trial_reliability"], 1.)
+                        for correlation in row["trial_prediction_correlations"]:
+                            self.assertAlmostEqual(correlation, -1.)
+                        self.assertAlmostEqual(row["correlation_explained_percent"], -100.)
+                        self.assertAlmostEqual(row["variance_explained_percent"], 100.)
+                        self.assertEqual(row["explainable_variance"], 0.5 / (2 - ddof))
+                        self.assertEqual(row["noise_variance"], 0.)
+                        self.assertEqual(row["diagnostics"], [])
+
+    def test_large_unit_offsets_keep_flattened_between_unit_moments(self):
+        base = 2**53 - 8
+        a = np.array([[0, base, base + 4], [0, base + 1, base + 5]], dtype=np.int64)
+        p = a[::-1]
+        # Selected flattened deviations are [-2.5, 1.5, -1.5, 2.5]:
+        # SS = 17 and sampled cross-product = 15, while each unit has r=-1.
+        for ddof in (0, 1):
+            for block in (1, 2, 32):
+                with self.subTest(ddof=ddof, block=block):
+                    result = scorer.score_case(
+                        a, a, p, p, a, a, eligible_mask=[False, True, True],
+                        unit_ids=["excluded", "left", "right"],
+                        variance_ddof=ddof, block_units=block)
+                    self.assertAlmostEqual(result["flattened"]["correlation_explained_percent"], 1500 / 17)
+                    self.assertEqual(result["flattened"]["explainable_variance"], 17 / (4 - ddof))
+                    self.assertEqual([r["unit_id"] for r in result["by_unit"]], ["left", "right"])
+                    for row in result["by_unit"]:
+                        self.assertAlmostEqual(row["correlation_explained_percent"], -100.)
+
+    def test_large_trial_difference_uses_centered_noise_variance(self):
+        a = np.array([[2**53 - 2], [2**53 - 1]], dtype=np.int64)
+        b = np.zeros_like(a)
+        for ddof in (0, 1):
+            result = scorer.score_case(
+                a, b, a, b, a, b, eligible_mask=[True],
+                unit_ids=["boundary"], variance_ddof=ddof)
+            for row in (result["flattened"], result["by_unit"][0]):
+                self.assertEqual(row["noise_variance"], 0.25 / (2 - ddof))
+                self.assertIsNone(row["correlation_explained_percent"])
+                self.assertIsNone(row["variance_explained_percent"])
+                self.assertIn("undefined_trial_reliability", row["diagnostics"])
+                self.assertIn("zero_explainable_variance", row["diagnostics"])
+
     def test_flattening_is_not_average_unit_score(self):
         result = self.score()
         unit_average = statistics.mean(x["correlation_explained_percent"] for x in result["by_unit"])
@@ -147,6 +202,28 @@ class CompletePanelTests(unittest.TestCase):
         self.assertFalse(result["improvement_evaluated"])
         self.assertFalse(result["paper_win_evaluated"])
         self.assertEqual(result["cases"][0]["measurement_times_seconds"], [1, 2])
+        json.dumps(result, allow_nan=False)
+
+    def test_complete_panel_retains_large_count_anticorrelation(self):
+        a = np.broadcast_to(np.array([[2**53 - 2], [2**53 - 1]], dtype=np.int64), (2, 512))
+        descriptors = {}
+        for name, array in zip(scorer.ARRAY_NAMES, (a, a, a[::-1], a[::-1], a, a)):
+            path = self.root / (name + ".npy")
+            np.save(path, array)
+            descriptors[name] = {"path": path.name, "sha256": scorer.sha256_file(path)}
+        for case in self.manifest["cases"]:
+            case["time_bins"] = 2
+            case["arrays"] = copy.deepcopy(descriptors)
+        result = scorer.score_panel(self.manifest, self.root)
+        self.assertEqual(len(result["cases"]), 28)
+        self.assertEqual(sum(len(c["by_unit"]) for c in result["cases"]), 4 * 3476)
+        for case in result["cases"]:
+            for row in (case["flattened"], *case["by_unit"]):
+                self.assertAlmostEqual(row["correlation_explained_percent"], -100.)
+                self.assertAlmostEqual(row["variance_explained_percent"], 100.)
+        for flag in ("native_author_baseline_reproduced", "reproduction_evaluated",
+                     "improvement_evaluated", "paper_win_evaluated"):
+            self.assertFalse(result[flag])
         json.dumps(result, allow_nan=False)
 
     def test_incomplete_or_changed_panel_rejected(self):
