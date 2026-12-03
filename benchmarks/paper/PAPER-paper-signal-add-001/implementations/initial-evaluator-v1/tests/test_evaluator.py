@@ -32,6 +32,38 @@ def test_tort_independent_high_precision_entropy():
     assert rr['mi'] == r['mi'] and rr['excluded_upper_edge_samples'] == 2
 
 
+def test_tort_large_amplitude_sums_preserve_normalized_endpoint():
+    # p_k=k/171; MI=1-log(171)/log(18)+sum(k*log(k))/(171*log(18)).
+    expected = np.arange(1, 19) / 171
+    for trials in (1, 2):
+        phase = phase_grid(trials=trials)
+        # One sample/bin isolates cross-bin overflow; two also overflow mean.
+        amplitudes = np.tile([1e308] if trials == 1 else [1e308, 1.5e308], (18, 1))
+        with np.errstate(over='raise', invalid='raise', divide='raise'):
+            uniform = e.tort(phase, amplitudes)
+            weighted = e.tort(phase, np.tile((np.arange(1, 19) * 5e306)[:, None], (1, trials)))
+        assert uniform['status'] == weighted['status'] == 'defined'
+        np.testing.assert_allclose(uniform['phase_probability'], np.full(18, 1 / 18))
+        np.testing.assert_allclose(uniform['mean_amplitude'], 1e308 if trials == 1 else 1.25e308)
+        assert uniform['mi'] == pytest.approx(0, abs=1e-14)
+        np.testing.assert_allclose(weighted['phase_probability'], expected, rtol=1e-14)
+        assert weighted['mi'] == pytest.approx(0.0582136332947272957134, abs=1e-14)
+        np.testing.assert_allclose(weighted['mean_amplitude'], np.arange(1, 19) * 5e306)
+
+
+def test_tort_large_amplitude_sums_preserve_undefined_bins():
+    phase = phase_grid(trials=2)
+    amplitude = np.full_like(phase, 1e308)
+    for p, a in ((phase[:-1], amplitude[:-1]),
+                 (phase, np.vstack([np.zeros((1, 2)), amplitude[1:]]))):
+        with np.errstate(over='raise', invalid='raise', divide='raise'):
+            result = e.tort(p, a)
+        assert result['mi'] is None
+        assert result['status'] == 'undefined_empty_or_zero_amplitude_bin'
+    with pytest.raises(ValueError, match='nonnegativity'):
+        e.tort(phase, -amplitude)
+
+
 def test_uniform_and_undefined_tort():
     phase = phase_grid()
     assert abs(e.tort(phase, np.ones_like(phase))['mi']) < 1e-14
