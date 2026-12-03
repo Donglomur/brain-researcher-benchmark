@@ -1248,20 +1248,47 @@ class ShardControls(unittest.TestCase):
         self.assertEqual(total_tests,sum(r['expected_tests'] for r in document['commands']))
         self.assertEqual(json.dumps(document,sort_keys=True),before)
 
-    def test_standalone_checks_are_shard_zero_and_artifacts_have_unique_names(self):
-        workflow=(ROOT/'.github/workflows/parallel-source-controls.yml').read_text()
+    def assert_standalone_shard_contract(self, workflow):
         blocks=re.split(r'(?=^      - (?:name:|uses:))',workflow,flags=re.M)
         direct=[b for b in blocks if re.match(r'      - name: [\" ]*(?:Check |Verify launcher)',b)]
         self.assertGreater(len(direct),100)
+        nomad='      - name: Check NoMAD candidate-role generated comparisons'
+        self.assertEqual(sum(block.splitlines()[0]==nomad for block in direct),1)
         for block in direct:
-            with self.subTest(step=block.splitlines()[0]):
-                condition=next(line for line in block.splitlines() if line.startswith('        if:'))
-                self.assertTrue(condition.endswith(' && matrix.shard == 0'))
+            name=block.splitlines()[0]
+            conditions=[line for line in block.splitlines() if line.startswith('        if:')]
+            self.assertEqual(len(conditions),1,name)
+            if name==nomad:
+                self.assertEqual(conditions[0],"        if: (matrix.group == 'numpy') && matrix.shard == 2")
+            else:
+                self.assertTrue(conditions[0].endswith(' && matrix.shard == 0'),name)
+        return direct
+
+    def test_standalone_checks_use_reviewed_shards_and_artifacts_have_unique_names(self):
+        workflow=(ROOT/'.github/workflows/parallel-source-controls.yml').read_text()
+        self.assert_standalone_shard_contract(workflow)
         self.assertIn('name: parallel-source-${{ matrix.group }}-${{ matrix.shard }}-',workflow)
         self.assertIn('name: alpha-public-modes-${{ matrix.shard }}-',workflow)
         self.assertIn('if: always() && matrix.group == \'stdlib-b\'',workflow)
         self.assertIn('parallel-source-${{ matrix.group }}-${{ matrix.shard }}-',workflow)
         self.assertIn('parallel-fixtures-${{ matrix.group }}-${{ matrix.shard }}-',workflow)
+
+    def test_standalone_shard_contract_refuses_missing_duplicate_and_misrouted_steps(self):
+        workflow=(ROOT/'.github/workflows/parallel-source-controls.yml').read_text()
+        direct=self.assert_standalone_shard_contract(workflow)
+        nomad=next(block for block in direct if block.splitlines()[0]==
+                   '      - name: Check NoMAD candidate-role generated comparisons')
+        condition="        if: (matrix.group == 'numpy') && matrix.shard == 2"
+        other=next(block for block in direct if block is not nomad)
+        defects=[('missing',workflow.replace(nomad,'')),
+                 ('duplicate',workflow.replace(nomad,nomad+nomad)),
+                 ('wrong-group',workflow.replace(nomad,nomad.replace("matrix.group == 'numpy'","matrix.group == 'stdlib-a'",1))),
+                 ('other-step-shard',workflow.replace(other,other.replace(' && matrix.shard == 0',' && matrix.shard == 2',1)))]
+        defects.extend(('wrong-shard-'+str(shard),workflow.replace(nomad,nomad.replace(
+            condition,condition[:-1]+str(shard),1))) for shard in (0,1,3))
+        for defect,mutated in defects:
+            with self.subTest(defect=defect),self.assertRaises(AssertionError):
+                self.assert_standalone_shard_contract(mutated)
 
     def test_invalid_shard_coordinates_refuse_before_launch_or_output(self):
         bad=((0,0),(0,5),(-1,2),(2,2),(True,2),(0,True),(0,2.0),('0',2))
