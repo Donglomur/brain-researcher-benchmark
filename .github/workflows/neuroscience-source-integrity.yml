@@ -2392,18 +2392,23 @@ jobs:
           include-hidden-files: false
           path: ${{ runner.temp }}/apcx-component-${{ github.run_id }}-${{ github.run_attempt }}/
 
-  tms-fixed-region-portable-source:
+  stdlib-3116-batch-01:
     needs: source-preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.6'
       - name: Verify fixed-region provisioning and public source with invented inputs
+        id: tms-fixed-region-portable-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -2413,18 +2418,10 @@ jobs:
           python -I -S -B benchmarks/paper/PAPER-paper-signal-add-021/implementations/registered-runtime/fixed-regions-v1/portable/test_public_export.py -v
           TMS_PORTABLE_TESTS
 
-  cardiac-six-model-summary-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Verify portable six-model scorer with invented summaries
+        id: cardiac-six-model-summary-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         working-directory: benchmarks/paper/PAPER-ROOT-ADD-016/implementations/six-model-summary
         run: |
@@ -2432,18 +2429,10 @@ jobs:
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_grade.py' -v
 
-  achda-timing-summary-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Verify complete ACh/DA timing scorer with invented summaries
+        id: achda-timing-summary-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         working-directory: benchmarks/paper/PAPER-ROOT-ADD-019/implementations/historical-timing-summary
         run: |
@@ -2451,18 +2440,10 @@ jobs:
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_grade.py' -v
 
-  compartment-pooled-associations-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Verify pooled spine association scorer with invented summaries
+        id: compartment-pooled-associations-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         working-directory: benchmarks/paper/PAPER-FIND-REP-012/implementations/pooled-associations
         run: |
@@ -2470,18 +2451,10 @@ jobs:
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_grade.py' -v
 
-  cerebellar-full-reconstruction-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Verify complete cerebellar reconstruction scorer with invented records
+        id: cerebellar-full-reconstruction-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         working-directory: benchmarks/paper/PAPER-FIND-REP-015/implementations/full-reconstruction
         run: |
@@ -2489,24 +2462,31 @@ jobs:
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_grade.py' -v
 
-  compartment-matched-paper-packets-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Verify matched paper packets using generated filesystem inputs
+        id: compartment-matched-paper-packets-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         working-directory: benchmarks/paper/PAPER-FIND-REP-012/implementations/matched-paper-packets
         run: |
           set -euo pipefail
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_packet.py' -v
+
+      - name: Require every grouped source check to succeed
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['tms-fixed-region-portable-source'].outcome }}" = success
+          test "${{ steps['cardiac-six-model-summary-source'].outcome }}" = success
+          test "${{ steps['achda-timing-summary-source'].outcome }}" = success
+          test "${{ steps['compartment-pooled-associations-source'].outcome }}" = success
+          test "${{ steps['cerebellar-full-reconstruction-source'].outcome }}" = success
+          test "${{ steps['compartment-matched-paper-packets-source'].outcome }}" = success
 
   stroop55-evaluator-source:
     needs: source-preflight
@@ -2527,18 +2507,23 @@ jobs:
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_stroop.py' -v
 
-  eeg-supplemental-metrics-source:
+  stdlib-3116-batch-02:
     needs: source-preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 23
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.6'
       - name: Verify supplemental EEG metrics and canonical score preservation
+        id: eeg-supplemental-metrics-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         working-directory: benchmarks/neural/NEURAL-077/implementations/supplemental-metrics
         run: |
@@ -2546,24 +2531,75 @@ jobs:
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_metrics.py' -v
 
-  fus-direction-scorer-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Verify full session census and equal-animal direction scoring
+        id: fus-direction-scorer-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         working-directory: benchmarks/neural/NEURAL-SCOPE-20261114-FUS-DIRECTION/implementations/direction-scorer
         run: |
           set -euo pipefail
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_scorer.py' -v
+
+      - name: Check complete REM cohort scoring and malformed-output refusals
+        id: rem-dmm-figure5e-evaluator-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        working-directory: benchmarks/shared/neuroscience-components/rem-dmm-figure5e
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_score.py' -v
+
+      - name: Check complete Stroop inventory and native window alignment
+        id: stroop55-native-bridge-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        working-directory: benchmarks/neural/NEURAL-SCOPE-20261114-STROOP/implementations/stroop55-evaluator
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_bridge.py' -v
+
+      - name: Check timestamp parsing and the complete FUS roster join
+        id: fus-input-conventions-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        working-directory: benchmarks/shared/neuroscience-components/fus-input-conventions
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_*.py' -v
+
+      - name: Check native-frame event matching and complete subject coverage
+        id: voltron-native-frame-source-tests
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 6
+        shell: bash
+        working-directory: benchmarks/neural/NEURAL-DISC-20261114-VOLTRON-SPIKES/implementations/voltron-native-frame-events-v1
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B test_event_score.py
+
+      - name: Require every grouped source check to succeed
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['eeg-supplemental-metrics-source'].outcome }}" = success
+          test "${{ steps['fus-direction-scorer-source'].outcome }}" = success
+          test "${{ steps['rem-dmm-figure5e-evaluator-source'].outcome }}" = success
+          test "${{ steps['stroop55-native-bridge-source'].outcome }}" = success
+          test "${{ steps['fus-input-conventions-source'].outcome }}" = success
+          test "${{ steps['voltron-native-frame-source-tests'].outcome }}" = success
 
   neural073-nifti-converter-source:
     needs: source-preflight
@@ -2590,44 +2626,6 @@ jobs:
           set -euo pipefail
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -B -c 'import runpy, sys; sys.path.insert(0, "."); runpy.run_path("generated_checks.py", run_name="__main__")' --evidence "$RUNNER_TEMP/neural073-generated-images"
-
-  rem-dmm-figure5e-evaluator-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Check complete REM cohort scoring and malformed-output refusals
-        shell: bash
-        working-directory: benchmarks/shared/neuroscience-components/rem-dmm-figure5e
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_score.py' -v
-
-  stroop55-native-bridge-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Check complete Stroop inventory and native window alignment
-        shell: bash
-        working-directory: benchmarks/neural/NEURAL-SCOPE-20261114-STROOP/implementations/stroop55-evaluator
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_bridge.py' -v
 
   dmfc-shared-runtime-source-tests:
     needs: source-preflight
@@ -2694,57 +2692,23 @@ jobs:
           include-hidden-files: false
           path: ${{ runner.temp }}/dmfc-shared-runtime-${{ github.run_id }}-${{ github.run_attempt }}/
 
-  fus-input-conventions-source:
+  stdlib-3116-batch-03:
     needs: source-preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 27
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Check timestamp parsing and the complete FUS roster join
-        shell: bash
-        working-directory: benchmarks/shared/neuroscience-components/fus-input-conventions
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -m unittest discover -s . -p 'test_*.py' -v
-
-  voltron-native-frame-source-tests:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    # Hosted checkout previously consumed 170s; keep the 90s test limit below.
-    timeout-minutes: 6
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Check native-frame event matching and complete subject coverage
-        shell: bash
-        working-directory: benchmarks/neural/NEURAL-DISC-20261114-VOLTRON-SPIKES/implementations/voltron-native-frame-events-v1
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B test_event_score.py
-
-  pfc-matched-offline-source-tests:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.6'
       - name: Check matched offline task contexts and fresh session custody
+        id: pfc-matched-offline-source-tests
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         working-directory: benchmarks/paper/PAPER-EXP-20261113-005/implementations/matched-offline-harbor
         run: |
@@ -2752,23 +2716,70 @@ jobs:
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B test_paired_delivery.py
 
-  tms-fixed-region-reference-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Check fixed-region reference dependencies and delivery refusals
+        id: tms-fixed-region-reference-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-paper-signal-add-021/implementations/fixed-region-reference/test_delivery.py --behavior-source benchmarks/paper/PAPER-paper-signal-add-021/implementations/registered-runtime/behavior-v1/reference/behavior_reference.py -v
+
+      - name: Check complete paired submission intake and unchanged scoring
+        id: tms-fixed-region-artifact-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-paper-signal-add-021/implementations/fixed-region-artifacts/test_artifacts.py --profile-root benchmarks/paper/PAPER-paper-signal-add-021/implementations/registered-runtime/fixed-regions-v1 -v
+
+      - name: Check complete Purkinje artifact intake and relocatable source
+        id: purkinje-artifact-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-FIND-REP-013/implementations/artifacts/test_artifact.py --profile-root benchmarks/paper/PAPER-FIND-REP-013/implementations/registered-runtime/program-v1 --output-root "${RUNNER_TEMP}/purkinje-artifact-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+      - name: Check complete optogenetics artifact interface boundaries
+        id: opto-central-artifact-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-FIND-ADD-015/implementations/central-artifact-scoring/test_interface.py -v
+
+      - name: Verify matched cardiac artifact relocation with generated inputs
+        id: cardiac-matched-artifact-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-ROOT-ADD-016/implementations/matched-artifacts/test_public.py
+
+      - name: Require every grouped source check to succeed
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['pfc-matched-offline-source-tests'].outcome }}" = success
+          test "${{ steps['tms-fixed-region-reference-source'].outcome }}" = success
+          test "${{ steps['tms-fixed-region-artifact-source'].outcome }}" = success
+          test "${{ steps['purkinje-artifact-source'].outcome }}" = success
+          test "${{ steps['opto-central-artifact-source'].outcome }}" = success
+          test "${{ steps['cardiac-matched-artifact-source'].outcome }}" = success
 
   voltron-clock-ephys-source:
     needs: source-preflight
@@ -2788,42 +2799,6 @@ jobs:
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B -c 'import pathlib,runpy,sys; p=pathlib.Path("benchmarks/neural/NEURAL-DISC-20261114-VOLTRON-SPIKES/implementations/voltron-complete-spike-events/clock_ephys").resolve(); sys.path.insert(0,str(p)); runpy.run_path(str(p/"test_decoder.py"),run_name="__main__")'
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/neural/NEURAL-DISC-20261114-VOLTRON-SPIKES/implementations/voltron-complete-spike-events/clock_ephys/test_inner_zip_independent.py
-
-  tms-fixed-region-artifact-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Check complete paired submission intake and unchanged scoring
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-paper-signal-add-021/implementations/fixed-region-artifacts/test_artifacts.py --profile-root benchmarks/paper/PAPER-paper-signal-add-021/implementations/registered-runtime/fixed-regions-v1 -v
-
-  purkinje-artifact-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Check complete Purkinje artifact intake and relocatable source
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-FIND-REP-013/implementations/artifacts/test_artifact.py --profile-root benchmarks/paper/PAPER-FIND-REP-013/implementations/registered-runtime/program-v1 --output-root "${RUNNER_TEMP}/purkinje-artifact-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 
   motor-artifact-source:
     needs: source-preflight
@@ -2850,24 +2825,6 @@ jobs:
           set -euo pipefail
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -B benchmarks/neural/NEURAL-023/implementations/registered-runtime/external-artifact-v1/test_external_score.py
-
-  opto-central-artifact-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Check complete optogenetics artifact interface boundaries
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-FIND-ADD-015/implementations/central-artifact-scoring/test_interface.py -v
 
   neural022-artifact-source:
     needs: source-preflight
@@ -2983,24 +2940,6 @@ jobs:
           ulimit -t 60
           /usr/bin/timeout --signal=TERM --kill-after=5s 60s python -I -S -B benchmarks/paper/PAPER-FIND-REP-013/implementations/paired-access/test_paired_packet.py
 
-  cardiac-matched-artifact-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Verify matched cardiac artifact relocation with generated inputs
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-ROOT-ADD-016/implementations/matched-artifacts/test_public.py
-
   purkinje-paired-execution-source:
     needs: source-preflight
     runs-on: ubuntu-24.04
@@ -3038,18 +2977,23 @@ jobs:
           ulimit -v 262144
           /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-ROOT-ADD-016/implementations/paired-execution/test_public.py
 
-  neural090-investigation-claims-source:
+  stdlib-3116-batch-04:
     needs: source-preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.6'
       - name: Check all twelve numerical investigation controls with invented reports
+        id: neural090-investigation-claims-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -3078,18 +3022,151 @@ jobs:
               raise SystemExit(1)
           N090_NUMERICAL
 
-  reward-complete-programme-source:
+      - name: Check original full25 source delivery and accounting with invented inputs
+        id: hierarchy25a-original-program-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          ulimit -v 131072
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-FIND-ADD-006/implementations/original-hierarchy/test_delivery.py
+
+      - name: Verify exact source and relocated generated interface
+        id: hypothalamic-partial-component-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          ulimit -v 131072
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'NEURAL_SOURCE'
+          import hashlib, json, pathlib, runpy
+          root = pathlib.Path('benchmarks/neural/NEURAL-SCOPE-20261114-HYPOTHALAMIC-DRIFT/implementations/fixed-origin-forecast')
+          raw = (root / 'COMPONENT_SOURCE.json').read_bytes()
+          if len(raw) != 1117 or hashlib.sha256(raw).hexdigest() != '9fcc76f2b41723381610fcc012204bb24023de464c880d31c0db1f2e8611c3c0':
+              raise RuntimeError('selected component manifest changed')
+          for member in json.loads(raw)['files']:
+              body = (root / member['path']).read_bytes()
+              if len(body) != member['bytes'] or hashlib.sha256(body).hexdigest() != member['sha256']:
+                  raise RuntimeError('selected component source changed')
+          runpy.run_path(str(root / 'test_delivery.py'), run_name='__main__')
+          NEURAL_SOURCE
+
+      - name: Verify exact source and relocated generated interface
+        id: ccep-partial-component-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          ulimit -v 131072
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'NEURAL_SOURCE'
+          import hashlib, json, pathlib, runpy
+          root = pathlib.Path('benchmarks/neural/clinical-ccep-stimulation-attribution/implementations/clinical-ccep-artifact-grading')
+          raw = (root / 'COMPONENT_SOURCE.json').read_bytes()
+          if len(raw) != 1107 or hashlib.sha256(raw).hexdigest() != '8a2b4ba7a9df5c2eaae59404d51f6579a39c429590b092521e1cb208ead0d99e':
+              raise RuntimeError('selected component manifest changed')
+          for member in json.loads(raw)['files']:
+              body = (root / member['path']).read_bytes()
+              if len(body) != member['bytes'] or hashlib.sha256(body).hexdigest() != member['sha256']:
+                  raise RuntimeError('selected component source changed')
+          runpy.run_path(str(root / 'test_delivery.py'), run_name='__main__')
+          NEURAL_SOURCE
+
+      - name: Verify exact source and relocated generated interface
+        id: sensefog-partial-component-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          ulimit -v 131072
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'NEURAL_SOURCE'
+          import hashlib, json, pathlib, runpy
+          root = pathlib.Path('benchmarks/neural/clinical-sensefog-stn-state/implementations/recording-lag-controls')
+          raw = (root / 'COMPONENT_SOURCE.json').read_bytes()
+          if len(raw) != 1134 or hashlib.sha256(raw).hexdigest() != '4fe532e0f89e2ca60a50de272b402622b2d73dfb859abb927f9bf9964c8a246c':
+              raise RuntimeError('selected component manifest changed')
+          for member in json.loads(raw)['files']:
+              body = (root / member['path']).read_bytes()
+              if len(body) != member['bytes'] or hashlib.sha256(body).hexdigest() != member['sha256']:
+                  raise RuntimeError('selected component source changed')
+          runpy.run_path(str(root / 'test_delivery.py'), run_name='__main__')
+          NEURAL_SOURCE
+
+      - name: Authenticate complete source and run generated component controls
+        id: poyo-frozen-grid-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          ulimit -v 131072
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'COMPONENT_SOURCE'
+          import hashlib, json, pathlib, sys, unittest
+          if sys.flags.optimize:
+              raise RuntimeError("assertions must remain enabled")
+          root = pathlib.Path("benchmarks/paper/PAPER-CANDIDATE-20261114-POYO/implementations/frozen-grid-evaluator")
+          body = (root / "SOURCE.json").read_bytes()
+          if len(body) != 1899 or hashlib.sha256(body).hexdigest() != "183fca19bba16ad372b4ea0c6cc26bf6da0445159f05d1ff341fcf6294856673":
+              raise RuntimeError("component manifest identity changed")
+          source = json.loads(body)
+          expected = {member["path"] for member in source["files"]} | {"SOURCE.json"}
+          entries = list(root.iterdir())
+          if root.is_symlink() or {entry.name for entry in entries} != expected:
+              raise RuntimeError("component namespace changed before test import")
+          if any(entry.is_symlink() or not entry.is_file() for entry in entries):
+              raise RuntimeError("component requires ordinary non-symlink files")
+          for member in source["files"]:
+              data = (root / member["path"]).read_bytes()
+              if len(data) != member["bytes"] or hashlib.sha256(data).hexdigest() != member["sha256"]:
+                  raise RuntimeError("component member changed before test import: " + member["path"])
+          suite = unittest.defaultTestLoader.discover(str(root), pattern="test_*.py")
+          if suite.countTestCases() != 14:
+              raise RuntimeError("complete component test discovery required")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not (result.testsRun == 14 and result.wasSuccessful() and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses):
+              raise SystemExit(1)
+          COMPONENT_SOURCE
+
+      - name: Require every grouped source check to succeed
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['neural090-investigation-claims-source'].outcome }}" = success
+          test "${{ steps['hierarchy25a-original-program-source'].outcome }}" = success
+          test "${{ steps['hypothalamic-partial-component-source'].outcome }}" = success
+          test "${{ steps['ccep-partial-component-source'].outcome }}" = success
+          test "${{ steps['sensefog-partial-component-source'].outcome }}" = success
+          test "${{ steps['poyo-frozen-grid-source'].outcome }}" = success
+
+  stdlib-31118-batch-01:
     needs: source-preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 32
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.18'
       - name: Validate relocated complete reward source and generated execution
+        id: reward-complete-programme-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
@@ -3232,171 +3309,325 @@ jobs:
                   "all ten current reward source controls must pass without skips or expected failures")
           REWARD_SOURCE
 
-  hierarchy25a-original-program-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Check original full25 source delivery and accounting with invented inputs
+      - name: Authenticate zero-case source and run generated interfaces only
+        id: helsinki-zero-case-generated-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
         shell: bash
+        working-directory: benchmarks/shared/helsinki/helsinki-zero-case-diagnostic
         run: |
           set -euo pipefail
-          ulimit -t 60
-          ulimit -v 131072
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-FIND-ADD-006/implementations/original-hierarchy/test_delivery.py
+          umask 077
+          /usr/bin/timeout --signal=TERM --kill-after=5s 60s python -I -S -B - <<'HELSINKI_GENERATED'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          import types
+          import unittest
 
-  hypothalamic-partial-component-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Verify exact source and relocated generated interface
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          ulimit -v 131072
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'NEURAL_SOURCE'
-          import hashlib, json, pathlib, runpy
-          root = pathlib.Path('benchmarks/neural/NEURAL-SCOPE-20261114-HYPOTHALAMIC-DRIFT/implementations/fixed-origin-forecast')
-          raw = (root / 'COMPONENT_SOURCE.json').read_bytes()
-          if len(raw) != 1117 or hashlib.sha256(raw).hexdigest() != '9fcc76f2b41723381610fcc012204bb24023de464c880d31c0db1f2e8611c3c0':
-              raise RuntimeError('selected component manifest changed')
-          for member in json.loads(raw)['files']:
-              body = (root / member['path']).read_bytes()
-              if len(body) != member['bytes'] or hashlib.sha256(body).hexdigest() != member['sha256']:
-                  raise RuntimeError('selected component source changed')
-          runpy.run_path(str(root / 'test_delivery.py'), run_name='__main__')
-          NEURAL_SOURCE
 
-  ccep-partial-component-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Verify exact source and relocated generated interface
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          ulimit -v 131072
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'NEURAL_SOURCE'
-          import hashlib, json, pathlib, runpy
-          root = pathlib.Path('benchmarks/neural/clinical-ccep-stimulation-attribution/implementations/clinical-ccep-artifact-grading')
-          raw = (root / 'COMPONENT_SOURCE.json').read_bytes()
-          if len(raw) != 1107 or hashlib.sha256(raw).hexdigest() != '8a2b4ba7a9df5c2eaae59404d51f6579a39c429590b092521e1cb208ead0d99e':
-              raise RuntimeError('selected component manifest changed')
-          for member in json.loads(raw)['files']:
-              body = (root / member['path']).read_bytes()
-              if len(body) != member['bytes'] or hashlib.sha256(body).hexdigest() != member['sha256']:
-                  raise RuntimeError('selected component source changed')
-          runpy.run_path(str(root / 'test_delivery.py'), run_name='__main__')
-          NEURAL_SOURCE
+          def require(value, message):
+              if not value:
+                  raise ValueError(message)
 
-  sensefog-partial-component-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Verify exact source and relocated generated interface
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          ulimit -v 131072
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'NEURAL_SOURCE'
-          import hashlib, json, pathlib, runpy
-          root = pathlib.Path('benchmarks/neural/clinical-sensefog-stn-state/implementations/recording-lag-controls')
-          raw = (root / 'COMPONENT_SOURCE.json').read_bytes()
-          if len(raw) != 1134 or hashlib.sha256(raw).hexdigest() != '4fe532e0f89e2ca60a50de272b402622b2d73dfb859abb927f9bf9964c8a246c':
-              raise RuntimeError('selected component manifest changed')
-          for member in json.loads(raw)['files']:
-              body = (root / member['path']).read_bytes()
-              if len(body) != member['bytes'] or hashlib.sha256(body).hexdigest() != member['sha256']:
-                  raise RuntimeError('selected component source changed')
-          runpy.run_path(str(root / 'test_delivery.py'), run_name='__main__')
-          NEURAL_SOURCE
 
-  poyo-frozen-grid-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Authenticate complete source and run generated component controls
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          ulimit -v 131072
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'COMPONENT_SOURCE'
-          import hashlib, json, pathlib, sys, unittest
-          if sys.flags.optimize:
-              raise RuntimeError("assertions must remain enabled")
-          root = pathlib.Path("benchmarks/paper/PAPER-CANDIDATE-20261114-POYO/implementations/frozen-grid-evaluator")
-          body = (root / "SOURCE.json").read_bytes()
-          if len(body) != 1899 or hashlib.sha256(body).hexdigest() != "183fca19bba16ad372b4ea0c6cc26bf6da0445159f05d1ff341fcf6294856673":
-              raise RuntimeError("component manifest identity changed")
-          source = json.loads(body)
-          expected = {member["path"] for member in source["files"]} | {"SOURCE.json"}
+          def signature(s):
+              return (s.st_dev, s.st_ino, s.st_mode, s.st_nlink, s.st_size,
+                      s.st_mtime_ns, s.st_ctime_ns)
+
+
+          def read_exact(path, extent, expected):
+              require(type(extent) is int and 0 < extent <= 262144, 'bounded source extent')
+              require(not any(p.is_symlink() for p in (path, *path.parents)), 'no source aliases')
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+              try:
+                  before = os.fstat(fd)
+                  require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and
+                          before.st_size == extent, 'ordinary exact source member')
+                  blocks = []
+                  remaining = extent
+                  while remaining:
+                      block = os.read(fd, min(65536, remaining))
+                      require(bool(block), 'complete source read')
+                      blocks.append(block)
+                      remaining -= len(block)
+                  require(not os.read(fd, 1), 'source EOF')
+                  require(signature(before) == signature(os.fstat(fd)) == signature(path.lstat()),
+                          'stable source member')
+                  body = b''.join(blocks)
+                  require(hashlib.sha256(body).hexdigest() == expected, 'source hash')
+                  return body
+              finally:
+                  os.close(fd)
+
+
+          root = Path.cwd()
+          manifest = read_exact(root / 'SOURCE.json', 2179,
+              '8d4543cb25b398ecb9092941114b383303d5e26e3b96c5f62e79afca70fc4d4e')
+          obj = json.loads(manifest)
+          require(type(obj) is dict and set(obj) == {'schema', 'files'} and
+                  obj['schema'] == 'helsinki-zero-case-source/v1', 'source manifest schema')
+          rows = obj['files']
+          require(type(rows) is list and len(rows) == 14, 'complete source count')
+          expected_names = {'EMPTY_INPUT.json', 'LICENSE', 'NOTICES.md', 'README.md',
+              'REQUEST.template.json', 'SYNTHETIC_IMAGE.json', 'common.py', 'diagnostic.py',
+              'durable_evidence.py', 'fixture_solution.py', 'parent_observer.py',
+              'participant_container.py', 'participant_policy.py', 'test_diagnostic.py'}
+          require(all(type(r) is dict and set(r) == {'path', 'bytes', 'sha256'} for r in rows),
+                  'source descriptor fields')
+          require(len({r['path'] for r in rows}) == 14 and
+                  {r['path'] for r in rows} == expected_names, 'exact authenticated roster')
           entries = list(root.iterdir())
-          if root.is_symlink() or {entry.name for entry in entries} != expected:
-              raise RuntimeError("component namespace changed before test import")
-          if any(entry.is_symlink() or not entry.is_file() for entry in entries):
-              raise RuntimeError("component requires ordinary non-symlink files")
-          for member in source["files"]:
-              data = (root / member["path"]).read_bytes()
-              if len(data) != member["bytes"] or hashlib.sha256(data).hexdigest() != member["sha256"]:
-                  raise RuntimeError("component member changed before test import: " + member["path"])
-          suite = unittest.defaultTestLoader.discover(str(root), pattern="test_*.py")
-          if suite.countTestCases() != 14:
-              raise RuntimeError("complete component test discovery required")
+          require(len(entries) == 15 and {p.name for p in entries} == expected_names | {'SOURCE.json'},
+                  'exact namespace before test import')
+          for p in entries:
+              s = p.lstat()
+              require(stat.S_ISREG(s.st_mode) and s.st_nlink == 1, 'no unlisted directories/aliases')
+          require(sum(r['bytes'] for r in rows) == 125692, 'complete source extent')
+          bodies = {r['path']: read_exact(root / r['path'], r['bytes'], r['sha256']) for r in rows}
+          # No package code executes before every member is authenticated. Select only
+          # this exact captured test module; do not discover unlisted Python files.
+          name = 'helsinki_zero_case_generated_tests'
+          require(name not in sys.modules, 'fresh test module')
+          module = types.ModuleType(name)
+          module.__file__ = str(root / 'test_diagnostic.py')
+          sys.modules[name] = module
+          exec(compile(bodies['test_diagnostic.py'], module.__file__, 'exec'), module.__dict__)
+          suite = unittest.defaultTestLoader.loadTestsFromModule(module)
+          require(suite.countTestCases() == 13, 'complete generated method count')
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if not (result.testsRun == 14 and result.wasSuccessful() and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses):
-              raise SystemExit(1)
-          COMPONENT_SOURCE
+          raise SystemExit(0 if result.wasSuccessful() else 1)
+          HELSINKI_GENERATED
 
-  lep-full-assay-source:
+      - name: Authenticate complete EEG context exporter and check generated cases
+        id: eeg-waveform-context-export-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        working-directory: benchmarks/neural/NEURAL-077/implementations/waveform-contexts
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/timeout --signal=TERM --kill-after=5s 60s python -I -S -B - <<'EEG_CONTEXT_SOURCE'
+          import hashlib,json,os,stat,sys,types,unittest
+          from pathlib import Path
+          root=Path.cwd()
+          MANIFEST_BYTES=633
+          MANIFEST_SHA='657b8bb1c90ea6da5d27da3817a25c1c1f14dfd15b0ad7709ad92e6a90d29c68'
+          EXPECTED={'README.md','export_contexts.py','test_export_contexts.py'}
+          def identity(info):
+              return tuple(getattr(info,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))
+          def read_exact(path,size,sha):
+              if type(size) is not int or not 0<size<=262144: raise ValueError('source size')
+              if any(p.is_symlink() for p in (path,*path.parents)): raise ValueError('source symlink')
+              with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
+                  before=os.fstat(f.fileno())
+                  if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size!=size:
+                      raise ValueError('ordinary exact source required')
+                  body=f.read(size+1);after=os.fstat(f.fileno())
+              if identity(before)!=identity(after) or identity(after)!=identity(path.lstat()):
+                  raise ValueError('source changed during read')
+              if len(body)!=size or hashlib.sha256(body).hexdigest()!=sha: raise ValueError('source digest')
+              return body
+          manifest=json.loads(read_exact(root/'SOURCE_MANIFEST.json',MANIFEST_BYTES,MANIFEST_SHA).decode('utf-8'))
+          assert manifest['schema']=='neural077_waveform_context_source_manifest_v1'
+          rows=manifest['files'];assert len(rows)==3 and {r['path'] for r in rows}==EXPECTED
+          assert manifest['file_count']==3 and manifest['total_bytes']==20871
+          assert {p.name for p in root.iterdir()}==EXPECTED|{'SOURCE_MANIFEST.json'}
+          bodies={r['path']:read_exact(root/r['path'],r['bytes'],r['sha256']) for r in rows}
+          module=types.ModuleType('authenticated_waveform_context_tests');module.__file__=str(root/'test_export_contexts.py')
+          sys.modules[module.__name__]=module
+          exec(compile(bodies['test_export_contexts.py'],module.__file__,'exec'),module.__dict__)
+          suite=unittest.defaultTestLoader.loadTestsFromModule(module);assert suite.countTestCases()==8
+          result=unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.skipped:raise SystemExit(1)
+          EEG_CONTEXT_SOURCE
+
+      - name: Authenticate complete Fly inspection operator and check relocation
+        id: fly-complete-native-inspection-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        working-directory: benchmarks/neural/NEURAL-SCOPE-20261114-FLY-ODOR-MEMORY/implementations/native-inspection
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/timeout --signal=TERM --kill-after=5s 60s python -I -S -B - <<'FLY_SOURCE'
+          import hashlib,json,os,stat,sys,types,unittest
+          from pathlib import Path
+          root=Path.cwd()
+          MANIFEST_BYTES=2634
+          MANIFEST_SHA='6ebd814a91c5f0b7b51b7ea90e070c15997255b8cd0ebfa29806cfd54e2f7fee'
+          EXPECTED=set(['README.md', 'provision.py', 'runtime/audit_values.py', 'runtime/base_owner.py', 'runtime/donor_process_closure.py', 'runtime/inspector/diagnostics.py', 'runtime/inspector/optional_inputs.py', 'runtime/inspector/structural_stream.py', 'runtime/inspector/value_consumer.py', 'runtime/outer_closure.py', 'runtime/owner.py', 'runtime/process_owner.py', 'runtime/worker.py', 'templates/INERT_DISPATCH.template.sh', 'templates/REQUEST_TEMPLATE.json', 'test_portable.py'])
+          def identity(info):
+              return tuple(getattr(info,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))
+          def read_exact(path,size,sha):
+              if type(size) is not int or not 0<size<=262144: raise ValueError('source size')
+              if any(p.is_symlink() for p in (path,*path.parents)): raise ValueError('source symlink')
+              with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
+                  before=os.fstat(f.fileno())
+                  if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size!=size:
+                      raise ValueError('ordinary exact source required')
+                  body=f.read(size+1);after=os.fstat(f.fileno())
+              if identity(before)!=identity(after) or identity(after)!=identity(path.lstat()):
+                  raise ValueError('source changed during read')
+              if len(body)!=size or hashlib.sha256(body).hexdigest()!=sha: raise ValueError('source digest')
+              return body
+          manifest=json.loads(read_exact(root/'SOURCE_MANIFEST.json',MANIFEST_BYTES,MANIFEST_SHA).decode('utf-8'))
+          assert manifest['schema']=='fly-portable-source-manifest-v1'
+          rows=manifest['files'];assert len(rows)==16 and {r['path'] for r in rows}==EXPECTED
+          assert set(manifest)=={'schema','files'} and sum(r['bytes'] for r in rows)==163784
+          allowed_dirs={str(parent) for name in EXPECTED for parent in Path(name).parents if str(parent)!='.'}
+          seen=set()
+          for p in root.rglob('*'):
+              rel=str(p.relative_to(root))
+              if p.is_symlink(): raise ValueError('source inventory symlink')
+              if p.is_dir():
+                  if rel not in allowed_dirs: raise ValueError('unexpected directory')
+              elif p.is_file():seen.add(rel)
+              else:raise ValueError('unexpected special file')
+          assert seen==EXPECTED|{'SOURCE_MANIFEST.json'}
+          bodies={r['path']:read_exact(root/r['path'],r['bytes'],r['sha256']) for r in rows}
+          module=types.ModuleType('authenticated_fly_portable_tests');module.__file__=str(root/'test_portable.py')
+          sys.modules[module.__name__]=module
+          exec(compile(bodies['test_portable.py'],module.__file__,'exec'),module.__dict__)
+          suite=unittest.defaultTestLoader.loadTestsFromModule(module);assert suite.countTestCases()==6
+          result=unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.skipped:raise SystemExit(1)
+          FLY_SOURCE
+
+      - name: Authenticate DUNL package and check complete coupled reconstruction
+        id: dunl-coupled-reconstruction-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        working-directory: benchmarks/paper/PAPER-CANDIDATE-20261114-DUNL/implementations/dunl-coupled-reconstruction
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'DUNL_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          root = Path.cwd()
+          manifest_pin = (871, '05a5567972335856ae14ce64050d27e2af756887e59340fedf8181f7da6752a4')
+          expected = {'README.md', 'PROVENANCE.json', 'reconstruction.py', 'test_reconstruction.py', 'verify_and_test.py'}
+          def identity(st):
+              return tuple(getattr(st, key) for key in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))
+          def capture(path, size, digest):
+              if type(size) is not int or not 0 < size <= 262144:
+                  raise ValueError('invalid source size')
+              if any(p.is_symlink() for p in (path, *path.parents)):
+                  raise ValueError('source symlink')
+              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as f:
+                  before = os.fstat(f.fileno())
+                  if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size != size:
+                      raise ValueError('ordinary exact source required')
+                  body = f.read(size + 1)
+                  after = os.fstat(f.fileno())
+              if identity(before) != identity(after) or identity(after) != identity(path.lstat()):
+                  raise ValueError('source changed')
+              if len(body) != size or hashlib.sha256(body).hexdigest() != digest:
+                  raise ValueError('source identity')
+              body.decode('utf-8')
+              return body
+          manifest = json.loads(capture(root/'SOURCE_MANIFEST.json', *manifest_pin))
+          assert set(manifest) == {'schema','family','files'}
+          assert manifest['schema'] == 'dunl_public_package_manifest_v1'
+          assert manifest['family'] == 'PAPER-CANDIDATE-20261114-DUNL'
+          rows = manifest['files']
+          assert len(rows) == 5 and {r['path'] for r in rows} == expected
+          assert sum(r['bytes'] for r in rows) == 41520
+          assert {p.name for p in root.iterdir()} == expected | {'SOURCE_MANIFEST.json'}
+          bodies = {r['path']: capture(root/r['path'], r['bytes'], r['sha256']) for r in rows}
+          path = root/'verify_and_test.py'
+          sys.argv = [str(path), '--manifest-bytes', str(manifest_pin[0]), '--manifest-sha256', manifest_pin[1]]
+          exec(compile(bodies['verify_and_test.py'], str(path), 'exec'), {'__name__':'__main__', '__file__':str(path)})
+          DUNL_SOURCE
+
+      - name: Authenticate NEURAL-021 package and check complete deferred grading
+        id: neural021-deferred-grade-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        working-directory: benchmarks/neural/NEURAL-021/implementations/neural021-deferred-grade
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/timeout --signal=TERM --kill-after=5s 150s python -I -S -B - <<'NEURAL021_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          root = Path.cwd()
+          manifest_pin = (3766, 'a87a9f2fcf5450702a8158d3964ad9047d16084e9bcb7dd58e1e3b0f8a69d6d0')
+          def identity(st):
+              return tuple(getattr(st, key) for key in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))
+          def capture(path, size, digest):
+              if type(size) is not int or not 0 < size <= 262144:
+                  raise ValueError('invalid source size')
+              if any(p.is_symlink() for p in (path, *path.parents)):
+                  raise ValueError('source symlink')
+              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as f:
+                  before = os.fstat(f.fileno())
+                  if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size != size:
+                      raise ValueError('ordinary exact source required')
+                  body = f.read(size + 1)
+                  after = os.fstat(f.fileno())
+              if identity(before) != identity(after) or identity(after) != identity(path.lstat()):
+                  raise ValueError('source changed')
+              if len(body) != size or hashlib.sha256(body).hexdigest() != digest:
+                  raise ValueError('source identity')
+              body.decode('utf-8')
+              return body
+          manifest = json.loads(capture(root/'SOURCE_MANIFEST.json', *manifest_pin))
+          assert set(manifest) == {'schema','files'}
+          assert manifest['schema'] == 'neural021_public_source_manifest_v1'
+          rows = manifest['files']
+          assert len(rows) == 26 and sum(r['bytes'] for r in rows.values()) == 203447
+          expected = set(rows) | {'SOURCE_MANIFEST.json'}
+          actual = set()
+          for path in root.rglob('*'):
+              mode = path.lstat().st_mode
+              if stat.S_ISREG(mode):
+                  actual.add(path.relative_to(root).as_posix())
+              elif not stat.S_ISDIR(mode):
+                  raise ValueError('ordinary source tree required')
+          assert actual == expected
+          bodies = {name: capture(root/name, row['bytes'], row['sha256']) for name, row in rows.items()}
+          path = root/'verify_source.py'
+          sys.argv = [str(path), '--manifest-bytes', str(manifest_pin[0]), '--manifest-sha256', manifest_pin[1], '--check']
+          exec(compile(bodies['verify_source.py'], str(path), 'exec'), {'__name__':'__main__', '__file__':str(path)})
+          NEURAL021_SOURCE
+
+      - name: Require every grouped source check to succeed
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['reward-complete-programme-source'].outcome }}" = success
+          test "${{ steps['helsinki-zero-case-generated-source'].outcome }}" = success
+          test "${{ steps['eeg-waveform-context-export-source'].outcome }}" = success
+          test "${{ steps['fly-complete-native-inspection-source'].outcome }}" = success
+          test "${{ steps['dunl-coupled-reconstruction-source'].outcome }}" = success
+          test "${{ steps['neural021-deferred-grade-source'].outcome }}" = success
+
+  stdlib-3116-batch-05:
     needs: source-preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.6'
       - name: Authenticate complete source and run generated component controls
+        id: lep-full-assay-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -3429,68 +3660,10 @@ jobs:
               raise SystemExit(1)
           COMPONENT_SOURCE
 
-  dfine-missing-observation-portable-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11'
-      - name: Authenticate current DFINE source and run generated numeric and relocation controls
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          timeout --signal=TERM --kill-after=5s 90s python3 -I -S -B - <<'DFINE_CURRENT_SOURCE'
-          import hashlib, stat, sys
-          from pathlib import Path
-          path = Path('tests/benchmarks/test_numeric_dfine.py').absolute()
-          if any(part.is_symlink() for part in (path, *path.parents)):
-              raise ValueError('DFINE control path must be ordinary')
-          info = path.lstat()
-          if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size != 5910:
-              raise ValueError('DFINE current control extent differs')
-          body = path.read_bytes()
-          if len(body) != 5910 or hashlib.sha256(body).hexdigest() != 'd5d1b4ac11ae83bc0b5367c39b5397d410260757df707561f994d965e47174ea':
-              raise ValueError('DFINE current control identity differs')
-          # The pinned wrapper authenticates the unchanged historical manifest,
-          # exact current eight-member namespace and current descriptor before
-          # importing the numeric and retained relocated CLI controls.
-          __file__ = str(path)
-          sys.argv = [str(path), '-v']
-          exec(compile(body, str(path), 'exec'), globals())
-          DFINE_CURRENT_SOURCE
-
-  pcca-descriptive-outputs-portable-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11'
-      - name: Check pcca-descriptive-outputs source and relocated generated interface
-        run: python3 -I -S -B benchmarks/paper/paper-pcca-fa-bilateral-pfc-arousal-2026/implementations/descriptive-outputs/test_portability.py
-
-  localization-complete-centroid-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Check complete880 localization scorer and geometry control with invented inputs
+        id: localization-complete-centroid-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -3527,18 +3700,10 @@ jobs:
               raise SystemExit(1)
           LOCALIZATION_SOURCE
 
-  dosei-conditional-component-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Verify exact DoSEI source and portable conditional interfaces
+        id: dosei-conditional-component-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -3557,18 +3722,10 @@ jobs:
           runpy.run_path(str(root / 'test_delivery.py'), run_name='__main__')
           DOSEI_SOURCE
 
-  thalamus17-artifact-delivery-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Verify complete Thalamus source and relocated artifact interface
+        id: thalamus17-artifact-delivery-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -3587,36 +3744,10 @@ jobs:
           runpy.run_path(str(root / 'test_delivery.py'), run_name='__main__')
           THALAMUS_SOURCE
 
-  ccep-pairing-source-delivery:
-    needs: source-preflight
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11'
-      - name: Check CCEP pairing public relocation with invented inputs
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          timeout --signal=TERM --kill-after=5s 90s python3 -I -S -B benchmarks/neural/clinical-ccep-stimulation-attribution/implementations/clinical-ccep-pairing/test_delivery.py
-
-  npvc-signed-motif-portable-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Verify NPVC source and complete relocated graph interface
+        id: npvc-signed-motif-portable-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -3640,18 +3771,10 @@ jobs:
           runpy.run_path(str(root / 'test_portability.py'), run_name='__main__')
           NPVC_SOURCE
 
-  sbind-whole-trial-preparation-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Authenticate complete SBIND preparation source and run generated controls
+        id: sbind-whole-trial-preparation-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -3738,9 +3861,74 @@ jobs:
               raise SystemExit(1)
           SBIND_SOURCE
 
-  marmoset-train-only-response-source:
+      - name: Require every grouped source check to succeed
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['lep-full-assay-source'].outcome }}" = success
+          test "${{ steps['localization-complete-centroid-source'].outcome }}" = success
+          test "${{ steps['dosei-conditional-component-source'].outcome }}" = success
+          test "${{ steps['thalamus17-artifact-delivery-source'].outcome }}" = success
+          test "${{ steps['npvc-signed-motif-portable-source'].outcome }}" = success
+          test "${{ steps['sbind-whole-trial-preparation-source'].outcome }}" = success
+
+  dfine-missing-observation-portable-source:
     needs: source-preflight
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Authenticate current DFINE source and run generated numeric and relocation controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          timeout --signal=TERM --kill-after=5s 90s python3 -I -S -B - <<'DFINE_CURRENT_SOURCE'
+          import hashlib, stat, sys
+          from pathlib import Path
+          path = Path('tests/benchmarks/test_numeric_dfine.py').absolute()
+          if any(part.is_symlink() for part in (path, *path.parents)):
+              raise ValueError('DFINE control path must be ordinary')
+          info = path.lstat()
+          if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size != 5910:
+              raise ValueError('DFINE current control extent differs')
+          body = path.read_bytes()
+          if len(body) != 5910 or hashlib.sha256(body).hexdigest() != 'd5d1b4ac11ae83bc0b5367c39b5397d410260757df707561f994d965e47174ea':
+              raise ValueError('DFINE current control identity differs')
+          # The pinned wrapper authenticates the unchanged historical manifest,
+          # exact current eight-member namespace and current descriptor before
+          # importing the numeric and retained relocated CLI controls.
+          __file__ = str(path)
+          sys.argv = [str(path), '-v']
+          exec(compile(body, str(path), 'exec'), globals())
+          DFINE_CURRENT_SOURCE
+
+  pcca-descriptive-outputs-portable-source:
+    needs: source-preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - name: Check pcca-descriptive-outputs source and relocated generated interface
+        run: python3 -I -S -B benchmarks/paper/paper-pcca-fa-bilateral-pfc-arousal-2026/implementations/descriptive-outputs/test_portability.py
+
+  ccep-pairing-source-delivery:
+    needs: source-preflight
+    runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -3748,8 +3936,31 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
+          python-version: '3.11'
+      - name: Check CCEP pairing public relocation with invented inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          timeout --signal=TERM --kill-after=5s 90s python3 -I -S -B benchmarks/neural/clinical-ccep-stimulation-attribution/implementations/clinical-ccep-pairing/test_delivery.py
+
+  stdlib-3116-batch-06:
+    needs: source-preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
+        with:
           python-version: '3.11.6'
       - name: Check complete170 marmoset training response source and portable interface
+        id: marmoset-train-only-response-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -3784,65 +3995,10 @@ jobs:
           if not (result.testsRun == 13 and result.wasSuccessful() and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses):
               raise SystemExit(1)
           MARM0SET_SOURCE
-  consensus-held-neuron-source-delivery:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
-      - name: Verify CONSENSUS source and relocated source-admission interface
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          ulimit -v 131072
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'CONSENSUS_SOURCE'
-          import hashlib, json, pathlib, runpy, stat
-          root = pathlib.Path('benchmarks/paper/PAPER-CANDIDATE-20261114-CONSENSUS/implementations/held-neuron')
-          if not stat.S_ISDIR(root.lstat().st_mode):
-              raise RuntimeError('ordinary CONSENSUS package directory required')
-          manifest_path = root / 'SOURCE_MANIFEST.json'
-          if not stat.S_ISREG(manifest_path.lstat().st_mode):
-              raise RuntimeError('ordinary CONSENSUS manifest required')
-          raw = manifest_path.read_bytes()
-          if len(raw) != 1217 or hashlib.sha256(raw).hexdigest() != '67ae2e59b54e60408c274a02e9145850f701acc26c1083dacadbc63e4fc2d91a':
-              raise RuntimeError('selected CONSENSUS manifest changed')
-          manifest = json.loads(raw)
-          members = manifest['files']
-          names = [row['path'] for row in members]
-          if len(names) != 7 or len(set(names)) != 7 or any(pathlib.PurePosixPath(name).name != name for name in names):
-              raise RuntimeError('selected CONSENSUS member namespace changed')
-          expected = set(names) | {'SOURCE_MANIFEST.json'}
-          if {p.name for p in root.iterdir()} != expected:
-              raise RuntimeError('unexpected CONSENSUS package member')
-          for row in members:
-              member = root / row['path']
-              if not stat.S_ISREG(member.lstat().st_mode):
-                  raise RuntimeError('ordinary CONSENSUS member required')
-              body = member.read_bytes()
-              if len(body) != row['bytes'] or hashlib.sha256(body).hexdigest() != row['sha256']:
-                  raise RuntimeError('selected CONSENSUS source member changed')
-          runpy.run_path(str(root / 'test_portability.py'), run_name='__main__')
-          CONSENSUS_SOURCE
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-CANDIDATE-20261114-CONSENSUS/implementations/held-neuron/test_correction.py Projection
-
-  fus-fullfield-component-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Authenticate complete fUS source and portable dependency admission
+        id: fus-fullfield-component-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -3873,18 +4029,10 @@ jobs:
           runpy.run_path(str(root / 'test_delivery.py'), run_name='__main__')
           FUS_SOURCE
 
-  sbind-continuous-normalization-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.6'
       - name: Authenticate SBIND numerical component and shared preparation before imports
+        id: sbind-continuous-normalization-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -3977,18 +4125,10 @@ jobs:
               raise SystemExit(1)
           SBIND_NUMERICAL_SOURCE
 
-  fly-pid-calibration-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.6'
       - name: Authenticate complete public source and run generated checks
+        id: fly-pid-calibration-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -4054,18 +4194,10 @@ jobs:
               verify(root)
               runpy.run_path(str(root / 'run_public_checks.py'), run_name='__main__')
           PY
-  stroop165-prepared-metadata-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.6'
       - name: Authenticate complete Stroop source and run generated checks
+        id: stroop165-prepared-metadata-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -4132,18 +4264,10 @@ jobs:
               runpy.run_path(str(root / 'run_public_checks.py'), run_name='__main__')
           PY
 
-  ccep-native-metadata-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.6'
       - name: Authenticate complete CCEP metadata source and check generated relocation
+        id: ccep-native-metadata-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
@@ -4220,18 +4344,85 @@ jobs:
               exec(compile(bodies['test_delivery.py'], context['__file__'], 'exec'), context)
           CCEP_PUBLIC
 
-  nider120-owner-v3-public-source:
+      - name: Require every grouped source check to succeed
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['marmoset-train-only-response-source'].outcome }}" = success
+          test "${{ steps['fus-fullfield-component-source'].outcome }}" = success
+          test "${{ steps['sbind-continuous-normalization-source'].outcome }}" = success
+          test "${{ steps['fly-pid-calibration-source'].outcome }}" = success
+          test "${{ steps['stroop165-prepared-metadata-source'].outcome }}" = success
+          test "${{ steps['ccep-native-metadata-source'].outcome }}" = success
+
+  consensus-held-neuron-source-delivery:
     needs: source-preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11.6'
+      - name: Verify CONSENSUS source and relocated source-admission interface
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          ulimit -v 131072
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'CONSENSUS_SOURCE'
+          import hashlib, json, pathlib, runpy, stat
+          root = pathlib.Path('benchmarks/paper/PAPER-CANDIDATE-20261114-CONSENSUS/implementations/held-neuron')
+          if not stat.S_ISDIR(root.lstat().st_mode):
+              raise RuntimeError('ordinary CONSENSUS package directory required')
+          manifest_path = root / 'SOURCE_MANIFEST.json'
+          if not stat.S_ISREG(manifest_path.lstat().st_mode):
+              raise RuntimeError('ordinary CONSENSUS manifest required')
+          raw = manifest_path.read_bytes()
+          if len(raw) != 1217 or hashlib.sha256(raw).hexdigest() != '67ae2e59b54e60408c274a02e9145850f701acc26c1083dacadbc63e4fc2d91a':
+              raise RuntimeError('selected CONSENSUS manifest changed')
+          manifest = json.loads(raw)
+          members = manifest['files']
+          names = [row['path'] for row in members]
+          if len(names) != 7 or len(set(names)) != 7 or any(pathlib.PurePosixPath(name).name != name for name in names):
+              raise RuntimeError('selected CONSENSUS member namespace changed')
+          expected = set(names) | {'SOURCE_MANIFEST.json'}
+          if {p.name for p in root.iterdir()} != expected:
+              raise RuntimeError('unexpected CONSENSUS package member')
+          for row in members:
+              member = root / row['path']
+              if not stat.S_ISREG(member.lstat().st_mode):
+                  raise RuntimeError('ordinary CONSENSUS member required')
+              body = member.read_bytes()
+              if len(body) != row['bytes'] or hashlib.sha256(body).hexdigest() != row['sha256']:
+                  raise RuntimeError('selected CONSENSUS source member changed')
+          runpy.run_path(str(root / 'test_portability.py'), run_name='__main__')
+          CONSENSUS_SOURCE
+          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B benchmarks/paper/PAPER-CANDIDATE-20261114-CONSENSUS/implementations/held-neuron/test_correction.py Projection
+
+  stdlib-3116-batch-07:
+    needs: source-preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.6'
       - name: Authenticate complete NIDER owner source and run generated public checks
+        id: nider120-owner-v3-public-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 4
         shell: bash
         run: |
           set -euo pipefail
@@ -4353,18 +4544,10 @@ jobs:
               exec(compile(bodies['run_public_checks.py'], context['__file__'], 'exec'), context)
           NIDER_PUBLIC
 
-  hybrid-artifact-provisioning-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.6'
       - name: Authenticate Hybrid provisioning source and run generated interface controls
+        id: hybrid-artifact-provisioning-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
@@ -4409,18 +4592,10 @@ jobs:
           exec(compile(bodies['test_provision.py'], str(entry), 'exec'), globals())
           HYBRID_PUBLIC
 
-  pfc-clean-runtime-public-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 4
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.6'
       - name: Authenticate PFC source and check JSON and Python ASTs only
+        id: pfc-clean-runtime-public-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 4
         shell: bash
         working-directory: benchmarks/paper/PAPER-EXP-20261113-005/implementations/pfc-clean-runtime-source-v1
         run: |
@@ -4613,18 +4788,10 @@ jobs:
               print(json.dumps(main(Path.cwd()), sort_keys=True))
           PFC_PUBLIC
 
-  hybrid-complete-replay-admission-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 4
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.6'
       - name: Authenticate complete Hybrid source and run admission controls only
+        id: hybrid-complete-replay-admission-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 4
         shell: bash
         working-directory: benchmarks/neural/NEURAL-CENTRAL-20261114-HYBRID-BEHAVIOR/implementations/hybrid-complete-replay
         run: |
@@ -4771,18 +4938,10 @@ jobs:
               main()
           HYBRID_PUBLIC
 
-  hybrid-frozen-model-candidate-interface-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 4
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.6'
       - name: Authenticate complete Hybrid candidate source and run generated interface controls
+        id: hybrid-frozen-model-candidate-interface-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 4
         shell: bash
         working-directory: benchmarks/neural/NEURAL-CENTRAL-20261114-HYBRID-BEHAVIOR/implementations/hybrid-frozen-model-candidate
         run: |
@@ -4931,199 +5090,10 @@ jobs:
               main()
           HYBRID_PUBLIC
 
-  helsinki-zero-case-generated-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11.18'
-      - name: Authenticate zero-case source and run generated interfaces only
-        shell: bash
-        working-directory: benchmarks/shared/helsinki/helsinki-zero-case-diagnostic
-        run: |
-          set -euo pipefail
-          umask 077
-          /usr/bin/timeout --signal=TERM --kill-after=5s 60s python -I -S -B - <<'HELSINKI_GENERATED'
-          import hashlib
-          import json
-          import os
-          from pathlib import Path
-          import stat
-          import sys
-          import types
-          import unittest
-
-
-          def require(value, message):
-              if not value:
-                  raise ValueError(message)
-
-
-          def signature(s):
-              return (s.st_dev, s.st_ino, s.st_mode, s.st_nlink, s.st_size,
-                      s.st_mtime_ns, s.st_ctime_ns)
-
-
-          def read_exact(path, extent, expected):
-              require(type(extent) is int and 0 < extent <= 262144, 'bounded source extent')
-              require(not any(p.is_symlink() for p in (path, *path.parents)), 'no source aliases')
-              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-              try:
-                  before = os.fstat(fd)
-                  require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and
-                          before.st_size == extent, 'ordinary exact source member')
-                  blocks = []
-                  remaining = extent
-                  while remaining:
-                      block = os.read(fd, min(65536, remaining))
-                      require(bool(block), 'complete source read')
-                      blocks.append(block)
-                      remaining -= len(block)
-                  require(not os.read(fd, 1), 'source EOF')
-                  require(signature(before) == signature(os.fstat(fd)) == signature(path.lstat()),
-                          'stable source member')
-                  body = b''.join(blocks)
-                  require(hashlib.sha256(body).hexdigest() == expected, 'source hash')
-                  return body
-              finally:
-                  os.close(fd)
-
-
-          root = Path.cwd()
-          manifest = read_exact(root / 'SOURCE.json', 2179,
-              '8d4543cb25b398ecb9092941114b383303d5e26e3b96c5f62e79afca70fc4d4e')
-          obj = json.loads(manifest)
-          require(type(obj) is dict and set(obj) == {'schema', 'files'} and
-                  obj['schema'] == 'helsinki-zero-case-source/v1', 'source manifest schema')
-          rows = obj['files']
-          require(type(rows) is list and len(rows) == 14, 'complete source count')
-          expected_names = {'EMPTY_INPUT.json', 'LICENSE', 'NOTICES.md', 'README.md',
-              'REQUEST.template.json', 'SYNTHETIC_IMAGE.json', 'common.py', 'diagnostic.py',
-              'durable_evidence.py', 'fixture_solution.py', 'parent_observer.py',
-              'participant_container.py', 'participant_policy.py', 'test_diagnostic.py'}
-          require(all(type(r) is dict and set(r) == {'path', 'bytes', 'sha256'} for r in rows),
-                  'source descriptor fields')
-          require(len({r['path'] for r in rows}) == 14 and
-                  {r['path'] for r in rows} == expected_names, 'exact authenticated roster')
-          entries = list(root.iterdir())
-          require(len(entries) == 15 and {p.name for p in entries} == expected_names | {'SOURCE.json'},
-                  'exact namespace before test import')
-          for p in entries:
-              s = p.lstat()
-              require(stat.S_ISREG(s.st_mode) and s.st_nlink == 1, 'no unlisted directories/aliases')
-          require(sum(r['bytes'] for r in rows) == 125692, 'complete source extent')
-          bodies = {r['path']: read_exact(root / r['path'], r['bytes'], r['sha256']) for r in rows}
-          # No package code executes before every member is authenticated. Select only
-          # this exact captured test module; do not discover unlisted Python files.
-          name = 'helsinki_zero_case_generated_tests'
-          require(name not in sys.modules, 'fresh test module')
-          module = types.ModuleType(name)
-          module.__file__ = str(root / 'test_diagnostic.py')
-          sys.modules[name] = module
-          exec(compile(bodies['test_diagnostic.py'], module.__file__, 'exec'), module.__dict__)
-          suite = unittest.defaultTestLoader.loadTestsFromModule(module)
-          require(suite.countTestCases() == 13, 'complete generated method count')
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          raise SystemExit(0 if result.wasSuccessful() else 1)
-          HELSINKI_GENERATED
-
-  neural034-portable-provisioning-source:
-    needs: source-preflight
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.11'
-      - name: Authenticate current portable source and run generated relocation checks
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -t 60
-          timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'NEURAL034_SOURCE'
-          import hashlib, json, os, stat, sys, types, unittest
-          from pathlib import Path
-
-          def need(ok, message):
-              if not ok:
-                  raise ValueError(message)
-
-          def read_exact(path, pin):
-              path = path.absolute()
-              need(not any(part.is_symlink() for part in (path, *path.parents)), 'ordinary source path required')
-              need(set(pin) == {'bytes', 'sha256'} and type(pin['bytes']) is int and 0 < pin['bytes'] <= 1048576, 'bounded exact source pin required')
-              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-              with os.fdopen(fd, 'rb') as stream:
-                  before = os.fstat(stream.fileno())
-                  need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_size == pin['bytes'], 'ordinary exact source extent required')
-                  body = stream.read(pin['bytes'] + 1)
-                  after = os.fstat(stream.fileno())
-              linked = path.lstat()
-              fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
-              need(all(getattr(before, key) == getattr(after, key) == getattr(linked, key) for key in fields), 'source changed while reading')
-              need(len(body) == pin['bytes'] and hashlib.sha256(body).hexdigest() == pin['sha256'], 'source identity differs')
-              return body
-
-          root = Path('benchmarks/neural/NEURAL-034/implementations/neural034-portable').absolute()
-          historical_pin = {'bytes': 6598, 'sha256': 'fe66143cda6de7f54c4e63b8751262aa6d892f0ae9074c8cbc86665795c9e4f3'}
-          historical = json.loads(read_exact(root / 'SOURCE_MANIFEST.json', historical_pin))
-          current_path = Path('benchmarks/integrity/current-closures/input-neural034/SOURCE_MANIFEST.json')
-          current = json.loads(read_exact(current_path, {'bytes': 6799, 'sha256': '2fc0406d021d9b74c43f15808c34f6ec32f7daa4ef3d88e0666315c8cc7ba267'}))
-          need(set(current) == {'schema', 'task_id', 'execution_authority', 'native_qualification', 'historical_manifest', 'changed_members', 'files'}, 'exact current descriptor required')
-          need(current['schema'] == 'neural034-current-source/v1' and current['task_id'] == 'NEURAL-034', 'current task identity differs')
-          need(current['execution_authority'] is False and current['native_qualification'] is False, 'source checks confer no execution qualification')
-          need(current['historical_manifest'] == {'path': 'SOURCE_MANIFEST.json', **historical_pin}, 'historical predecessor differs')
-          selected = current['files']
-          need(type(selected) is dict and len(selected) == 37 and set(selected) == set(historical['files']), 'complete original source member set required')
-          changed = sorted(name for name in selected if selected[name] != historical['files'][name])
-          need(changed == current['changed_members'] == ['check_result.py', 'provision.py', 'tests/test_relocation.py'], 'only reviewed inspection and provisioning changes permitted')
-          seen = set()
-          for path in root.rglob('*'):
-              info = path.lstat()
-              need(not path.is_symlink(), 'linked source namespace entry')
-              if stat.S_ISREG(info.st_mode):
-                  need(info.st_nlink == 1, 'hardlinked source namespace entry')
-                  seen.add(path.relative_to(root).as_posix())
-              else:
-                  need(stat.S_ISDIR(info.st_mode), 'special source namespace entry')
-          need(seen == set(selected) | {'SOURCE_MANIFEST.json'}, 'closed source namespace differs')
-          bodies = {}
-          for name, pin in selected.items():
-              path = Path(name)
-              need(type(name) is str and name and not path.is_absolute() and '..' not in path.parts and path.as_posix() == name, 'canonical relative source member required')
-              bodies[name] = read_exact(root / path, pin)
-          name = 'tests/test_relocation.py'
-          module = types.ModuleType('neural034_current_generated_controls')
-          module.__file__ = str(root / name)
-          sys.modules[module.__name__] = module
-          exec(compile(bodies[name], module.__file__, 'exec'), module.__dict__)
-          suite = unittest.defaultTestLoader.loadTestsFromModule(module)
-          need(suite.countTestCases() == 16, 'complete sixteen generated controls required')
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          raise SystemExit(0 if result.testsRun == 16 and result.wasSuccessful() and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses else 1)
-          NEURAL034_SOURCE
-  rep013-purkinje-portable-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 4
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.6'
       - name: Authenticate complete Purkinje source and run generated relocation controls
+        id: rep013-purkinje-portable-source
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 4
         shell: bash
         working-directory: benchmarks/paper/PAPER-FIND-REP-013/implementations/rep013-purkinje-portable
         run: |
@@ -5271,6 +5241,101 @@ jobs:
               main()
           REP013_PUBLIC
 
+      - name: Require every grouped source check to succeed
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['nider120-owner-v3-public-source'].outcome }}" = success
+          test "${{ steps['hybrid-artifact-provisioning-source'].outcome }}" = success
+          test "${{ steps['pfc-clean-runtime-public-source'].outcome }}" = success
+          test "${{ steps['hybrid-complete-replay-admission-source'].outcome }}" = success
+          test "${{ steps['hybrid-frozen-model-candidate-interface-source'].outcome }}" = success
+          test "${{ steps['rep013-purkinje-portable-source'].outcome }}" = success
+
+  neural034-portable-provisioning-source:
+    needs: source-preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - name: Authenticate current portable source and run generated relocation checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -t 60
+          timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'NEURAL034_SOURCE'
+          import hashlib, json, os, stat, sys, types, unittest
+          from pathlib import Path
+
+          def need(ok, message):
+              if not ok:
+                  raise ValueError(message)
+
+          def read_exact(path, pin):
+              path = path.absolute()
+              need(not any(part.is_symlink() for part in (path, *path.parents)), 'ordinary source path required')
+              need(set(pin) == {'bytes', 'sha256'} and type(pin['bytes']) is int and 0 < pin['bytes'] <= 1048576, 'bounded exact source pin required')
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+              with os.fdopen(fd, 'rb') as stream:
+                  before = os.fstat(stream.fileno())
+                  need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_size == pin['bytes'], 'ordinary exact source extent required')
+                  body = stream.read(pin['bytes'] + 1)
+                  after = os.fstat(stream.fileno())
+              linked = path.lstat()
+              fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+              need(all(getattr(before, key) == getattr(after, key) == getattr(linked, key) for key in fields), 'source changed while reading')
+              need(len(body) == pin['bytes'] and hashlib.sha256(body).hexdigest() == pin['sha256'], 'source identity differs')
+              return body
+
+          root = Path('benchmarks/neural/NEURAL-034/implementations/neural034-portable').absolute()
+          historical_pin = {'bytes': 6598, 'sha256': 'fe66143cda6de7f54c4e63b8751262aa6d892f0ae9074c8cbc86665795c9e4f3'}
+          historical = json.loads(read_exact(root / 'SOURCE_MANIFEST.json', historical_pin))
+          current_path = Path('benchmarks/integrity/current-closures/input-neural034/SOURCE_MANIFEST.json')
+          current = json.loads(read_exact(current_path, {'bytes': 6799, 'sha256': '2fc0406d021d9b74c43f15808c34f6ec32f7daa4ef3d88e0666315c8cc7ba267'}))
+          need(set(current) == {'schema', 'task_id', 'execution_authority', 'native_qualification', 'historical_manifest', 'changed_members', 'files'}, 'exact current descriptor required')
+          need(current['schema'] == 'neural034-current-source/v1' and current['task_id'] == 'NEURAL-034', 'current task identity differs')
+          need(current['execution_authority'] is False and current['native_qualification'] is False, 'source checks confer no execution qualification')
+          need(current['historical_manifest'] == {'path': 'SOURCE_MANIFEST.json', **historical_pin}, 'historical predecessor differs')
+          selected = current['files']
+          need(type(selected) is dict and len(selected) == 37 and set(selected) == set(historical['files']), 'complete original source member set required')
+          changed = sorted(name for name in selected if selected[name] != historical['files'][name])
+          need(changed == current['changed_members'] == ['check_result.py', 'provision.py', 'tests/test_relocation.py'], 'only reviewed inspection and provisioning changes permitted')
+          seen = set()
+          for path in root.rglob('*'):
+              info = path.lstat()
+              need(not path.is_symlink(), 'linked source namespace entry')
+              if stat.S_ISREG(info.st_mode):
+                  need(info.st_nlink == 1, 'hardlinked source namespace entry')
+                  seen.add(path.relative_to(root).as_posix())
+              else:
+                  need(stat.S_ISDIR(info.st_mode), 'special source namespace entry')
+          need(seen == set(selected) | {'SOURCE_MANIFEST.json'}, 'closed source namespace differs')
+          bodies = {}
+          for name, pin in selected.items():
+              path = Path(name)
+              need(type(name) is str and name and not path.is_absolute() and '..' not in path.parts and path.as_posix() == name, 'canonical relative source member required')
+              bodies[name] = read_exact(root / path, pin)
+          name = 'tests/test_relocation.py'
+          module = types.ModuleType('neural034_current_generated_controls')
+          module.__file__ = str(root / name)
+          sys.modules[module.__name__] = module
+          exec(compile(bodies[name], module.__file__, 'exec'), module.__dict__)
+          suite = unittest.defaultTestLoader.loadTestsFromModule(module)
+          need(suite.countTestCases() == 16, 'complete sixteen generated controls required')
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          raise SystemExit(0 if result.testsRun == 16 and result.wasSuccessful() and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses else 1)
+          NEURAL034_SOURCE
   rep012-portable-paired-api-source:
     needs: source-preflight
     runs-on: ubuntu-latest
@@ -5311,117 +5376,6 @@ jobs:
               raise SystemExit(1)
           REP012_SOURCE
 
-  eeg-waveform-context-export-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Authenticate complete EEG context exporter and check generated cases
-        working-directory: benchmarks/neural/NEURAL-077/implementations/waveform-contexts
-        shell: bash
-        run: |
-          set -euo pipefail
-          /usr/bin/timeout --signal=TERM --kill-after=5s 60s python -I -S -B - <<'EEG_CONTEXT_SOURCE'
-          import hashlib,json,os,stat,sys,types,unittest
-          from pathlib import Path
-          root=Path.cwd()
-          MANIFEST_BYTES=633
-          MANIFEST_SHA='657b8bb1c90ea6da5d27da3817a25c1c1f14dfd15b0ad7709ad92e6a90d29c68'
-          EXPECTED={'README.md','export_contexts.py','test_export_contexts.py'}
-          def identity(info):
-              return tuple(getattr(info,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))
-          def read_exact(path,size,sha):
-              if type(size) is not int or not 0<size<=262144: raise ValueError('source size')
-              if any(p.is_symlink() for p in (path,*path.parents)): raise ValueError('source symlink')
-              with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
-                  before=os.fstat(f.fileno())
-                  if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size!=size:
-                      raise ValueError('ordinary exact source required')
-                  body=f.read(size+1);after=os.fstat(f.fileno())
-              if identity(before)!=identity(after) or identity(after)!=identity(path.lstat()):
-                  raise ValueError('source changed during read')
-              if len(body)!=size or hashlib.sha256(body).hexdigest()!=sha: raise ValueError('source digest')
-              return body
-          manifest=json.loads(read_exact(root/'SOURCE_MANIFEST.json',MANIFEST_BYTES,MANIFEST_SHA).decode('utf-8'))
-          assert manifest['schema']=='neural077_waveform_context_source_manifest_v1'
-          rows=manifest['files'];assert len(rows)==3 and {r['path'] for r in rows}==EXPECTED
-          assert manifest['file_count']==3 and manifest['total_bytes']==20871
-          assert {p.name for p in root.iterdir()}==EXPECTED|{'SOURCE_MANIFEST.json'}
-          bodies={r['path']:read_exact(root/r['path'],r['bytes'],r['sha256']) for r in rows}
-          module=types.ModuleType('authenticated_waveform_context_tests');module.__file__=str(root/'test_export_contexts.py')
-          sys.modules[module.__name__]=module
-          exec(compile(bodies['test_export_contexts.py'],module.__file__,'exec'),module.__dict__)
-          suite=unittest.defaultTestLoader.loadTestsFromModule(module);assert suite.countTestCases()==8
-          result=unittest.TextTestRunner(verbosity=2).run(suite)
-          if not result.wasSuccessful() or result.skipped:raise SystemExit(1)
-          EEG_CONTEXT_SOURCE
-
-  fly-complete-native-inspection-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Authenticate complete Fly inspection operator and check relocation
-        working-directory: benchmarks/neural/NEURAL-SCOPE-20261114-FLY-ODOR-MEMORY/implementations/native-inspection
-        shell: bash
-        run: |
-          set -euo pipefail
-          /usr/bin/timeout --signal=TERM --kill-after=5s 60s python -I -S -B - <<'FLY_SOURCE'
-          import hashlib,json,os,stat,sys,types,unittest
-          from pathlib import Path
-          root=Path.cwd()
-          MANIFEST_BYTES=2634
-          MANIFEST_SHA='6ebd814a91c5f0b7b51b7ea90e070c15997255b8cd0ebfa29806cfd54e2f7fee'
-          EXPECTED=set(['README.md', 'provision.py', 'runtime/audit_values.py', 'runtime/base_owner.py', 'runtime/donor_process_closure.py', 'runtime/inspector/diagnostics.py', 'runtime/inspector/optional_inputs.py', 'runtime/inspector/structural_stream.py', 'runtime/inspector/value_consumer.py', 'runtime/outer_closure.py', 'runtime/owner.py', 'runtime/process_owner.py', 'runtime/worker.py', 'templates/INERT_DISPATCH.template.sh', 'templates/REQUEST_TEMPLATE.json', 'test_portable.py'])
-          def identity(info):
-              return tuple(getattr(info,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))
-          def read_exact(path,size,sha):
-              if type(size) is not int or not 0<size<=262144: raise ValueError('source size')
-              if any(p.is_symlink() for p in (path,*path.parents)): raise ValueError('source symlink')
-              with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
-                  before=os.fstat(f.fileno())
-                  if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size!=size:
-                      raise ValueError('ordinary exact source required')
-                  body=f.read(size+1);after=os.fstat(f.fileno())
-              if identity(before)!=identity(after) or identity(after)!=identity(path.lstat()):
-                  raise ValueError('source changed during read')
-              if len(body)!=size or hashlib.sha256(body).hexdigest()!=sha: raise ValueError('source digest')
-              return body
-          manifest=json.loads(read_exact(root/'SOURCE_MANIFEST.json',MANIFEST_BYTES,MANIFEST_SHA).decode('utf-8'))
-          assert manifest['schema']=='fly-portable-source-manifest-v1'
-          rows=manifest['files'];assert len(rows)==16 and {r['path'] for r in rows}==EXPECTED
-          assert set(manifest)=={'schema','files'} and sum(r['bytes'] for r in rows)==163784
-          allowed_dirs={str(parent) for name in EXPECTED for parent in Path(name).parents if str(parent)!='.'}
-          seen=set()
-          for p in root.rglob('*'):
-              rel=str(p.relative_to(root))
-              if p.is_symlink(): raise ValueError('source inventory symlink')
-              if p.is_dir():
-                  if rel not in allowed_dirs: raise ValueError('unexpected directory')
-              elif p.is_file():seen.add(rel)
-              else:raise ValueError('unexpected special file')
-          assert seen==EXPECTED|{'SOURCE_MANIFEST.json'}
-          bodies={r['path']:read_exact(root/r['path'],r['bytes'],r['sha256']) for r in rows}
-          module=types.ModuleType('authenticated_fly_portable_tests');module.__file__=str(root/'test_portable.py')
-          sys.modules[module.__name__]=module
-          exec(compile(bodies['test_portable.py'],module.__file__,'exec'),module.__dict__)
-          suite=unittest.defaultTestLoader.loadTestsFromModule(module);assert suite.countTestCases()==6
-          result=unittest.TextTestRunner(verbosity=2).run(suite)
-          if not result.wasSuccessful() or result.skipped:raise SystemExit(1)
-          FLY_SOURCE
-
   consensus35-header-operator-source:
     needs: source-preflight
     runs-on: ubuntu-24.04
@@ -5460,121 +5414,6 @@ jobs:
           CONSENSUS_SOURCE
           /usr/bin/timeout --signal=TERM --kill-after=5s 60s python3 -I -S -B benchmarks/shared/consensus35/consensus35-header-operator/test_portable.py
           /usr/bin/timeout --signal=TERM --kill-after=5s 60s python3 -I -S -B benchmarks/shared/consensus35/consensus35-header-operator/test_headers.py
-
-  dunl-coupled-reconstruction-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Authenticate DUNL package and check complete coupled reconstruction
-        working-directory: benchmarks/paper/PAPER-CANDIDATE-20261114-DUNL/implementations/dunl-coupled-reconstruction
-        shell: bash
-        run: |
-          set -euo pipefail
-          /usr/bin/timeout --signal=TERM --kill-after=5s 90s python -I -S -B - <<'DUNL_SOURCE'
-          import hashlib, json, os, stat, sys
-          from pathlib import Path
-          root = Path.cwd()
-          manifest_pin = (871, '05a5567972335856ae14ce64050d27e2af756887e59340fedf8181f7da6752a4')
-          expected = {'README.md', 'PROVENANCE.json', 'reconstruction.py', 'test_reconstruction.py', 'verify_and_test.py'}
-          def identity(st):
-              return tuple(getattr(st, key) for key in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))
-          def capture(path, size, digest):
-              if type(size) is not int or not 0 < size <= 262144:
-                  raise ValueError('invalid source size')
-              if any(p.is_symlink() for p in (path, *path.parents)):
-                  raise ValueError('source symlink')
-              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as f:
-                  before = os.fstat(f.fileno())
-                  if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size != size:
-                      raise ValueError('ordinary exact source required')
-                  body = f.read(size + 1)
-                  after = os.fstat(f.fileno())
-              if identity(before) != identity(after) or identity(after) != identity(path.lstat()):
-                  raise ValueError('source changed')
-              if len(body) != size or hashlib.sha256(body).hexdigest() != digest:
-                  raise ValueError('source identity')
-              body.decode('utf-8')
-              return body
-          manifest = json.loads(capture(root/'SOURCE_MANIFEST.json', *manifest_pin))
-          assert set(manifest) == {'schema','family','files'}
-          assert manifest['schema'] == 'dunl_public_package_manifest_v1'
-          assert manifest['family'] == 'PAPER-CANDIDATE-20261114-DUNL'
-          rows = manifest['files']
-          assert len(rows) == 5 and {r['path'] for r in rows} == expected
-          assert sum(r['bytes'] for r in rows) == 41520
-          assert {p.name for p in root.iterdir()} == expected | {'SOURCE_MANIFEST.json'}
-          bodies = {r['path']: capture(root/r['path'], r['bytes'], r['sha256']) for r in rows}
-          path = root/'verify_and_test.py'
-          sys.argv = [str(path), '--manifest-bytes', str(manifest_pin[0]), '--manifest-sha256', manifest_pin[1]]
-          exec(compile(bodies['verify_and_test.py'], str(path), 'exec'), {'__name__':'__main__', '__file__':str(path)})
-          DUNL_SOURCE
-
-  neural021-deferred-grade-source:
-    needs: source-preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Authenticate NEURAL-021 package and check complete deferred grading
-        working-directory: benchmarks/neural/NEURAL-021/implementations/neural021-deferred-grade
-        shell: bash
-        run: |
-          set -euo pipefail
-          /usr/bin/timeout --signal=TERM --kill-after=5s 150s python -I -S -B - <<'NEURAL021_SOURCE'
-          import hashlib, json, os, stat, sys
-          from pathlib import Path
-          root = Path.cwd()
-          manifest_pin = (3766, 'a87a9f2fcf5450702a8158d3964ad9047d16084e9bcb7dd58e1e3b0f8a69d6d0')
-          def identity(st):
-              return tuple(getattr(st, key) for key in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))
-          def capture(path, size, digest):
-              if type(size) is not int or not 0 < size <= 262144:
-                  raise ValueError('invalid source size')
-              if any(p.is_symlink() for p in (path, *path.parents)):
-                  raise ValueError('source symlink')
-              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as f:
-                  before = os.fstat(f.fileno())
-                  if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size != size:
-                      raise ValueError('ordinary exact source required')
-                  body = f.read(size + 1)
-                  after = os.fstat(f.fileno())
-              if identity(before) != identity(after) or identity(after) != identity(path.lstat()):
-                  raise ValueError('source changed')
-              if len(body) != size or hashlib.sha256(body).hexdigest() != digest:
-                  raise ValueError('source identity')
-              body.decode('utf-8')
-              return body
-          manifest = json.loads(capture(root/'SOURCE_MANIFEST.json', *manifest_pin))
-          assert set(manifest) == {'schema','files'}
-          assert manifest['schema'] == 'neural021_public_source_manifest_v1'
-          rows = manifest['files']
-          assert len(rows) == 26 and sum(r['bytes'] for r in rows.values()) == 203447
-          expected = set(rows) | {'SOURCE_MANIFEST.json'}
-          actual = set()
-          for path in root.rglob('*'):
-              mode = path.lstat().st_mode
-              if stat.S_ISREG(mode):
-                  actual.add(path.relative_to(root).as_posix())
-              elif not stat.S_ISDIR(mode):
-                  raise ValueError('ordinary source tree required')
-          assert actual == expected
-          bodies = {name: capture(root/name, row['bytes'], row['sha256']) for name, row in rows.items()}
-          path = root/'verify_source.py'
-          sys.argv = [str(path), '--manifest-bytes', str(manifest_pin[0]), '--manifest-sha256', manifest_pin[1], '--check']
-          exec(compile(bodies['verify_source.py'], str(path), 'exec'), {'__name__':'__main__', '__file__':str(path)})
-          NEURAL021_SOURCE
 
   generated-numerical-regressions:
     needs: source-preflight

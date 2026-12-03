@@ -653,18 +653,23 @@ jobs:
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY
 
-  construction-dosei-controls:
+  components-stdlib-31118-batch-01:
     needs: construction-source-identities
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 17
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.18'
       - name: Generated controls (test_dosei_v2.py)
+        id: construction-dosei-controls
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
@@ -685,6 +690,65 @@ jobs:
                             'scientific_qualification': False}))
           sys.exit(0 if result.wasSuccessful() else 1)
           PY
+      - name: Generated controls (test_fus_delivery.py)
+        id: construction-fus-delivery-controls
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import json
+          import sys
+          import unittest
+          suite = unittest.defaultTestLoader.discover('tests/construction', pattern='test_fus_delivery.py')
+          actual_count = suite.countTestCases()
+          assert actual_count == 21, f"Expected 21 cases, discovered {actual_count}"
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 21, f"Expected 21 executed cases, ran {result.testsRun}"
+          assert not result.expectedFailures, "Expected-failure tests do not establish completed controls"
+          actual_skips = sorted(case.id() for case, _ in result.skipped)
+          assert actual_skips == [], f"Unexpected skipped cases: {actual_skips}"
+          print(json.dumps({'test_file': 'tests/construction/test_fus_delivery.py', 'tests_run': result.testsRun,
+                            'skipped': actual_skips, 'generated_controls_only': True,
+                            'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: Generated controls (test_typing_v1.py)
+        id: construction-typing-controls
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import json
+          import sys
+          import unittest
+          suite = unittest.defaultTestLoader.discover('tests/construction', pattern='test_typing_v1.py')
+          actual_count = suite.countTestCases()
+          assert actual_count == 18, f"Expected 18 cases, discovered {actual_count}"
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 18, f"Expected 18 executed cases, ran {result.testsRun}"
+          assert not result.expectedFailures, "Expected-failure tests do not establish completed controls"
+          actual_skips = sorted(case.id() for case, _ in result.skipped)
+          assert actual_skips == [], f"Unexpected skipped cases: {actual_skips}"
+          print(json.dumps({'test_file': 'tests/construction/test_typing_v1.py', 'tests_run': result.testsRun,
+                            'skipped': actual_skips, 'generated_controls_only': True,
+                            'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: Require every grouped control to succeed
+        if: ${{ always() }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['construction-dosei-controls'].outcome }}" = success
+          test "${{ steps['construction-fus-delivery-controls'].outcome }}" = success
+          test "${{ steps['construction-typing-controls'].outcome }}" = success
 
   construction-isttc-controls:
     needs: construction-source-identities
@@ -805,39 +869,6 @@ jobs:
           actual_skips = sorted(case.id() for case, _ in result.skipped)
           assert actual_skips == [], f"Unexpected skipped cases: {actual_skips}"
           print(json.dumps({'test_file': 'benchmarks/paper/PAPER-ROOT-ADD-016/implementations/full-cohort-admission-v1/test_admission.py', 'tests_run': result.testsRun,
-                            'skipped': actual_skips, 'generated_controls_only': True,
-                            'scientific_qualification': False}))
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
-
-  construction-fus-delivery-controls:
-    needs: construction-source-identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Generated controls (test_fus_delivery.py)
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
-          import json
-          import sys
-          import unittest
-          suite = unittest.defaultTestLoader.discover('tests/construction', pattern='test_fus_delivery.py')
-          actual_count = suite.countTestCases()
-          assert actual_count == 21, f"Expected 21 cases, discovered {actual_count}"
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 21, f"Expected 21 executed cases, ran {result.testsRun}"
-          assert not result.expectedFailures, "Expected-failure tests do not establish completed controls"
-          actual_skips = sorted(case.id() for case, _ in result.skipped)
-          assert actual_skips == [], f"Unexpected skipped cases: {actual_skips}"
-          print(json.dumps({'test_file': 'tests/construction/test_fus_delivery.py', 'tests_run': result.testsRun,
                             'skipped': actual_skips, 'generated_controls_only': True,
                             'scientific_qualification': False}))
           sys.exit(0 if result.wasSuccessful() else 1)
@@ -1066,39 +1097,6 @@ jobs:
           actual_skips = sorted(case.id() for case, _ in result.skipped)
           assert actual_skips == [], f"Unexpected skipped cases: {actual_skips}"
           print(json.dumps({'test_file': 'tests/construction/test_calcium_pipeline.py', 'tests_run': result.testsRun,
-                            'skipped': actual_skips, 'generated_controls_only': True,
-                            'scientific_qualification': False}))
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
-
-  construction-typing-controls:
-    needs: construction-source-identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Generated controls (test_typing_v1.py)
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
-          import json
-          import sys
-          import unittest
-          suite = unittest.defaultTestLoader.discover('tests/construction', pattern='test_typing_v1.py')
-          actual_count = suite.countTestCases()
-          assert actual_count == 18, f"Expected 18 cases, discovered {actual_count}"
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 18, f"Expected 18 executed cases, ran {result.testsRun}"
-          assert not result.expectedFailures, "Expected-failure tests do not establish completed controls"
-          actual_skips = sorted(case.id() for case, _ in result.skipped)
-          assert actual_skips == [], f"Unexpected skipped cases: {actual_skips}"
-          print(json.dumps({'test_file': 'tests/construction/test_typing_v1.py', 'tests_run': result.testsRun,
                             'skipped': actual_skips, 'generated_controls_only': True,
                             'scientific_qualification': False}))
           sys.exit(0 if result.wasSuccessful() else 1)

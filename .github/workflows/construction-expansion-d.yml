@@ -1020,19 +1020,23 @@ jobs:
           set -euo pipefail
           timeout --signal=TERM --kill-after=5s 90s python -I -B benchmarks/neural/NEURAL-020/implementations/initial-evaluator-v1/tests/test_submission_preflight.py -v
 
-  expansion-d-neural-048:
-    name: Expansion D NEURAL-048
+  expansion-d-stdlib-31118-batch-01:
     needs: expansion-d-source-identities
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 27
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.18'
-      - name: Generated controls (test_evaluator.py)
+      - name: "Expansion D NEURAL-048: Generated controls (test_evaluator.py)"
+        id: expansion-d-neural-048
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
@@ -1064,6 +1068,159 @@ jobs:
                             'generated_controls_only': True, 'scientific_qualification': False}))
           sys.exit(0 if result.wasSuccessful() else 1)
           PY
+      - name: "Expansion D PAPER-FIND-004: Generated controls (test_evaluator.py)"
+        id: expansion-d-paper-find-004
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import importlib.util
+          import json
+          import sys
+          import unittest
+          assert all(importlib.util.find_spec(name) is None for name in []), "Unexpected optional dependency changes negative-path controls"
+          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-FIND-004/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
+          def flatten(value):
+              for case in value:
+                  if isinstance(case, unittest.TestSuite):
+                      yield from flatten(case)
+                  else:
+                      yield case
+          expected_ids = ['test_evaluator.CompleteGrid.test_complete_native_shape_is_not_scientific_qualification', 'test_evaluator.CompleteGrid.test_duplicate_run_and_missing_fold', 'test_evaluator.CompleteGrid.test_invalid_protocol_and_payload_pin', 'test_evaluator.CompleteGrid.test_malformed_objects_duplicate_keys_and_nonfinite_json', 'test_evaluator.CompleteGrid.test_missing_cell_and_exposed_subject', 'test_evaluator.CompleteGrid.test_missing_run_or_null_is_rejected', 'test_evaluator.CompleteGrid.test_motor_trial_reordering_rejected_even_when_repinned', 'test_evaluator.Mathematics.test_fisher_and_bh_independent_values', 'test_evaluator.Mathematics.test_pooled_r2_not_fold_average', 'test_evaluator.Mathematics.test_pseudo_run_means_ties_and_plus_one', 'test_evaluator.Mathematics.test_region_difference_of_medians_and_coverage', 'test_evaluator.NativeAdapter.test_full_native_adapter_and_variable_mask_rejection', 'test_evaluator.NativeAdapter.test_rejects_leakage_and_score_mismatch', 'test_evaluator.NativeAdapter.test_uses_actual_partitions_not_misleading_scalar']
+          actual_ids = sorted(case.id() for case in flatten(suite))
+          assert actual_ids == expected_ids, (actual_ids, expected_ids)
+          actual_count = suite.countTestCases()
+          assert actual_count == 14 > 0, actual_count
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 14, result.testsRun
+          assert not result.skipped, result.skipped
+          assert not result.expectedFailures, result.expectedFailures
+          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
+          print(json.dumps({'test_file': 'benchmarks/paper/PAPER-FIND-004/implementations/initial-evaluator-v1/tests/test_evaluator.py', 'tests_run': result.testsRun,
+                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
+                            'generated_controls_only': True, 'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: "Expansion D PAPER-FIND-046: Generated controls (test_evaluator.py)"
+        id: expansion-d-paper-find-046
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import importlib.util
+          import json
+          import sys
+          import unittest
+          assert all(importlib.util.find_spec(name) is None for name in []), "Unexpected optional dependency changes negative-path controls"
+          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-FIND-046/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
+          def flatten(value):
+              for case in value:
+                  if isinstance(case, unittest.TestSuite):
+                      yield from flatten(case)
+                  else:
+                      yield case
+          expected_ids = ['test_evaluator.AdversarialControls.test_ambiguous_stage_same_session', 'test_evaluator.AdversarialControls.test_cli_roundtrip_and_nonfinite_json_rejection', 'test_evaluator.AdversarialControls.test_duplicate_serum_join', 'test_evaluator.AdversarialControls.test_duplicate_trial_identity', 'test_evaluator.AdversarialControls.test_figure3_population_and_bestfits_not_replaceable', 'test_evaluator.AdversarialControls.test_missing_roster_member', 'test_evaluator.AdversarialControls.test_native_width_and_g127_anchor', 'test_evaluator.AdversarialControls.test_ragged_or_nonfinite_data', 'test_evaluator.AdversarialControls.test_undefined_normalization', 'test_evaluator.ScientificControls.test_all_serum_sessions_ledger_and_source_low_snr_exclusion', 'test_evaluator.ScientificControls.test_cohort_does_not_intersect_populations_or_claim_verification', 'test_evaluator.ScientificControls.test_independent_stage_mean_then_min_reference', 'test_evaluator.ScientificControls.test_missing_block_preserved_and_complete_cohort_mean_withheld', 'test_evaluator.ScientificControls.test_missing_samples_omitted_per_sample_but_integration_gaps_not_filled', 'test_evaluator.ScientificControls.test_nearest_bins_no_nominal_window_interpolation', 'test_evaluator.ScientificControls.test_pearson_source_missing_policy_and_analytic_reference', 'test_evaluator.ScientificControls.test_reviewer_endpoint_control', 'test_evaluator.ScientificControls.test_serum_leading_column_normalization_and_missing_hormone_retained', 'test_evaluator.ScientificControls.test_singleton_export_trial_axis_policy_is_explicit', 'test_evaluator.ScientificControls.test_source_filters_auc_missing_without_hiding_session']
+          actual_ids = sorted(case.id() for case in flatten(suite))
+          assert actual_ids == expected_ids, (actual_ids, expected_ids)
+          actual_count = suite.countTestCases()
+          assert actual_count == 20 > 0, actual_count
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 20, result.testsRun
+          assert not result.skipped, result.skipped
+          assert not result.expectedFailures, result.expectedFailures
+          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
+          print(json.dumps({'test_file': 'benchmarks/paper/PAPER-FIND-046/implementations/initial-evaluator-v1/tests/test_evaluator.py', 'tests_run': result.testsRun,
+                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
+                            'generated_controls_only': True, 'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: "Expansion D PAPER-paper-method-020: Generated controls (test_evaluator.py)"
+        id: expansion-d-paper-paper-method-020
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import importlib.util
+          import json
+          import sys
+          import unittest
+          assert all(importlib.util.find_spec(name) is None for name in []), "Unexpected optional dependency changes negative-path controls"
+          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-paper-method-020/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
+          def flatten(value):
+              for case in value:
+                  if isinstance(case, unittest.TestSuite):
+                      yield from flatten(case)
+                  else:
+                      yield case
+          expected_ids = ['test_evaluator.InventoryAndIdentityTests.test_duplicate_missing_and_subject_mismatch_rejected', 'test_evaluator.InventoryAndIdentityTests.test_full_canonical_population_and_production_subset_rejection', 'test_evaluator.InventoryAndIdentityTests.test_hash_alias_cross_person_overlap_and_transitive_groups', 'test_evaluator.InventoryAndIdentityTests.test_label_blind_audit_keeps_person_overlap_visible', 'test_evaluator.PreparationTests.test_missing_query_answers_nonfinite_shape_and_bool_numeric_rejected', 'test_evaluator.PreparationTests.test_public_allowlist_and_arm_isolation', 'test_evaluator.PreparationTests.test_repeated_image_groups_keep_one_donor_image', 'test_evaluator.PreparationTests.test_same_queries_and_within_subject_bijective_donors', 'test_evaluator.PreparationTests.test_shuffle_label_blind_and_input_order_independent', 'test_evaluator.PreparationTests.test_singleton_and_impossible_image_groups_rejected', 'test_evaluator.ScoringTests.test_complete_conditions_ids_packet_and_provenance_enforced', 'test_evaluator.ScoringTests.test_explicit_failures_remain_in_denominator', 'test_evaluator.ScoringTests.test_generated_assessment_cannot_be_promoted_to_production_by_flag', 'test_evaluator.ScoringTests.test_independent_rational_reference_and_aggregation', 'test_evaluator.ScoringTests.test_production_binding_full_path_and_query_index_controls', 'test_evaluator.ScoringTests.test_source_decoding_boundaries_and_exact_strings']
+          actual_ids = sorted(case.id() for case in flatten(suite))
+          assert actual_ids == expected_ids, (actual_ids, expected_ids)
+          actual_count = suite.countTestCases()
+          assert actual_count == 16 > 0, actual_count
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 16, result.testsRun
+          assert not result.skipped, result.skipped
+          assert not result.expectedFailures, result.expectedFailures
+          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
+          print(json.dumps({'test_file': 'benchmarks/paper/PAPER-paper-method-020/implementations/initial-evaluator-v1/tests/test_evaluator.py', 'tests_run': result.testsRun,
+                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
+                            'generated_controls_only': True, 'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: "Expansion D PAPER-paper-method-add-008: Generated controls (test_evaluator.py)"
+        id: expansion-d-paper-paper-method-add-008
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import importlib.util
+          import json
+          import sys
+          import unittest
+          assert all(importlib.util.find_spec(name) is None for name in []), "Unexpected optional dependency changes negative-path controls"
+          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-paper-method-add-008/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
+          def flatten(value):
+              for case in value:
+                  if isinstance(case, unittest.TestSuite):
+                      yield from flatten(case)
+                  else:
+                      yield case
+          expected_ids = ['test_evaluator.CurationTests.test_cli_complete_outputs_and_failure_is_atomic', 'test_evaluator.CurationTests.test_drift_duplicate_frame_rejected', 'test_evaluator.CurationTests.test_drift_filter_exactly_good_not_non_somatic_good', 'test_evaluator.CurationTests.test_drift_missing_nonretained_spike_still_rejected', 'test_evaluator.CurationTests.test_drift_nonfinite_coordinate_rejected', 'test_evaluator.CurationTests.test_drift_out_of_recording_rejected', 'test_evaluator.CurationTests.test_duplicate_json_keys_rejected', 'test_evaluator.CurationTests.test_duplicate_unit_rejected', 'test_evaluator.CurationTests.test_finite_sampling_rate_with_infinite_derived_duration_rejected', 'test_evaluator.CurationTests.test_independent_five_label_count_oracle', 'test_evaluator.CurationTests.test_missing_comparator_rejected', 'test_evaluator.CurationTests.test_missing_unit_rejected', 'test_evaluator.CurationTests.test_native_artifact_identity_bound', 'test_evaluator.CurationTests.test_native_kilosort_version_must_match_pinned_source', 'test_evaluator.CurationTests.test_native_label_does_not_promote_qualification', 'test_evaluator.CurationTests.test_other_asset_not_silently_substituted', 'test_evaluator.CurationTests.test_overlapping_merge_groups_rejected', 'test_evaluator.CurationTests.test_owner_manifest_mutation_rejected', 'test_evaluator.CurationTests.test_paired_differences_keep_fixed_four_comparators', 'test_evaluator.CurationTests.test_resource_claims_must_be_finite', 'test_evaluator.CurationTests.test_source_analyzer_order_preserved_as_unresolved_comparability', 'test_evaluator.CurationTests.test_unknown_label_rejected', 'test_evaluator.CurationTests.test_zero_units_retained_with_undefined_fractions', 'test_evaluator.RetainedContractBindingTests.test_declared_contract_file_matches_the_executable_policy']
+          actual_ids = sorted(case.id() for case in flatten(suite))
+          assert actual_ids == expected_ids, (actual_ids, expected_ids)
+          actual_count = suite.countTestCases()
+          assert actual_count == 24 > 0, actual_count
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 24, result.testsRun
+          assert not result.skipped, result.skipped
+          assert not result.expectedFailures, result.expectedFailures
+          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
+          print(json.dumps({'test_file': 'benchmarks/paper/PAPER-paper-method-add-008/implementations/initial-evaluator-v1/tests/test_evaluator.py', 'tests_run': result.testsRun,
+                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
+                            'generated_controls_only': True, 'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: Require every grouped control to succeed
+        if: ${{ always() }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['expansion-d-neural-048'].outcome }}" = success
+          test "${{ steps['expansion-d-paper-find-004'].outcome }}" = success
+          test "${{ steps['expansion-d-paper-find-046'].outcome }}" = success
+          test "${{ steps['expansion-d-paper-paper-method-020'].outcome }}" = success
+          test "${{ steps['expansion-d-paper-paper-method-add-008'].outcome }}" = success
 
   expansion-d-neural-091:
     name: Expansion D NEURAL-091
@@ -1262,96 +1419,6 @@ jobs:
           assert not result.expectedFailures, result.expectedFailures
           assert not result.unexpectedSuccesses, result.unexpectedSuccesses
           print(json.dumps({'test_file': 'benchmarks/paper/PAPER-ADMISSION-STRUCTURED-EXPERIENCE-20261113/implementations/initial-evaluator-v1/tests/test_owner_contract.py', 'tests_run': result.testsRun,
-                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
-                            'generated_controls_only': True, 'scientific_qualification': False}))
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
-
-  expansion-d-paper-find-004:
-    name: Expansion D PAPER-FIND-004
-    needs: expansion-d-source-identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Generated controls (test_evaluator.py)
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
-          import importlib.util
-          import json
-          import sys
-          import unittest
-          assert all(importlib.util.find_spec(name) is None for name in []), "Unexpected optional dependency changes negative-path controls"
-          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-FIND-004/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
-          def flatten(value):
-              for case in value:
-                  if isinstance(case, unittest.TestSuite):
-                      yield from flatten(case)
-                  else:
-                      yield case
-          expected_ids = ['test_evaluator.CompleteGrid.test_complete_native_shape_is_not_scientific_qualification', 'test_evaluator.CompleteGrid.test_duplicate_run_and_missing_fold', 'test_evaluator.CompleteGrid.test_invalid_protocol_and_payload_pin', 'test_evaluator.CompleteGrid.test_malformed_objects_duplicate_keys_and_nonfinite_json', 'test_evaluator.CompleteGrid.test_missing_cell_and_exposed_subject', 'test_evaluator.CompleteGrid.test_missing_run_or_null_is_rejected', 'test_evaluator.CompleteGrid.test_motor_trial_reordering_rejected_even_when_repinned', 'test_evaluator.Mathematics.test_fisher_and_bh_independent_values', 'test_evaluator.Mathematics.test_pooled_r2_not_fold_average', 'test_evaluator.Mathematics.test_pseudo_run_means_ties_and_plus_one', 'test_evaluator.Mathematics.test_region_difference_of_medians_and_coverage', 'test_evaluator.NativeAdapter.test_full_native_adapter_and_variable_mask_rejection', 'test_evaluator.NativeAdapter.test_rejects_leakage_and_score_mismatch', 'test_evaluator.NativeAdapter.test_uses_actual_partitions_not_misleading_scalar']
-          actual_ids = sorted(case.id() for case in flatten(suite))
-          assert actual_ids == expected_ids, (actual_ids, expected_ids)
-          actual_count = suite.countTestCases()
-          assert actual_count == 14 > 0, actual_count
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 14, result.testsRun
-          assert not result.skipped, result.skipped
-          assert not result.expectedFailures, result.expectedFailures
-          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
-          print(json.dumps({'test_file': 'benchmarks/paper/PAPER-FIND-004/implementations/initial-evaluator-v1/tests/test_evaluator.py', 'tests_run': result.testsRun,
-                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
-                            'generated_controls_only': True, 'scientific_qualification': False}))
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
-
-  expansion-d-paper-find-046:
-    name: Expansion D PAPER-FIND-046
-    needs: expansion-d-source-identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Generated controls (test_evaluator.py)
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
-          import importlib.util
-          import json
-          import sys
-          import unittest
-          assert all(importlib.util.find_spec(name) is None for name in []), "Unexpected optional dependency changes negative-path controls"
-          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-FIND-046/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
-          def flatten(value):
-              for case in value:
-                  if isinstance(case, unittest.TestSuite):
-                      yield from flatten(case)
-                  else:
-                      yield case
-          expected_ids = ['test_evaluator.AdversarialControls.test_ambiguous_stage_same_session', 'test_evaluator.AdversarialControls.test_cli_roundtrip_and_nonfinite_json_rejection', 'test_evaluator.AdversarialControls.test_duplicate_serum_join', 'test_evaluator.AdversarialControls.test_duplicate_trial_identity', 'test_evaluator.AdversarialControls.test_figure3_population_and_bestfits_not_replaceable', 'test_evaluator.AdversarialControls.test_missing_roster_member', 'test_evaluator.AdversarialControls.test_native_width_and_g127_anchor', 'test_evaluator.AdversarialControls.test_ragged_or_nonfinite_data', 'test_evaluator.AdversarialControls.test_undefined_normalization', 'test_evaluator.ScientificControls.test_all_serum_sessions_ledger_and_source_low_snr_exclusion', 'test_evaluator.ScientificControls.test_cohort_does_not_intersect_populations_or_claim_verification', 'test_evaluator.ScientificControls.test_independent_stage_mean_then_min_reference', 'test_evaluator.ScientificControls.test_missing_block_preserved_and_complete_cohort_mean_withheld', 'test_evaluator.ScientificControls.test_missing_samples_omitted_per_sample_but_integration_gaps_not_filled', 'test_evaluator.ScientificControls.test_nearest_bins_no_nominal_window_interpolation', 'test_evaluator.ScientificControls.test_pearson_source_missing_policy_and_analytic_reference', 'test_evaluator.ScientificControls.test_reviewer_endpoint_control', 'test_evaluator.ScientificControls.test_serum_leading_column_normalization_and_missing_hormone_retained', 'test_evaluator.ScientificControls.test_singleton_export_trial_axis_policy_is_explicit', 'test_evaluator.ScientificControls.test_source_filters_auc_missing_without_hiding_session']
-          actual_ids = sorted(case.id() for case in flatten(suite))
-          assert actual_ids == expected_ids, (actual_ids, expected_ids)
-          actual_count = suite.countTestCases()
-          assert actual_count == 20 > 0, actual_count
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 20, result.testsRun
-          assert not result.skipped, result.skipped
-          assert not result.expectedFailures, result.expectedFailures
-          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
-          print(json.dumps({'test_file': 'benchmarks/paper/PAPER-FIND-046/implementations/initial-evaluator-v1/tests/test_evaluator.py', 'tests_run': result.testsRun,
                             'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
                             'generated_controls_only': True, 'scientific_qualification': False}))
           sys.exit(0 if result.wasSuccessful() else 1)
@@ -1662,51 +1729,6 @@ jobs:
           sys.exit(0 if result.wasSuccessful() else 1)
           PY
 
-  expansion-d-paper-paper-method-020:
-    name: Expansion D PAPER-paper-method-020
-    needs: expansion-d-source-identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Generated controls (test_evaluator.py)
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
-          import importlib.util
-          import json
-          import sys
-          import unittest
-          assert all(importlib.util.find_spec(name) is None for name in []), "Unexpected optional dependency changes negative-path controls"
-          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-paper-method-020/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
-          def flatten(value):
-              for case in value:
-                  if isinstance(case, unittest.TestSuite):
-                      yield from flatten(case)
-                  else:
-                      yield case
-          expected_ids = ['test_evaluator.InventoryAndIdentityTests.test_duplicate_missing_and_subject_mismatch_rejected', 'test_evaluator.InventoryAndIdentityTests.test_full_canonical_population_and_production_subset_rejection', 'test_evaluator.InventoryAndIdentityTests.test_hash_alias_cross_person_overlap_and_transitive_groups', 'test_evaluator.InventoryAndIdentityTests.test_label_blind_audit_keeps_person_overlap_visible', 'test_evaluator.PreparationTests.test_missing_query_answers_nonfinite_shape_and_bool_numeric_rejected', 'test_evaluator.PreparationTests.test_public_allowlist_and_arm_isolation', 'test_evaluator.PreparationTests.test_repeated_image_groups_keep_one_donor_image', 'test_evaluator.PreparationTests.test_same_queries_and_within_subject_bijective_donors', 'test_evaluator.PreparationTests.test_shuffle_label_blind_and_input_order_independent', 'test_evaluator.PreparationTests.test_singleton_and_impossible_image_groups_rejected', 'test_evaluator.ScoringTests.test_complete_conditions_ids_packet_and_provenance_enforced', 'test_evaluator.ScoringTests.test_explicit_failures_remain_in_denominator', 'test_evaluator.ScoringTests.test_generated_assessment_cannot_be_promoted_to_production_by_flag', 'test_evaluator.ScoringTests.test_independent_rational_reference_and_aggregation', 'test_evaluator.ScoringTests.test_production_binding_full_path_and_query_index_controls', 'test_evaluator.ScoringTests.test_source_decoding_boundaries_and_exact_strings']
-          actual_ids = sorted(case.id() for case in flatten(suite))
-          assert actual_ids == expected_ids, (actual_ids, expected_ids)
-          actual_count = suite.countTestCases()
-          assert actual_count == 16 > 0, actual_count
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 16, result.testsRun
-          assert not result.skipped, result.skipped
-          assert not result.expectedFailures, result.expectedFailures
-          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
-          print(json.dumps({'test_file': 'benchmarks/paper/PAPER-paper-method-020/implementations/initial-evaluator-v1/tests/test_evaluator.py', 'tests_run': result.testsRun,
-                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
-                            'generated_controls_only': True, 'scientific_qualification': False}))
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
-
   expansion-d-paper-paper-method-032:
     name: Expansion D PAPER-paper-method-032
     needs: expansion-d-source-identities
@@ -1833,51 +1855,6 @@ jobs:
           assert not result.expectedFailures, result.expectedFailures
           assert not result.unexpectedSuccesses, result.unexpectedSuccesses
           print(json.dumps({'test_file': 'benchmarks/paper/PAPER-paper-method-050/implementations/initial-evaluator-v1/tests/test_evaluator.py', 'tests_run': result.testsRun,
-                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
-                            'generated_controls_only': True, 'scientific_qualification': False}))
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
-
-  expansion-d-paper-paper-method-add-008:
-    name: Expansion D PAPER-paper-method-add-008
-    needs: expansion-d-source-identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Generated controls (test_evaluator.py)
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
-          import importlib.util
-          import json
-          import sys
-          import unittest
-          assert all(importlib.util.find_spec(name) is None for name in []), "Unexpected optional dependency changes negative-path controls"
-          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-paper-method-add-008/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
-          def flatten(value):
-              for case in value:
-                  if isinstance(case, unittest.TestSuite):
-                      yield from flatten(case)
-                  else:
-                      yield case
-          expected_ids = ['test_evaluator.CurationTests.test_cli_complete_outputs_and_failure_is_atomic', 'test_evaluator.CurationTests.test_drift_duplicate_frame_rejected', 'test_evaluator.CurationTests.test_drift_filter_exactly_good_not_non_somatic_good', 'test_evaluator.CurationTests.test_drift_missing_nonretained_spike_still_rejected', 'test_evaluator.CurationTests.test_drift_nonfinite_coordinate_rejected', 'test_evaluator.CurationTests.test_drift_out_of_recording_rejected', 'test_evaluator.CurationTests.test_duplicate_json_keys_rejected', 'test_evaluator.CurationTests.test_duplicate_unit_rejected', 'test_evaluator.CurationTests.test_finite_sampling_rate_with_infinite_derived_duration_rejected', 'test_evaluator.CurationTests.test_independent_five_label_count_oracle', 'test_evaluator.CurationTests.test_missing_comparator_rejected', 'test_evaluator.CurationTests.test_missing_unit_rejected', 'test_evaluator.CurationTests.test_native_artifact_identity_bound', 'test_evaluator.CurationTests.test_native_kilosort_version_must_match_pinned_source', 'test_evaluator.CurationTests.test_native_label_does_not_promote_qualification', 'test_evaluator.CurationTests.test_other_asset_not_silently_substituted', 'test_evaluator.CurationTests.test_overlapping_merge_groups_rejected', 'test_evaluator.CurationTests.test_owner_manifest_mutation_rejected', 'test_evaluator.CurationTests.test_paired_differences_keep_fixed_four_comparators', 'test_evaluator.CurationTests.test_resource_claims_must_be_finite', 'test_evaluator.CurationTests.test_source_analyzer_order_preserved_as_unresolved_comparability', 'test_evaluator.CurationTests.test_unknown_label_rejected', 'test_evaluator.CurationTests.test_zero_units_retained_with_undefined_fractions', 'test_evaluator.RetainedContractBindingTests.test_declared_contract_file_matches_the_executable_policy']
-          actual_ids = sorted(case.id() for case in flatten(suite))
-          assert actual_ids == expected_ids, (actual_ids, expected_ids)
-          actual_count = suite.countTestCases()
-          assert actual_count == 24 > 0, actual_count
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 24, result.testsRun
-          assert not result.skipped, result.skipped
-          assert not result.expectedFailures, result.expectedFailures
-          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
-          print(json.dumps({'test_file': 'benchmarks/paper/PAPER-paper-method-add-008/implementations/initial-evaluator-v1/tests/test_evaluator.py', 'tests_run': result.testsRun,
                             'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
                             'generated_controls_only': True, 'scientific_qualification': False}))
           sys.exit(0 if result.wasSuccessful() else 1)
