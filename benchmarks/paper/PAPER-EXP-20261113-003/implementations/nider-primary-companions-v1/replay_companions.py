@@ -153,6 +153,8 @@ def run(args):
                             'already_published_before_failure':True}
                         continue
                     keep = min(info['bytes'],remaining)
+                    retained_size = 0
+                    retained_digest = contract.hashlib.sha256()
                     if keep:
                         target = failure_root/name
                         target.parent.mkdir(parents=True,exist_ok=True)
@@ -160,10 +162,20 @@ def run(args):
                             left = keep
                             while left:
                                 block = src.read(min(left,1024*1024))
-                                dst.write(block);left -= len(block)
+                                # A native file may shrink after its identity was observed.
+                                # EOF must not prevent publication of failure provenance.
+                                if not block:
+                                    break
+                                dst.write(block)
+                                retained_digest.update(block)
+                                retained_size += len(block)
+                                left -= len(block)
                     retained[name] = info | {'retained_path':'REJECTED_NATIVE/'+name if keep else None,
-                        'retained_bytes':keep,'truncated':keep < info['bytes']}
-                    remaining -= keep
+                        'retained_bytes':retained_size,
+                        'retained_sha256':retained_digest.hexdigest() if keep else None,
+                        'retention_short_read':retained_size < keep,
+                        'truncated':retained_size < info['bytes']}
+                    remaining -= retained_size
             record['rejected_native_files'] = retained
             record['retained_native_payload_bytes'] = copied_bytes + sum(
                 item['retained_bytes'] for item in retained.values() if not item.get('already_published_before_failure'))
