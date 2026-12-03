@@ -1,6 +1,35 @@
 """Independent target-last scorer; raw predictive R2, no positive clipping."""
 from .core import need
 from .protocol import PARTICIPANTS,ROIS,MODELS,PRIMARY,REFERENCE_MODELS,MEASUREMENT_LABEL
+def _sum_sst_terms(terms):
+    """Accurately reduce finite nonnegative SST terms without row-order drift."""
+    import math
+    try:
+        return math.fsum(float(term) for term in terms)
+    except OverflowError as error:
+        raise FloatingPointError("Unrepresentable target SST") from error
+
+
+def _exact_sst(values):
+    """Recover one target variance without rounded centering intermediates."""
+    import math
+    from fractions import Fraction
+    origin = Fraction(float(values[0]))
+    residuals = [Fraction(float(value)) - origin for value in values]
+    total = sum(residuals, Fraction())
+    exact = (sum((value * value for value in residuals), Fraction())
+             - total * total / len(residuals))
+    try:
+        rounded = float(exact)
+    except OverflowError as error:
+        raise FloatingPointError("Unrepresentable target SST") from error
+    # Preserve range refusal for zero/nonfinite or inexact subnormal results.
+    if not math.isfinite(rounded) or rounded <= 0 or (
+            rounded < float.fromhex("0x1.0p-1022") and Fraction(rounded) != exact):
+        raise FloatingPointError("Unrepresentable target SST")
+    return rounded
+
+
 def coordinate_scores(target, prediction):
     import numpy as np
     need(target.ndim == prediction.ndim == 2 and target.shape == prediction.shape,
@@ -28,7 +57,23 @@ def coordinate_scores(target, prediction):
                 return {"status": "undefined_nonfinite", "r2": None}
             if (target == target[0]).all(axis=0).any():
                 return {"status": "undefined_constant_target_coordinate", "r2": None}
-            denominator = ((target - target.mean(0)) ** 2).sum(0)
+            try:
+                residual = target - target[0]
+                centered = residual - residual.mean(0)
+                denominator = np.array([_sum_sst_terms(values ** 2)
+                                        for values in centered.T], dtype=np.float64)
+            except FloatingPointError:
+                # Recover only failing coordinates; another coordinate's small
+                # residual must not undo corrected large-offset denominators.
+                denominator = np.empty(target.shape[1], dtype=np.float64)
+                for index, values in enumerate(target.T):
+                    try:
+                        residual = values - values[0]
+                        denominator[index] = _sum_sst_terms((residual - residual.mean()) ** 2)
+                    except FloatingPointError:
+                        denominator[index] = _exact_sst(values)
+            # Genuine SSE or final R2 overflow/underflow must never retry the
+            # inaccurate raw-target denominator to manufacture a finite score.
             scores = 1 - ((target - prediction) ** 2).sum(0) / denominator
     except FloatingPointError:
         return {"status": "undefined_arithmetic_range", "r2": None}

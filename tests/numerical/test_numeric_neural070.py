@@ -154,14 +154,28 @@ class FiniteCoordinateScores(unittest.TestCase):
 
     def test_reviewed_closure_and_predecessor_pins(self):
         manifest = json.loads(CLOSURE.read_text())
-        for row in manifest["historical_descriptors"] + manifest["arithmetic_source_files"] + [manifest["regression_test"]]:
+        rows = (manifest["historical_descriptors"] + manifest["current_descriptors"]
+                + manifest["arithmetic_source_files"] + [manifest["regression_test"]])
+        for row in rows:
             body = (ROOT / row["path"]).read_bytes()
             self.assertEqual(len(body), row["bytes"], row["path"])
             self.assertEqual(hashlib.sha256(body).hexdigest(), row["sha256"], row["path"])
-        original = json.loads((PACKAGE / "SOURCE_MANIFEST.json").read_text())
+        historical = next(row for row in manifest["historical_descriptors"]
+                          if row["path"].endswith("/SOURCE_MANIFEST.json"))
+        original = json.loads((ROOT / historical["path"]).read_text())
         previous = next(row for row in original["files"] if row["path"] == "programme/n070/metrics.py")
         current = next(row for row in manifest["arithmetic_source_files"] if row["path"].endswith("/metrics.py"))
         self.assertEqual(current["predecessor"]["sha256"], previous["sha256"])
+        self.assertEqual(current["predecessor"]["bytes"], previous["bytes"])
+        for filename, path_key in (("SOURCE_MANIFEST.json", "path"),
+                                   ("INSTALLED_SOURCE_RESOLUTION.json", "installed_relative")):
+            live = next(row for row in manifest["current_descriptors"]
+                        if row["path"] == (PACKAGE / filename).relative_to(ROOT).as_posix())
+            descriptor = json.loads((ROOT / live["path"]).read_text())
+            selected = next(row for row in descriptor["files"]
+                            if row[path_key] == "programme/n070/metrics.py")
+            for field in ("bytes", "sha256"):
+                self.assertEqual(selected[field], current[field], filename)
         self.assertFalse(manifest["runtime_scientific_qualification"])
 
 
