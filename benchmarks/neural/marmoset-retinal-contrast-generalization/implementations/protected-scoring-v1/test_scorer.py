@@ -1,5 +1,6 @@
 """Generated numerical and identity controls; no authentic neural observations."""
 import copy
+from decimal import Decimal, localcontext
 import importlib.util
 import math
 from pathlib import Path
@@ -60,6 +61,13 @@ def run_score(operands):
 def replace_first(packet, values):
     width = struct.calcsize("<" + scorer.DTYPES[packet["dtype"]])
     packet["values"] = struct.pack("<" + scorer.DTYPES[packet["dtype"]] * len(values), *values) + packet["values"][len(values) * width:]
+
+
+def decimal_poisson(count, expected):
+    with localcontext() as context:
+        context.prec = 80
+        lam = Decimal.from_float(expected)
+        return float(lam - Decimal(count) * lam.ln() + Decimal(math.factorial(count)).ln())
 
 
 class TestScore(unittest.TestCase):
@@ -186,6 +194,81 @@ class TestScore(unittest.TestCase):
             for lam in (0.01, 5, k, 2 * k):
                 expected = lam - k * math.log(lam) + math.lgamma(k + 1)
                 self.assertAlmostEqual(scorer.poisson_nll(k, lam, 0.01), expected, places=9)
+
+    def test_finite_large_count_likelihood_avoids_intermediate_overflow(self):
+        for exponent, divisor in ((1022, 64), (1023, 8)):
+            with self.subTest(exponent=exponent, divisor=divisor):
+                count = float(2**exponent)
+                expected_count = count / divisor
+                # Independent high-precision deviance oracle. The omitted
+                # log-factorial remainder is below 400 nats here, negligible
+                # against a 1e308 result at this relative tolerance.
+                with localcontext() as context:
+                    context.prec = 80
+                    k = Decimal.from_float(count)
+                    lam = Decimal.from_float(expected_count)
+                    oracle = float(lam - k + k * (k / lam).ln())
+                observed = scorer.poisson_nll(count, expected_count, 0.01)
+                self.assertTrue(math.isfinite(observed))
+                self.assertTrue(math.isclose(observed, oracle, rel_tol=1e-13))
+
+    def test_finite_large_likelihood_propagates_through_complete_panel(self):
+        operands = fixture()
+        count = float(2**1022)
+        for bundle, value, repeats in ((operands[1], count, 2),
+                                        (operands[2], count / 64, 1),
+                                        (operands[3], count, 1)):
+            for packet in bundle['streams']:
+                extent = len(packet['cell_ids']) * repeats * len(packet['frame_ids'])
+                packet['values'] = struct.pack('<d', value) * extent
+        with localcontext() as context:
+            context.prec = 80
+            k = Decimal.from_float(count)
+            oracle = float(k * (Decimal(64).ln() - Decimal(63) / 64))
+        result = run_score(operands)
+        self.assertEqual(len(result['cells']), 170)
+        self.assertEqual([p['cells'] for p in result['preparations']], [51, 119])
+        for cell in result['cells']:
+            self.assertTrue(math.isclose(cell['candidate_poisson_nll'], oracle, rel_tol=1e-13))
+            self.assertTrue(math.isfinite(cell['reference_poisson_nll']))
+            self.assertGreater(cell['reference_poisson_nll'], 0)
+            self.assertEqual(cell['candidate_undefined'],
+                             ['constant_prediction', 'constant_repeat_average_target'])
+            self.assertEqual(cell['repeat_observations'], 6)
+        for group in result['preparations'] + result['class_descriptive']:
+            self.assertTrue(math.isclose(group['candidate_poisson_nll_per_observation'],
+                                         oracle, rel_tol=1e-13))
+            self.assertIsNone(group['candidate_r_median_all_cells'])
+        self.assertIsNone(result['equal_preparation_descriptive']['paired_delta_r'])
+
+    def test_genuinely_unrepresentable_large_likelihood_still_refuses(self):
+        count = float(2**1022)
+        with self.assertRaisesRegex(scorer.InputError, 'Poisson numerical range failure'):
+            scorer.poisson_nll(count, count / 256, 0.01)
+
+    def test_subnormal_quotient_oracle(self):
+        tiny = math.ulp(0.0)
+        for lam in (256 * tiny, 384 * tiny, 512 * tiny):
+            self.assertTrue(math.isclose(scorer.poisson_nll(256, lam, tiny),
+                            decimal_poisson(256, lam), rel_tol=1e-13))
+
+    def test_subnormal_quotient_complete_panel(self):
+        operands = fixture()
+        tiny = operands[0]['rate_floor'] = math.ulp(0.0)
+        for bundle, value in zip(operands[1:], (256, 384 * tiny, 512 * tiny)):
+            for packet in bundle['streams']:
+                packet['values'] = struct.pack('<d', value) * (len(packet['values']) // 8)
+        result = run_score(operands)
+        self.assertEqual(len(result['cells']), 170)
+        for arm, lam in (('candidate', 384 * tiny), ('reference', 512 * tiny)):
+            oracle = decimal_poisson(256, lam)
+            for row in result['cells']:
+                self.assertTrue(math.isclose(row[arm + '_poisson_nll'], oracle, rel_tol=1e-13))
+            for group in result['preparations'] + result['class_descriptive']:
+                self.assertTrue(math.isclose(group[arm + '_poisson_nll_per_observation'],
+                                             oracle, rel_tol=1e-13))
+                self.assertIsNone(group[arm + '_r_median_all_cells'])
+        self.assertIsNone(result['equal_preparation_descriptive']['paired_delta_r'])
 
     def test_no_operand_mutation_or_file_access(self):
         from unittest.mock import patch

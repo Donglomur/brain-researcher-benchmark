@@ -150,7 +150,10 @@ update" endpoint; it is not a recovered author cross-seed aggregation claim.
 Poisson NLL is `lambda - k*log(lambda) + lgamma(k+1)` on every individual
 repeat/update, with `lambda = max(prediction, rate_floor)`. It includes the
 factorial term. A stable Stirling-remainder form is used for counts at least 256
-to avoid large-term cancellation. Cell and preparation Poisson summaries are
+to avoid large-term cancellation. For predictions below half the count, the
+dimensionless deviance terms are combined before multiplying by the count, so
+a finite loss is not rejected merely because an intermediate product overflows.
+Cell and preparation Poisson summaries are
 weighted by the actual number of individual observations; primary correlation
 medians and the two-preparation macro summary have their separate specified
 weighting. No repeat-noise interval is implemented.
@@ -171,10 +174,14 @@ test use. No advantage is assigned to undefined correlations.
 
 ## Verification and limits
 
-`test_scorer.py` has 12 generated controls covering complete scope, individual
+`test_scorer.py` has 17 generated controls covering complete scope, individual
 repeats, preparation weighting, undefined coverage, six conditions, seed
 separation, missing/permuted support, units/calibration mismatch, invalid counts,
 operand pinning, likelihood-only flooring, numerical scales and no file access.
+Large-count controls include a high-precision finite-loss oracle, complete-panel
+propagation with unchanged null correlations, and true range-overflow refusal.
+These extreme values test the declared numerical domain, not plausible retinal
+spike magnitudes.
 Use the shared reviewed test pool during the parallel build. No original target
 values, source arrays, predictions, private target paths or models are included.
 

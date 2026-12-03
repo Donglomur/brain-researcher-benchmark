@@ -219,8 +219,18 @@ def poisson_nll(count, expected, floor):
         inv = 1.0 / count
         base = 0.5 * (math.log(2 * math.pi) + math.log(count)) + inv / 12 - inv**3 / 360 + inv**5 / 1260
         delta = (lam - count) / count
-        deviance = count * (delta - math.log1p(delta)) if -0.5 <= delta <= 1 else (
-            lam - count - count * (math.log(lam) - math.log(count)))
+        if -0.5 <= delta <= 1:
+            deviance = count * (delta - math.log1p(delta))
+        elif lam < count:
+            # Combine the dimensionless terms before multiplying by count:
+            # count * log(count / lam) can overflow while the NLL is finite.
+            ratio = lam / count
+            # Subnormal quotients can lose significant bits before the log.
+            log_ratio = (math.log(ratio) if ratio >= sys.float_info.min else
+                         math.log(lam) - math.log(count))
+            deviance = count * ((ratio - 1) - log_ratio)
+        else:
+            deviance = lam - count - count * (math.log(lam) - math.log(count))
         loss = base + deviance
     need(math.isfinite(loss) and loss >= 0, "Poisson numerical range failure")
     return loss

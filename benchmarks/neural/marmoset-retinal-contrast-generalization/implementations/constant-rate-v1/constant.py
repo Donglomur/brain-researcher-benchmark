@@ -25,7 +25,7 @@ def _dependency(name, relative, expected):
 TRAIN = _dependency("retina_constant_train", "training-response/train_only.py",
     "ddae29d684b1c808156529538dd9f1153697023c82f4fc523b1af0edc06521ce")
 SCORE = _dependency("retina_constant_score", "protected-scoring-v1/scorer.py",
-    "d991e4453f83f31f547d481d7124571e615f114c779fe0d0fd36edb8e18e75f0")
+    "c0be01151c4170851677caec5d4b5668061be1c7ffb66fdd89199cf30602beae")
 SOURCE_SHA256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 InputError = SCORE.InputError
 need, exact = SCORE.need, SCORE.exact
