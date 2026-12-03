@@ -147,6 +147,54 @@ class Figure3Tests(unittest.TestCase):
         with self.assertRaises(Invalid):
             ev.compare(raw(prepared), raw(candidate))
 
+    def test_json_bytes_require_utf8(self):
+        document = '{"label":"\u00e9"}'
+        expected = {"label": "\u00e9"}
+        for prefix in (b"", b"\xef\xbb\xbf"):
+            self.assertEqual(ev.decode(prefix + document.encode("utf-8")), expected)
+        for encoding in ("utf-16", "utf-16-le", "utf-16-be",
+                         "utf-32", "utf-32-le", "utf-32-be"):
+            with self.subTest(encoding=encoding):
+                with self.assertRaisesRegex(Invalid, "malformed JSON"):
+                    ev.decode(document.encode(encoding))
+        for content in (b'{"label":"\xed\xa0\x80"}', b'{"label":"\xff"}'):
+            with self.subTest(content=content):
+                with self.assertRaisesRegex(Invalid, "malformed JSON"):
+                    ev.decode(content)
+        # This change concerns byte encoding, not JSON string-value policy.
+        self.assertEqual(ev.decode(b'{"label":"\\ud800"}'), {"label": "\ud800"})
+
+    def test_complete_panels_require_utf8_for_both_documents(self):
+        prepared, original = fixture()
+        support_utf8 = raw(prepared)
+        for condition in ev.CONDITIONS:
+            candidate = copy.deepcopy(original)
+            candidate["condition"] = condition
+            for prefix in (b"", b"\xef\xbb\xbf"):
+                with self.subTest(condition=condition, prefix=prefix):
+                    support_bytes = prefix + support_utf8
+                    bound = copy.deepcopy(candidate)
+                    bound["support_sha256"] = hashlib.sha256(support_bytes).hexdigest()
+                    report = ev.compare(support_bytes, prefix + raw(bound))
+                    self.assertEqual(report["condition"], condition)
+                    self.assertEqual(len(report["per_draw"]), 180)
+                    self.assertEqual(len(report["source_curves"]), 24)
+                    self.assertIsNone(report["reproduction_pass"])
+                    self.assertIsNone(report["improvement_pass"])
+                    self.assertEqual(report["source_curves"][0]["signed_error"]["author"],
+                                     {"mean": 0, "std_population": 2, "n_area_values": 60})
+            for encoding in ("utf-16", "utf-16-le", "utf-16-be",
+                             "utf-32", "utf-32-le", "utf-32-be"):
+                with self.subTest(condition=condition, encoding=encoding):
+                    candidate_bytes = raw(candidate).decode("utf-8").encode(encoding)
+                    with self.assertRaisesRegex(Invalid, "malformed JSON"):
+                        ev.compare(support_utf8, candidate_bytes)
+                    support_bytes = support_utf8.decode("utf-8").encode(encoding)
+                    rebound = copy.deepcopy(candidate)
+                    rebound["support_sha256"] = hashlib.sha256(support_bytes).hexdigest()
+                    with self.assertRaisesRegex(Invalid, "malformed JSON"):
+                        ev.compare(support_bytes, raw(rebound))
+
     def test_symlink_and_oversized_files_fail(self):
         with tempfile.TemporaryDirectory() as folder:
             p = Path(folder) / "real"
