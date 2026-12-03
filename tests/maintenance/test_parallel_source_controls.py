@@ -87,15 +87,15 @@ class ProcessControls(unittest.TestCase):
 
 
 class ManifestControls(unittest.TestCase):
-    def test_command_capacity_763_accepts_and_764_refuses(self):
+    def test_command_capacity_764_accepts_and_765_refuses(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);_,_,document=self.fixture(root)
             template=document['commands'][0]
-            document['commands']=[{**template,'id':'control%d'%index} for index in range(763)]
+            document['commands']=[{**template,'id':'control%d'%index} for index in range(764)]
             _,selected=launcher.validate_document(document,'stdlib')
             self.assertEqual(selected,document['commands'])
-            self.assertEqual(len(selected),763)
-            document['commands'].append({**template,'id':'control763','group':'other'})
+            self.assertEqual(len(selected),764)
+            document['commands'].append({**template,'id':'control764','group':'other'})
             with self.assertRaisesRegex(ValueError,'bounded command list required'):
                 launcher.validate_document(document,'stdlib')
 
@@ -1043,11 +1043,20 @@ class ShardControls(unittest.TestCase):
                                  launcher.shard_commands(json.loads(json.dumps(rows)),index,2))
 
     def test_current_matrix_is_exhaustive_disjoint_and_uses_exact_interpreters(self):
-        document=json.loads((ROOT/'benchmarks/integrity/parallel-source-controls.v1.json').read_text())
-        # The shared finite cap reserves all six selected later source suites.
-        self.assertEqual(launcher.MAX_COMMANDS,763)
-        self.assertGreaterEqual(len(document['commands']),763)
-        self.assertLessEqual(len(document['commands']),launcher.MAX_COMMANDS)
+        manifest_path='benchmarks/integrity/parallel-source-controls.v1.json'
+        document,identity=launcher.bounded_json(ROOT/manifest_path,with_identity=True)
+        workflow=(ROOT/'.github/workflows/parallel-source-controls.yml').read_text()
+        marker='      - name: Authenticate launcher, controls, and manifest before execution\n'
+        self.assertEqual(workflow.count(marker),1)
+        authentication=workflow.split(marker,1)[1].split('      - uses:',1)[0]
+        pin_lines=[line.strip()[len('pins = '):] for line in authentication.splitlines()
+                   if line.strip().startswith('pins = ')]
+        self.assertEqual(len(pin_lines),1)
+        declared=[pin for pin in ast.literal_eval(pin_lines[0]) if pin['path']==manifest_path]
+        self.assertEqual(declared,[{'path':manifest_path,**identity}])
+        # Validate the exact source used by CI, not an older overlay manifest.
+        self.assertEqual(launcher.MAX_COMMANDS,764)
+        self.assertEqual(len(document['commands']),launcher.MAX_COMMANDS)
         self.assertEqual(len(document['groups']),15)
         selected=[row for row in document['commands'] if row['id']=='PAPER-paper-method-029.command-04']
         self.assertEqual(len(selected),1)
@@ -1433,8 +1442,8 @@ class Opener:
 
 
 class FixtureControls(unittest.TestCase):
-    def test_command_capacity_763_without_fixtures_and_764_refuses(self):
-        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(763)]}
+    def test_command_capacity_764_without_fixtures_and_765_refuses(self):
+        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(764)]}
         result,opener,_=self.run_fetch([])
         self.assertEqual(result['status'],'succeeded')
         self.assertEqual(result['response_bytes_read'],0)
