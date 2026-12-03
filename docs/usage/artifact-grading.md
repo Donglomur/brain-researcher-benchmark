@@ -1,10 +1,13 @@
 # Direct artifact grading routes
 
-Paper adapters in this guide are historical calibration components. Passing them
-does not satisfy the current paper objective: surpassing the source-paper result
-on the same original task. Inspect `paper-contract ID` for that contract; legacy
-CLI `score` and `run` require explicit `--calibration` for paper IDs. The
-[improvement guide](../science/paper-improvement/README.md) describes comparison admission.
+Paper adapters in this guide are historical calibration components. Their scores
+do not establish complete paper reproduction or improvement under the current
+contracts. Inspect the outcomes separately with
+`paper-contract ID --outcome reproduction` and
+`paper-contract ID --outcome improvement`. Legacy CLI `score` and `run` require
+explicit `--calibration` for paper IDs. The
+[improvement guide](../science/paper-improvement/README.md) describes improvement
+comparison admission.
 
 These five source routes grade complete, finished submissions. The commands below
 use the current repository layout. Linked package guides retain their release
