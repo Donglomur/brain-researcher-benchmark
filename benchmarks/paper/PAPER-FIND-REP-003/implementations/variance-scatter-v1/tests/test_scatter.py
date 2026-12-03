@@ -2,6 +2,8 @@
 import copy
 import hashlib
 import importlib.util
+import math
+from decimal import Decimal, localcontext
 from pathlib import Path
 import tempfile
 import unittest
@@ -118,6 +120,73 @@ class ScatterTests(unittest.TestCase):
             with self.assertRaisesRegex(s.ScatterError, "output already exists"):
                 s.main(args)
             self.assertEqual(output.read_bytes(), b"original")
+
+
+class VarianceNumericalTests(unittest.TestCase):
+    @staticmethod
+    def decimal_variance(values):
+        # Independent centered Decimal arithmetic, not integer raw moments.
+        with localcontext() as context:
+            context.prec = 2500
+            values = [Decimal.from_float(float(value)) for value in values]
+            mean = sum(values) / len(values)
+            return float(sum((value - mean) ** 2 for value in values) / (len(values) - 1))
+
+    def test_matches_independent_centered_decimal_variance(self):
+        step = math.ulp(100.0)
+        small = math.ldexp(1.0, -537)
+        cases = [
+            ("ordinary", [0.0, 2.0, 10.0, 12.0]),
+            ("rounded_midpoint", [100.0, 100.0 + step]),
+            ("original_window", [100.0] * 25 + [100.0 + step] * 26),
+            ("finite_variance_after_large_sum", [-1e154, 0.0, 1e154]),
+            ("smallest_positive_variance", [-small, 0.0, small]),
+        ]
+        for name, values in cases:
+            with self.subTest(name=name):
+                expected = self.decimal_variance(values)
+                self.assertGreater(expected, 0.0)
+                for actual in s.sample_variances([[value] * 24 for value in values]):
+                    self.assertTrue(math.isclose(actual, expected, rel_tol=1e-15, abs_tol=0.0))
+
+    def test_translation_preserves_adjacent_value_variance(self):
+        step = math.ulp(100.0)
+        centered = s.sample_variances([[0.0] * 24, [step] * 24])
+        translated = s.sample_variances([[100.0] * 24, [100.0 + step] * 24])
+        self.assertEqual(centered, [step * step / 2] * 24)
+        self.assertEqual(translated, centered)
+
+    def test_complete_panel_retains_representable_small_variance(self):
+        reference, candidate = fixture()
+        step = math.ulp(100.0)
+        values = [100.0] * 25 + [100.0 + step] * 26
+        expected = self.decimal_variance(values)
+        for session in reference["sessions"]:
+            for trial in session["trials"]:
+                trial["joint_angles"] = [[value] * 24 for value in values]
+        for session in candidate["sessions"]:
+            for model in session["models"]:
+                model["joint_angles"] = [[0.0] * 24 for _ in values]
+        report = s.evaluate(reference, candidate)
+        self.assertEqual(report["point_count"], 12000)
+        for session in report["sessions"]:
+            for point in session["points"]:
+                self.assertEqual(point["target_sample_variance_deg2"], expected)
+                self.assertEqual(point["heldout_timepoint_count"], 51)
+                self.assertEqual(point["author_ve"], 0.0)
+                self.assertEqual(point["candidate_ve"], 0.0)
+                self.assertEqual(point["candidate_minus_author_ve"], 0.0)
+        for field in ("scientifically_qualified", "source_author_run_qualified",
+                      "published_numeric_baseline_recovered"):
+            self.assertFalse(report[field])
+        self.assertIsNone(report["paper_win"])
+
+    def test_constant_and_unrepresentable_variances_remain_refused(self):
+        tiny = math.ulp(0.0)
+        for values in ([100.0, 100.0], [-tiny, tiny], [-1e308, 1e308]):
+            with self.subTest(values=values):
+                with self.assertRaisesRegex(s.ScatterError, "constant or overflow target"):
+                    s.sample_variances([[value] * 24 for value in values])
 
 
 if __name__ == "__main__":

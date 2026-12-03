@@ -11,6 +11,7 @@ import hashlib
 import importlib.util
 import json
 import math
+from fractions import Fraction
 from pathlib import Path
 
 SCORER_SHA256 = "ec40bf504cf2201e7f7b8877575e4cc36f10c754f6d267a975a94b1b4159df92"
@@ -51,9 +52,25 @@ def sample_variances(rows):
     _panel.matrix(rows, len(rows), "variance targets")
     result = []
     for joint in range(24):
-        values = [_panel.finite(row[joint]) for row in rows]
-        mean = math.fsum(values) / len(values)
-        value = math.fsum((item - mean) ** 2 for item in values) / (len(values) - 1)
+        ratios = [_panel.finite(row[joint]).as_integer_ratio() for row in rows]
+        scale = max(denominator for _, denominator in ratios)
+        origin = ratios[0][0] * (scale // ratios[0][1])
+        total = square_total = 0
+        for numerator, denominator in ratios:
+            value = numerator * (scale // denominator) - origin
+            total += value
+            square_total += value * value
+        # Exact binary64 moments retain variation lost by a rounded mean, and
+        # avoid overflow/underflow before the n-1 sample divisor is applied.
+        count = len(rows)
+        centered = count * square_total - total * total
+        require(centered > 0,
+                "constant or overflow target: source VE remains unresolved")
+        try:
+            value = float(Fraction(centered, count * (count - 1) * scale * scale))
+        except OverflowError as error:
+            raise ScatterError(
+                "constant or overflow target: source VE remains unresolved") from error
         require(math.isfinite(value) and value > 0,
                 "constant or overflow target: source VE remains unresolved")
         result.append(value)
