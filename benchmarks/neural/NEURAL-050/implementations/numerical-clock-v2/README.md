@@ -97,10 +97,13 @@ The scorer now marks a target constant only when all observed values are equal.
 The former absolute variance cutoff (`1e-15` pixels²/second²) could erase a
 defined delta-R² after a change of movement scale. Nonconstant, representable
 variances retain their normalized increment. If the variance intermediate
-underflows or overflows, a narrow exact-arithmetic fallback on the observed
-binary64 operands retains any representable normalized increment. MSE values
-below binary64 range may round to zero, while the ratio is formed before that
-rounding. Nonfinite reported final values are refused explicitly. Ordinary
-variance arithmetic, folds, patient/day weighting and true constant-target
-handling are unchanged. Generated controls cover the public independent scorer
-and complete evaluator; they do not qualify authentic data or participant results.
+underflows or overflows, or a squared-error calculation overflows, a narrow
+exact-arithmetic fallback on the observed binary64 operands retains representable
+metrics. This includes constant-target days: their MSE stays defined while
+delta-R² remains null. MSE values below binary64 range may round to zero, while
+a defined ratio is formed before that rounding. Unrepresentable final MSE or
+fallback ratio values are refused explicitly. Ordinary arithmetic, folds and
+patient/day weighting are unchanged. Generated controls cover finite means
+despite overflowing squares or sums, both signed increments, genuine final-MSE
+overflow refusal, and constant-target null support. They do not qualify authentic
+data or participant results.
