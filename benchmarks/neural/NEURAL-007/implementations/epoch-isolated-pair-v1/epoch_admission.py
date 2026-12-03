@@ -17,6 +17,13 @@ import contract as C
 import epoch_programme as P
 
 DECLARED_SCOPE = {"claim_matched_information": False, "matched_access_audit": None}
+VISUAL_SCOPE_BINDING = "pre_request_config_v1"
+
+
+def _checked_visual_scope_binding(value):
+    C.need(value is None or (type(value) is str and value == VISUAL_SCOPE_BINDING),
+           "Explicit supported visual scope binding policy")
+    return value
 
 
 def _checked_reasoning_selection(value):
@@ -63,11 +70,13 @@ def _collection(descriptor, condition):
     value = C.decode(P.descriptor(descriptor, 8 * 2**20))
     keys = {"schema", "condition", "knowledge", "source", "rows", "submission"}
     C.need(type(value) is dict and keys <= set(value)
-           and set(value) <= keys | {"comparison_scope", "reasoning_compatibility"}
+           and set(value) <= keys | {"comparison_scope", "reasoning_compatibility", "visual_scope_binding"}
            and value["schema"] == "sleep007_epoch_arm_collection_v1"
            and value["condition"] == condition, "Explicit new condition; no whole-history pooling")
     value = dict(value, comparison_scope=value.get("comparison_scope", dict(DECLARED_SCOPE)))
     value["reasoning_compatibility"] = value.get("reasoning_compatibility")
+    binding = _checked_visual_scope_binding(value.get("visual_scope_binding"))
+    C.need(condition == C.VISUAL_CONDITION or binding is None, "Visual scope policy belongs only to the visual arm")
     C.need(condition == C.VISUAL_CONDITION or value["reasoning_compatibility"] is None,
            "Reasoning compatibility belongs only to the visual execution route")
     scope = value["comparison_scope"]
@@ -81,13 +90,17 @@ def _collection(descriptor, condition):
     return value, knowledge
 
 
-def _visual_record(record, packet, runtime, knowledge, comparison_scope=None):
+def _visual_record(record, packet, runtime, knowledge, comparison_scope=None, *, visual_scope_binding=None):
     import epoch_provider as V
+    binding = _checked_visual_scope_binding(visual_scope_binding)
     scope = dict(DECLARED_SCOPE) if comparison_scope is None else comparison_scope
     keys = {"epoch_id", "projection", "session_root", "end"}
-    C.need(type(record) is dict and set(record) in (keys, keys | {"comparison_scope"})
+    C.need(type(record) is dict and keys <= set(record)
+           and set(record) <= keys | {"comparison_scope", "visual_scope_binding"}
            and record["epoch_id"] == packet.epoch_id, "Exact visual target record")
     C.need(record.get("comparison_scope", DECLARED_SCOPE) == scope, "Immutable visual record comparison scope")
+    C.need(record.get("visual_scope_binding") == binding, "Visual record has the selected scope binding policy")
+    audit_kwargs = {} if binding is None else {"comparison_scope": scope}
     projection = C.read_projection(record["projection"])
     C.need(projection.metadata() == packet.metadata() and projection.signals_npy == packet.signals_npy,
            "Exact original target available to visual and programme arms")
@@ -97,12 +110,14 @@ def _visual_record(record, packet, runtime, knowledge, comparison_scope=None):
     selected = runtime.get("_epoch_reasoning_adapter")
     if selected is not None:
         C.need(selected.policy == runtime["_epoch_reasoning_policy"], "Frozen selected visual auditor policy")
-        return selected.audit_session(record["session_root"], packet, knowledge)
-    return V.audit_session(record["session_root"], packet, runtime, knowledge)
+        return selected.audit_session(record["session_root"], packet, knowledge, **audit_kwargs)
+    return V.audit_session(record["session_root"], packet, runtime, knowledge, **audit_kwargs)
 
 
 def _new_collection(condition, knowledge_descriptor, source, rows, answers, root, comparison_scope=None,
-                    reasoning_compatibility=None):
+                     reasoning_compatibility=None, visual_scope_binding=None):
+    binding = _checked_visual_scope_binding(visual_scope_binding)
+    C.need(condition == C.VISUAL_CONDITION or binding is None, "Visual scope policy belongs only to the visual arm")
     C.need(condition in (C.VISUAL_CONDITION, C.PROGRAMME_CONDITION), "New epoch condition only")
     C.checked_complete_rows(rows)
     complete = answers.complete()
@@ -116,13 +131,16 @@ def _new_collection(condition, knowledge_descriptor, source, rows, answers, root
     if reasoning_compatibility is not None:
         C.need(condition == C.VISUAL_CONDITION, "Optional reasoning policy belongs to the visual arm")
         value["reasoning_compatibility"] = reasoning_compatibility
+    if binding is not None:
+        value["visual_scope_binding"] = binding
     return C.write_new(root / "COLLECTION.json", C.encode(value))
 
 
 def collect_visual(records, knowledge_descriptor, source, runtime, output_root, *,
                    claim_matched_information=False, matched_access_audit=None,
-                   reasoning_compatibility=None):
+                    reasoning_compatibility=None, visual_scope_binding=None):
     """All5450 terminal sessions, one immutable first answer per target; no raw truth."""
+    binding = _checked_visual_scope_binding(visual_scope_binding)
     selection = {"claim_matched_information": claim_matched_information, "matched_access_audit": matched_access_audit}
     scope = P.M.comparison_scope(selection)
     if claim_matched_information:
@@ -140,14 +158,14 @@ def collect_visual(records, knowledge_descriptor, source, runtime, output_root, 
         record = C.decode(raw)
         packet = C.read_projection(record["projection"])
         C.need(packet.epoch_id == row["epoch_id"], "Exact target row")
-        result = _visual_record(record, packet, runtime, knowledge, scope)
+        result = _visual_record(record, packet, runtime, knowledge, scope, visual_scope_binding=binding)
         C.need(result["session_id"] not in sessions, "Fresh independent context for every target")
         sessions.add(result["session_id"])
         C.need(not response_ids.intersection(result["response_ids"]), "No provider response reused across targets")
         response_ids.update(result["response_ids"])
         answers.accept(row["epoch_id"], result["probabilities"], C.pin(raw))
     return _new_collection(C.VISUAL_CONDITION, knowledge_descriptor, source, records, answers, output_root, scope,
-                           runtime.get("_epoch_reasoning_policy"))
+                            runtime.get("_epoch_reasoning_policy"), binding)
 
 
 def collect_programme(records, knowledge_descriptor, source, runtime, output_root):
@@ -233,11 +251,14 @@ class AdmittedPair:
     evidence: object
 
 
-def admit_pair(viewer_collection, programme_collection, packet_roots, references, runtime, visual_runtime):
+def admit_pair(viewer_collection, programme_collection, packet_roots, references, runtime, visual_runtime,
+               *, visual_scope_binding=None):
     """Both complete source/byte/first-answer chains pass before any private target operand is read."""
+    binding = _checked_visual_scope_binding(visual_scope_binding)
     matched_access = P.M.selected(runtime)
     visual, visual_knowledge = _collection(viewer_collection, C.VISUAL_CONDITION)
     programme, programme_knowledge = _collection(programme_collection, C.PROGRAMME_CONDITION)
+    C.need(visual.get("visual_scope_binding") == binding, "Visual collection has the selected scope binding policy")
     C.need(visual["reasoning_compatibility"] == visual_runtime.get("_epoch_reasoning_policy"),
            "Complete visual collection and selected runtime have the same reasoning policy")
     scope = P.M.comparison_scope(runtime)
@@ -270,7 +291,7 @@ def admit_pair(viewer_collection, programme_collection, packet_roots, references
                 C.need(visual_row["epoch_id"] == programme_row["epoch_id"] == packet.epoch_id, "Matched exact target order")
                 vr = C.decode(P.descriptor(visual_row["record"], 2**20))
                 pr = C.decode(P.descriptor(programme_row["record"], 2**20))
-                v = _visual_record(vr, packet, visual_runtime, visual_knowledge, scope)
+                v = _visual_record(vr, packet, visual_runtime, visual_knowledge, scope, visual_scope_binding=binding)
                 p = P.admit_phase(runtime, pr, packet, programme_knowledge)
                 expected_knowledge = P.plain(visual["knowledge"])
                 C.need(v["knowledge"] == p["knowledge"] == expected_knowledge, "Same declared agent/prior provenance binding")
@@ -298,6 +319,8 @@ def admit_pair(viewer_collection, programme_collection, packet_roots, references
                           "programme_generation_origin": matched_access["generation_origin"] if matched_access is not None else None}
     if visual["reasoning_compatibility"] is not None:
         evidence["reasoning_compatibility"] = visual["reasoning_compatibility"]
+    if binding is not None:
+        evidence["visual_scope_binding"] = binding
     return AdmittedPair(specification, view, prog, refs, adapter, assets, helper, visual_knowledge, evidence)
 
 
@@ -339,12 +362,13 @@ def _checked_config(value):
     required = {"schema", "source", "viewer_collection", "programme_collection", "packet_roots", "references",
                 "private_locations", "implementations_root", "finite_bindings_root", "visual_runtime"}
     C.need(type(value) is dict and required <= set(value)
-           and set(value) <= required | {"matched_access_audit", "claim_matched_information", "reasoning_compatibility"}
+           and set(value) <= required | {"matched_access_audit", "claim_matched_information", "reasoning_compatibility", "visual_scope_binding"}
            and value["schema"] == "sleep007_epoch_pair_request_v1", "Exact separately selected epoch pair request")
     value = dict(value)
     value.setdefault("matched_access_audit", None)
     value.setdefault("claim_matched_information", False)
     value["reasoning_compatibility"] = _checked_reasoning_selection(value.get("reasoning_compatibility"))
+    _checked_visual_scope_binding(value.get("visual_scope_binding"))
     P.M.claim(value)
     P.source_freeze(value["source"])
     C.need(type(value["visual_runtime"]) is dict and set(value["visual_runtime"]) == {
@@ -364,7 +388,8 @@ def _public(value):
     visual_runtime = V.load_runtime(**value["visual_runtime"])
     visual_runtime = _select_visual_runtime(visual_runtime, value["reasoning_compatibility"])
     admitted = admit_pair(value["viewer_collection"], value["programme_collection"], value["packet_roots"],
-                          value["references"], runtime, visual_runtime)
+                           value["references"], runtime, visual_runtime,
+                           visual_scope_binding=value.get("visual_scope_binding"))
     return admitted, runtime
 
 

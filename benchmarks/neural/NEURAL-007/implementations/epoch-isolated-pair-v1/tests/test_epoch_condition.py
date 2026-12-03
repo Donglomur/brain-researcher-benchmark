@@ -709,5 +709,311 @@ class VisualControls(unittest.TestCase):
         check_fixture_budget()
 
 
+class ScopeFixture:
+    """Portable custody-boundary fixture: no renderer, NumPy, provider or data.
+
+    The production run/replay/admission functions execute, with small generated
+    session/transport objects. This does not validate native rendering or HTTP.
+    """
+    def __init__(self, name):
+        from dataclasses import dataclass
+        from types import SimpleNamespace
+        self.root = CONTROL / name
+        self.root.mkdir(mode=0o700)
+        CREATED_ROOTS.append(self.root)
+        self.calls, self.before_send, self.before_bound = [], lambda: None, lambda: None
+        fixture = self
+
+        @dataclass
+        class Budget:
+            max_turns: int = 1
+            max_images: int = 2
+            max_request_bytes: int = 8192
+            max_response_bytes: int = 1024
+            max_total_provider_bytes: int = 16384
+            wall_seconds: int = 30
+            context_tokens: int = 131072
+            output_tokens: int = 256
+            def validate(self): pass
+
+        class Packet:
+            epoch_id = 'development-001/00000'
+            signals_npy = b'GENERATED_SCOPE_BOUNDARY_ONLY'
+            def metadata(self): return {'epoch_id': self.epoch_id}
+
+        class Session:
+            def __init__(self, packet, runtime, turns, session_id):
+                self.packet, self.runtime, self.session_id = packet, runtime, session_id
+                self.closed, self.answer, self.overview = False, None, None
+            def initial(self): self.overview = True
+            def observation(self): return ({'generated_scope_boundary': True}, [])
+            def validate_action(self, value):
+                C.need(value['epoch_id'] == self.packet.epoch_id, 'Generated target identity')
+                return value
+            def handle(self, action):
+                self.answer = C.probabilities(action['probabilities'])
+                self.closed = True
+
+        def request(session, model, budget, prior):
+            header = {'condition': V.CONDITION, 'memory_policy': V.MEMORY_POLICY,
+                      'knowledge': prior, 'observation': {'session_id': session.session_id,
+                                                        'target': session.packet.metadata()}}
+            return C.encode({'input': [{'content': [{'text': C.encode(header).decode()}]}]})
+
+        def write(directory, name, raw, cap=32768):
+            C.need(len(raw) <= cap, 'Generated metadata write cap')
+            fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
+            try:
+                C.need(os.write(fd, raw) == len(raw), 'Complete generated metadata')
+            finally: os.close(fd)
+
+        class Custody:
+            def __init__(self, directory, config, deadline):
+                self.directory, self.config, self.deadline = directory, config, deadline
+                self.created = set()
+            def raw(self, name, value):
+                write(self.directory, name, value)
+                self.created.add(name)
+            def json(self, name, value): self.raw(name, C.encode(value))
+
+        class Alarm:
+            def __init__(self, deadline): pass
+            def arm(self, deadline): pass
+            def close(self): pass
+
+        class Sender:
+            def __init__(self, config, pin, credential, custody, adapter, alarm, **kwargs):
+                self.custody, self.credential = custody, credential
+            def __call__(self, raw):
+                fixture.before_send()
+                fixture.calls.append(raw)
+                reply = C.encode({'generated_scope_response': True})
+                self.custody.raw('REQUEST.bin', raw)
+                self.custody.raw('RESPONSE.bin', reply)
+                now = time.monotonic()
+                self.custody.json('HTTP.json', {'config': self.custody.config,
+                    'request': C.pin(raw), 'response': C.pin(reply),
+                    'deadline': self.custody.deadline, 'started': now, 'finished': now})
+                return reply
+
+        def snapshot(path, cap):
+            raw = Path(path).read_bytes()
+            C.need(len(raw) <= cap, 'Generated replay read cap')
+            return raw
+
+        def inventory(path, names):
+            path = Path(path)
+            C.need({p.name for p in path.iterdir()} == set(names), 'Exact generated custody inventory')
+            return path
+
+        def receipt(value, config, request, response, deadline):
+            C.need(value['config'] == config and value['request'] == C.pin(request)
+                   and value['response'] == C.pin(response) and value['deadline'] == deadline,
+                   'Generated HTTP custody binds selected configuration')
+            return value['started'], value['finished']
+
+        def response(runtime, model, budget, raw, bound):
+            return None, {'epoch_id': self.packet.epoch_id, 'probabilities': [0.2] * 5}, {
+                'provider_response_id': 'generated_scope_response'}
+
+        self.packet, self.budget = Packet(), Budget()
+        self.runtime = {'contract': C, 'source': {'generated_scope_fixture': True},
+            'runtime_identity': {'generated_scope_fixture': True},
+            'provider': SimpleNamespace(Budget=Budget),
+            'base_client': SimpleNamespace(decode=C.decode, write_new=write, decoded_echo=lambda value, secret: False),
+            'common': SimpleNamespace(path=C.ordinary_path, snapshot=snapshot),
+            'sender': SimpleNamespace(REQUEST_CAP=8192, CREDENTIAL_CAP=100, CUSTODY_SECONDS=1,
+                FILES={'REQUEST.bin', 'RESPONSE.bin', 'HTTP.json', 'BRIDGE.json'},
+                Custody=Custody, Alarm=Alarm, Sender=Sender, encode=C.encode),
+            'prior_admission': SimpleNamespace(exact_inventory=inventory, http_receipt=receipt)}
+        self.stack = ExitStack()
+        self.stack.enter_context(patch.object(V, 'Session', Session))
+        self.stack.enter_context(patch.object(V, 'request_bytes', request))
+        self.stack.enter_context(patch.object(EP, 'response_action', response))
+
+    def __enter__(self): return self
+    def __exit__(self, *args):
+        self.stack.close()
+        check_fixture_budget()
+
+    def run(self, name, scope=None, adapter=None):
+        root = self.root / name
+        kwargs = {'session_id': 'f' * 32}
+        if scope is not None: kwargs['comparison_scope'] = scope
+        bound = lambda raw, deadline: (self.before_bound(), 100)[1]
+        if adapter is None:
+            EP.run_epoch(self.runtime, self.packet, knowledge(), self.budget, root,
+                         SECRET, bound, **kwargs)
+        else:
+            adapter.run_epoch(self.packet, knowledge(), self.budget, root,
+                              SECRET, bound, **kwargs)
+        return root
+
+    def record(self, root, scope, binding=None):
+        record = {'epoch_id': self.packet.epoch_id, 'projection': {'generated': True},
+                  'session_root': str(root), 'end': {'path': str(root / 'END.json'),
+                                                    **C.pin((root / 'END.json').read_bytes())},
+                  'comparison_scope': scope}
+        if binding is not None: record['visual_scope_binding'] = binding
+        return record
+
+
+class ScopeCommitmentControls(unittest.TestCase):
+    def test_legacy_and_new_scope_preserve_wire_and_distinguish_provenance(self):
+        ordinary = dict(PA.DECLARED_SCOPE)
+        with ScopeFixture('scope_legacy_wire') as f:
+            original_config = EP.config_value
+            def legacy_config(runtime, session, knowledge, budget):
+                return original_config(runtime, session, knowledge, budget)
+            # N008's live wrapper has this four-positional-argument interface.
+            with patch.object(EP, 'config_value', side_effect=legacy_config):
+                old = f.run('legacy')
+                legacy = EP.audit_session(old, f.packet, f.runtime, knowledge())
+            new = f.run('committed', ordinary)
+            self.assertEqual(f.calls[0], f.calls[1])
+            old_config = C.decode((old / 'CONFIG.json').read_bytes())
+            new_config = C.decode((new / 'CONFIG.json').read_bytes())
+            self.assertEqual(old_config['schema'], 'sleep007_epoch_visual_config_v1')
+            self.assertNotIn('comparison_scope', old_config)
+            self.assertEqual(new_config['schema'], 'sleep007_epoch_visual_config_v2')
+            self.assertEqual(new_config['scope_binding'], PA.VISUAL_SCOPE_BINDING)
+            current = EP.audit_session(new, f.packet, f.runtime, knowledge(), comparison_scope=ordinary)
+            self.assertNotIn('scope_binding', legacy)
+            self.assertEqual(current['comparison_scope'], ordinary)
+            for key in ('provider_context_qualified', 'provider_capacity_qualified',
+                        'token_bound_qualified', 'scientific_qualification'):
+                self.assertIs(current[key], False)
+            with self.assertRaisesRegex(ValueError, 'Exact source'):
+                EP.audit_session(new, f.packet, f.runtime, knowledge())
+
+    def test_scope_is_copied_into_config_before_first_send(self):
+        ordinary = dict(PA.DECLARED_SCOPE)
+        with ScopeFixture('scope_before_send') as f:
+            def callback():
+                config = C.decode((f.root / 'committed/CONFIG.json').read_bytes())
+                self.assertEqual(config['comparison_scope'], PA.DECLARED_SCOPE)
+                self.assertEqual(config['scope_binding'], PA.VISUAL_SCOPE_BINDING)
+                ordinary['claim_matched_information'] = True
+                ordinary['matched_access_audit'] = {'bytes': 1, 'sha256': 'a' * 64}
+            f.before_bound = callback
+            f.before_send = lambda: self.assertEqual(
+                C.decode((f.root / 'committed/CONFIG.json').read_bytes())['comparison_scope'], PA.DECLARED_SCOPE)
+            root = f.run('committed', ordinary)
+            value = EP.audit_session(root, f.packet, f.runtime, knowledge(), comparison_scope=PA.DECLARED_SCOPE)
+            self.assertEqual(value['comparison_scope'], PA.DECLARED_SCOPE)
+            with self.assertRaisesRegex(ValueError, 'Exact source'):
+                EP.audit_session(root, f.packet, f.runtime, knowledge(), comparison_scope=ordinary)
+
+    def test_strict_audit_identity_is_bound_and_invalid_scope_never_sends(self):
+        strict = {'claim_matched_information': True, 'matched_access_audit': {'bytes': 1, 'sha256': 'a' * 64}}
+        with ScopeFixture('scope_strict_pin') as f:
+            root = f.run('strict', strict)
+            value = EP.audit_session(root, f.packet, f.runtime, knowledge(), comparison_scope=strict)
+            self.assertEqual(value['comparison_scope'], strict)
+            wrong = C.decode(C.encode(strict)); wrong['matched_access_audit']['sha256'] = 'b' * 64
+            with self.assertRaisesRegex(ValueError, 'Exact source'):
+                EP.audit_session(root, f.packet, f.runtime, knowledge(), comparison_scope=wrong)
+            for i, bad in enumerate(({}, {'claim_matched_information': True, 'matched_access_audit': None},
+                                     {'claim_matched_information': 1, 'matched_access_audit': None},
+                                     {'claim_matched_information': False, 'matched_access_audit': strict['matched_access_audit']})):
+                with self.subTest(scope=bad), self.assertRaises(ValueError): f.run('invalid' + str(i), bad)
+                self.assertFalse((f.root / ('invalid' + str(i))).exists())
+            self.assertEqual(len(f.calls), 1)
+
+    def test_legacy_strict_record_cannot_be_promoted_to_new_commitment(self):
+        strict = {'claim_matched_information': True, 'matched_access_audit': {'bytes': 1, 'sha256': 'a' * 64}}
+        with ScopeFixture('scope_record_promotion') as f:
+            root = f.run('legacy')
+            record = f.record(root, strict)
+            with patch.object(C, 'read_projection', return_value=f.packet):
+                legacy = PA._visual_record(record, f.packet, f.runtime, knowledge(), strict)
+                self.assertNotIn('scope_binding', legacy)
+                promoted = dict(record, visual_scope_binding=PA.VISUAL_SCOPE_BINDING)
+                with self.assertRaisesRegex(ValueError, 'Exact source'):
+                    PA._visual_record(promoted, f.packet, f.runtime, knowledge(), strict,
+                                      visual_scope_binding=PA.VISUAL_SCOPE_BINDING)
+                with self.assertRaisesRegex(ValueError, 'scope binding policy'):
+                    PA._visual_record(promoted, f.packet, f.runtime, knowledge(), strict)
+                new = f.run('committed', strict)
+                accepted = PA._visual_record(f.record(new, strict, PA.VISUAL_SCOPE_BINDING),
+                    f.packet, f.runtime, knowledge(), strict, visual_scope_binding=PA.VISUAL_SCOPE_BINDING)
+                self.assertEqual(accepted['scope_binding'], PA.VISUAL_SCOPE_BINDING)
+
+    def test_collection_and_pair_policy_are_explicit_before_public_or_private_operands(self):
+        with patch.object(PA.P.M, 'selected', side_effect=AssertionError('scope validation must be first')):
+            with self.assertRaisesRegex(ValueError, 'scope binding policy'):
+                PA.collect_visual([], None, None, {}, None, visual_scope_binding='invented')
+            with self.assertRaisesRegex(ValueError, 'scope binding policy'):
+                PA.admit_pair(None, None, None, None, {}, {}, visual_scope_binding='invented')
+        for selected, recorded in ((None, PA.VISUAL_SCOPE_BINDING), (PA.VISUAL_SCOPE_BINDING, None)):
+            with self.subTest(selected=selected, recorded=recorded), \
+                 patch.object(PA.P.M, 'selected', return_value=None), \
+                 patch.object(PA, '_collection', side_effect=[({'visual_scope_binding': recorded}, {}), ({}, {})]), \
+                 self.assertRaisesRegex(ValueError, 'selected scope binding policy'):
+                PA.admit_pair(None, None, None, None, {}, {}, visual_scope_binding=selected)
+        config = {'schema': 'sleep007_epoch_pair_request_v1', 'source': None, 'viewer_collection': None,
+            'programme_collection': None, 'packet_roots': None, 'references': None, 'private_locations': None,
+            'implementations_root': None, 'finite_bindings_root': None,
+            'visual_runtime': {'root': None, 'whole_history_integration_root': None, 'whole_history_admission_root': None},
+            'visual_scope_binding': PA.VISUAL_SCOPE_BINDING}
+        with patch.object(PA.P, 'source_freeze'), patch.object(PA.P, 'load_runtime', return_value={}), \
+             patch.object(PA.P.M, 'selected', return_value=None), patch.object(V, 'load_runtime', return_value={}), \
+             patch.object(PA, 'admit_pair', return_value='generated-admission-sentinel') as admit:
+            self.assertEqual(PA._public(config)[0], 'generated-admission-sentinel')
+            self.assertEqual(admit.call_args.kwargs, {'visual_scope_binding': PA.VISUAL_SCOPE_BINDING})
+        self.assertEqual(C.TOTAL, 5450)
+        self.assertEqual(C.CASES, (('development-001', 2780), ('development-002', 2670)))
+        rows, answers = [], C.FirstAnswers()
+        for target in C.required_targets():
+            rows.append({'epoch_id': target, 'record': {'generated': True}})
+            answers.accept(target, [0.2] * 5, C.pin(b'generated-scope-metadata'))
+        root = CONTROL / 'scope_collection_policy'
+        root.mkdir(mode=0o700); CREATED_ROOTS.append(root)
+        writes = []
+        def retained_in_memory(path, raw):
+            writes.append((path, raw))
+            return {'path': str(path), **C.pin(raw)}
+        # Only serialization is stubbed: retain the real complete5450 row/answer checks.
+        with patch.object(C, 'submission_bytes', return_value=b'GENERATED_NO_NUMPY_PAYLOAD'), \
+             patch.object(C, 'write_new', side_effect=retained_in_memory):
+            PA._new_collection(C.VISUAL_CONDITION, None, None, rows, answers, root / 'new',
+                               visual_scope_binding=PA.VISUAL_SCOPE_BINDING)
+            self.assertEqual(C.decode(writes[-1][1])['visual_scope_binding'], PA.VISUAL_SCOPE_BINDING)
+            PA._new_collection(C.VISUAL_CONDITION, None, None, rows, answers, root / 'legacy')
+            self.assertNotIn('visual_scope_binding', C.decode(writes[-1][1]))
+
+    def test_reasoning_adapter_forwards_new_scope_to_config_and_replay(self):
+        import importlib.util
+        from types import SimpleNamespace
+        adapter_path = SOURCE.parent / 'epoch-reasoning-compatibility-v1/epoch_reasoning.py'
+        spec = importlib.util.spec_from_file_location('generated_scope_reasoning_adapter', adapter_path)
+        adapter_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(adapter_module)
+        with ScopeFixture('scope_reasoning_forward') as f:
+            class Bridge:
+                def response(self, raw, bound):
+                    return None, {'epoch_id': f.packet.epoch_id, 'probabilities': [0.2] * 5}, {
+                        'provider_response_id': 'generated_scope_response'}
+            parser = SimpleNamespace(EFFORTS={'low'}, Bridge=Bridge, decode=C.decode)
+            with patch.object(adapter_module, '_identity', return_value={'generated_scope_identity_stub': True}):
+                adapter = adapter_module.bind(EP, parser, f.runtime,
+                    execution_policy=adapter_module.POLICY, reasoning_effort='low')
+            root = f.run('committed', dict(PA.DECLARED_SCOPE), adapter)
+            result = adapter.audit_session(root, f.packet, knowledge(), comparison_scope=PA.DECLARED_SCOPE)
+            self.assertEqual(result['scope_binding'], PA.VISUAL_SCOPE_BINDING)
+            self.assertEqual(result['comparison_scope'], PA.DECLARED_SCOPE)
+            self.assertIn('reasoning', C.decode(f.calls[0]))
+            selected_runtime = dict(f.runtime, _epoch_reasoning_adapter=adapter,
+                                    _epoch_reasoning_policy=adapter.policy)
+            with patch.object(C, 'read_projection', return_value=f.packet):
+                admitted = PA._visual_record(f.record(root, dict(PA.DECLARED_SCOPE), PA.VISUAL_SCOPE_BINDING),
+                    f.packet, selected_runtime, knowledge(), dict(PA.DECLARED_SCOPE),
+                    visual_scope_binding=PA.VISUAL_SCOPE_BINDING)
+            self.assertEqual(admitted['comparison_scope'], PA.DECLARED_SCOPE)
+            self.assertEqual(admitted['scope_binding'], PA.VISUAL_SCOPE_BINDING)
+            with self.assertRaisesRegex(ValueError, 'Exact source'):
+                adapter.audit_session(root, f.packet, knowledge())
+
+
 if __name__ == "__main__":
     unittest.main()
