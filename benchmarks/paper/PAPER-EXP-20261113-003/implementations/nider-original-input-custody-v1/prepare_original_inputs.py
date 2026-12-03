@@ -24,8 +24,8 @@ CONSUMERS = {
         "sha256": "d66ca0a2e177ad0843aaca7fbc7e1a766d158f6f40c7393ccbc4153b6a1f6d16"
     },
     "nider-primary-companions-v1/replay_companions.py": {
-        "bytes": 11624,
-        "sha256": "89db9a3c1bcb82c5b05dc3b79059ecb5bd098f0f66c35bfeeb1d4242c236726a"
+        "bytes": 12360,
+        "sha256": "c7d2fbc3e1969ae87fc12a328adeaf09a088fd30009d226fe759d95fed5f3fe6"
     },
     "nider-primary-companions-v1/companion_contract.py": {
         "bytes": 16563,
