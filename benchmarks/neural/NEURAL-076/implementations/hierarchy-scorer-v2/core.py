@@ -32,7 +32,7 @@ def matched_indices(family, width, count=UNITS):
 def column_pearson(x, y):
     """Pearson across categories, separately for each matched feature unit.
 
-    Scale before centering to avoid overflow for finite float64 predictions.
+    Remove common offsets before scaling; fall back for overflowing differences.
     Constant columns return NaN internally and are serialized as null by the
     caller. No held-out unit is deleted or silently assigned a zero score.
     """
@@ -41,10 +41,18 @@ def column_pearson(x, y):
          and np.isfinite(x).all() and np.isfinite(y).all(), 'Finite paired matrices')
 
     def centered(a):
-        scale = np.max(np.abs(a), axis=0)
-        z = a / np.where(scale == 0, 1, scale)
-        # Remove the common offset before rounding the column mean.
-        z -= z[0].copy()
+        # Subtract before division so a large common offset cannot distort
+        # representable differences between nearby values.
+        with np.errstate(over='ignore'):
+            z = a - a[0]
+        wide = ~np.isfinite(z).all(axis=0)
+        if wide.any():
+            # Only opposite finite extremes require scaling before subtraction.
+            values = a[:, wide]
+            values = values / np.max(np.abs(values), axis=0)
+            z[:, wide] = values - values[0]
+        scale = np.max(np.abs(z), axis=0)
+        z /= np.where(scale == 0, 1, scale)
         z -= z.mean(axis=0)
         # Keep squared deviations representable without changing Pearson r.
         magnitude = np.max(np.abs(z), axis=0)
