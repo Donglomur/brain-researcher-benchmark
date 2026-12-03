@@ -14,7 +14,7 @@ from source import (ANIMALS, SOUNDS, TIME_BINS, UNITS, SOURCE_FILES, InputError,
                     read_json_with_pin, require, sha256_file, validate_policy, write_json)
 from predictions import MAX_BLOCK_BINS, inside, load_array, validate_public
 
-SCORER_SHA256 = "c2643973762868391ea1d32b9c7ed54f546740f615db65bb2c920bc4ca9a493a"
+SCORER_SHA256 = "53a23c886508af34cd27b3b18469b487a1d1ead72948ceabfa62929676435e12"
 
 
 def _canonical_hash(value):
