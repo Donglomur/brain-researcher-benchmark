@@ -79,6 +79,27 @@ def reduce_panel(records):
             "literal_source_statistic": statistic,
         }
 
+    # Keep signed likelihood terms separate until the cohort cancellation.
+    # Subtracting rounded model totals (or rounding each paired subtraction)
+    # can erase a real contrast while a large common contribution cancels.
+    contrasts = {}
+    for model in ("model_free_rl", "model_based_rl"):
+        try:
+            likelihood_difference = math.fsum(
+                value
+                for participant in PARTICIPANTS
+                for value in (panel[(participant, "active_inference")],
+                              -panel[(participant, model)])
+            )
+            contrast = -2 * likelihood_difference + (
+                MODEL_PARAMETERS["active_inference"] - MODEL_PARAMETERS[model]
+            ) * math.log(SOURCE_N)
+        except OverflowError as exc:
+            raise ValueError("Contrast exceeds the finite numeric range") from exc
+        if not math.isfinite(contrast):
+            raise ValueError("Contrast exceeds the finite numeric range")
+        contrasts[model] = contrast
+
     return {
         "schema_version": "freeenergy-source-statistic/v1",
         "task_id": "PAPER-FIND-037",
@@ -91,11 +112,7 @@ def reduce_panel(records):
         "units": "dimensionless, using natural logarithms",
         "fit_count": 75,
         "models": models,
-        "active_inference_minus_comparator": {
-            model: models["active_inference"]["literal_source_statistic"]
-            - models[model]["literal_source_statistic"]
-            for model in ("model_free_rl", "model_based_rl")
-        },
+        "active_inference_minus_comparator": contrasts,
     }
 
 

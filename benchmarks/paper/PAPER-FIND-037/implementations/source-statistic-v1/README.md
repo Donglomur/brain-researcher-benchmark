@@ -24,6 +24,8 @@ The source therefore applies **one** penalty with `k = 5, 2, 3` after summing in
 
 The use of `math.fsum` and `math.log` preserves the mathematical expression with stable standard-library arithmetic; bitwise identity to a historical NumPy environment is not asserted. Natural logarithms produce a dimensionless criterion; input log likelihoods are in nats. A negative active-inference-minus-comparator result means the active-inference source statistic is lower for the supplied panel. It does not establish superiority, fit validity, or biological mechanism.
 
+Signed active-inference-minus-comparator contrasts sum the original signed likelihood terms before applying the source parameter-count difference. This keeps a common large contribution from hiding a smaller likelihood difference or the unequal penalties. A reported contrast can therefore differ from subtracting the two separately rounded model-statistic fields. The original per-model statistic, complete-cohort validation, and finite-result requirements are preserved.
+
 ## Operator interface
 
 Supply a UTF-8 CSV with this exact header and all 75 unique pairs. Participant IDs are integers 1–25 and models are `active_inference`, `model_free_rl`, or `model_based_rl`.

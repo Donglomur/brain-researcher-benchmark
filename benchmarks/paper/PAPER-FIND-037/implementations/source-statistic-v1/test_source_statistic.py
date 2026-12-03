@@ -43,6 +43,58 @@ class SourceStatisticTests(unittest.TestCase):
         self.assertNotAlmostEqual(result["models"]["active_inference"]["literal_source_statistic"], 650 + 125 * math.log(6000))
         self.assertFalse(result["input_likelihoods_authenticated"])
 
+    def test_model_contrasts_retain_source_penalty_after_common_offset(self):
+        rows = panel()
+        for row in rows:
+            row["log_likelihood"] = -(2 ** 60)
+        result = statistic.reduce_panel(rows)
+        # All likelihoods cancel exactly; only the original k difference remains.
+        displayed = [value["literal_source_statistic"]
+                     for value in result["models"].values()]
+        self.assertEqual(len(set(displayed)), 1)
+        for model, penalty_count in (("model_free_rl", 3), ("model_based_rl", 2)):
+            self.assertAlmostEqual(result["active_inference_minus_comparator"][model],
+                                   penalty_count * math.log(6000))
+        self.assertFalse(result["input_likelihoods_authenticated"])
+        self.assertFalse(result["published_numeric_baseline_authenticated"])
+
+    def test_model_contrasts_retain_small_changes_with_large_contributions(self):
+        for comparator_large_participant in (1, 2):
+            with self.subTest(comparator_large_participant=comparator_large_participant):
+                rows = panel()
+                for row in rows:
+                    person, model = row["participant_id"], row["model"]
+                    large_person = 1 if model == "active_inference" else comparator_large_participant
+                    small_person = 3 - large_person
+                    row["log_likelihood"] = (
+                        -(2 ** 60) if person == large_person else
+                        (-1 if model == "active_inference" else -20)
+                        if person == small_person else 0
+                    )
+                result = statistic.reduce_panel(list(reversed(rows)))
+                # AI totals -H-1; both comparators total -H-20. H cancels,
+                # including when it belongs to different participants.
+                for model, penalty_count in (("model_free_rl", 3), ("model_based_rl", 2)):
+                    contrast = result["active_inference_minus_comparator"][model]
+                    self.assertAlmostEqual(contrast, -38 + penalty_count * math.log(6000))
+                    self.assertLess(contrast, 0)
+
+    def test_model_contrasts_preserve_finite_range_in_both_directions(self):
+        for direction in (-1, 1):
+            with self.subTest(direction=direction):
+                rows = panel()
+                for row in rows:
+                    is_active = row["model"] == "active_inference"
+                    row["log_likelihood"] = (
+                        -(2 ** 1022) if row["participant_id"] == 1
+                        and is_active == (direction == 1) else 0
+                    )
+                result = statistic.reduce_panel(rows)
+                # The small source penalties round away at this magnitude.
+                for contrast in result["active_inference_minus_comparator"].values():
+                    self.assertTrue(math.isfinite(contrast))
+                    self.assertEqual(contrast, direction * float(2 ** 1023))
+
     def test_order_and_csv_round_trip(self):
         expected = statistic.reduce_panel(panel())
         self.assertEqual(statistic.reduce_panel(list(reversed(panel()))), expected)
