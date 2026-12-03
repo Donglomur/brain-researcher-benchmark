@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 MODULE = Path(__file__).resolve().parents[1] / "model.py"
 spec = importlib.util.spec_from_file_location("find046_gain_alpha", MODULE)
@@ -45,6 +46,46 @@ class RecurrenceTests(unittest.TestCase):
                 self.assertIsNone(a)
             else:
                 self.assertAlmostEqual(a, e, places=11)
+
+    def test_large_finite_reward_history_has_representable_median(self):
+        # Four retained constant rewards give middle states .6R/.84R and
+        # .8R/.96R, hence medians .72R and .88R. No native data or fit.
+        for sign in (1.0, -1.0):
+            with self.subTest(sign=sign):
+                p = fixture()
+                p["rat_trial"] = {
+                    "trial_ids": [f"large-{i}" for i in range(5)],
+                    "reward": [None] + [sign * 1.5e308] * 4,
+                    "iti": [None, 1, 2, 3, 4], "ntrials": [5]}
+                request = model.statistic_requests(p)
+                self.assertEqual(request["input_kind"], "generated_engineering_control")
+                passes = model.first_passes(model.validate(p))
+                for alpha, expected in ((0.6, sign * 1.08e308),
+                                        (0.8, sign * 1.32e308)):
+                    self.assertAlmostEqual(passes[alpha]["median_kappa"] / expected,
+                                           1.0, places=14)
+                # Existing ordinary controls exercise reconstruction; this
+                # witness reaches the real public request path with no mock.
+                self.assertEqual(len(request["statistic_operands"]), 3)
+
+    def test_median_preserves_subnormal_cancellation_and_ordinary_cases(self):
+        tiny = float.fromhex("0x0.0000000000001p-1022")
+        cases = [([0.0, 1.0, 2.0, 3.0], 1.5),
+                 ([0.0, tiny, tiny, 1.0], tiny),
+                 ([-1.0, -tiny, -tiny, 0.0], -tiny),
+                 ([-1.5e308, 1.5e308], 0.0),
+                 ([1.0, 2.0, 3.0], 2.0)]
+        for kappa, expected in cases:
+            with self.subTest(kappa=kappa):
+                state = {"reward": [0.0] * len(kappa),
+                         "good": list(range(len(kappa))), "starts": {0}}
+                # Isolate the actual midpoint reduction; the fixed expected
+                # values distinguish it from unconditional operand halving.
+                with mock.patch.object(model, "pass_states",
+                                       return_value=(kappa, [None] * len(kappa))):
+                    passes = model.first_passes(state)
+                for result in passes.values():
+                    self.assertEqual(result["median_kappa"], expected)
 
     def test_requests_preserve_missing_operands_and_alpha_specific_first_pass(self):
         p = fixture()
