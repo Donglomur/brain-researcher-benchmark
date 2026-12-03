@@ -1,5 +1,6 @@
 """Generated controls for target-variance units; no AJILE12 inputs or AI runs."""
 import importlib.util
+import json
 from pathlib import Path
 import unittest
 
@@ -116,6 +117,82 @@ class VarianceScaleTests(unittest.TestCase):
         self.assertEqual(result["delta_mse"], 2/3)
         self.assertEqual(result["delta_r2"], 1.0)
         self.assertFalse(result["constant_target"])
+
+
+    def test_mse_overflow_reduction_retains_constant_target_null(self):
+        rows = [{"id": str(i), "patient": "p", "day": "d", "movement": 0.0}
+                for i in range(4)]
+        # Each square is finite, but summing four before dividing overflows.
+        predictions = {str(i): 3.0 * 2.0**510 for i in range(4)}
+        with e.np.errstate(over="ignore", invalid="ignore"):
+            result = e.score_predictions(rows, predictions, predictions)[0]
+        self.assertEqual(result["baseline_mse"], 9.0 * 2.0**1020)
+        self.assertEqual(result["gamma_mse"], 9.0 * 2.0**1020)
+        self.assertEqual(result["delta_mse"], 0.0)
+        self.assertTrue(result["constant_target"])
+        self.assertIsNone(result["delta_r2"])
+        summary = e.patient_summary([result], "delta_r2")
+        self.assertEqual(summary["n_days_total"], 1)
+        self.assertEqual(summary["n_days_defined"], 0)
+        self.assertIsNone(summary["mean"])
+        json.dumps({"day": result, "r2_summary": summary}, allow_nan=False)
+
+    def test_mse_overflow_reduction_with_finite_variance_keeps_defined_null(self):
+        rows = [{"id": str(i), "patient": "p", "day": "d", "movement": float(i)}
+                for i in range(4)]
+        predictions = {str(i): 3.0 * 2.0**510 for i in range(4)}
+        with e.np.errstate(over="ignore", invalid="ignore"):
+            result = e.score_predictions(rows, predictions, predictions)[0]
+        # Target variance is 5/4; target corrections are below the MSE's half-ulp.
+        self.assertEqual(result["baseline_mse"], 9.0 * 2.0**1020)
+        self.assertEqual(result["gamma_mse"], 9.0 * 2.0**1020)
+        self.assertEqual(result["delta_mse"], 0.0)
+        self.assertEqual(result["delta_r2"], 0.0)
+        self.assertFalse(result["constant_target"])
+        json.dumps(result, allow_nan=False)
+
+    def test_mse_overflow_square_retains_signed_representable_mean(self):
+        rows = [{"id": str(i), "patient": "p", "day": "d", "movement": 0.0}
+                for i in range(4)]
+        imperfect = {str(i): 2.0**512 if i == 0 else 0.0 for i in range(4)}
+        perfect = {str(i): 0.0 for i in range(4)}
+        # One square is 2**1024, while the four-window mean is exactly 2**1022.
+        for baseline, augmented, expected in (
+                (imperfect, perfect, 2.0**1022),
+                (perfect, imperfect, -2.0**1022)):
+            with self.subTest(expected_delta=expected):
+                with e.np.errstate(over="ignore", invalid="ignore"):
+                    result = e.score_predictions(rows, baseline, augmented)[0]
+                self.assertEqual(result["baseline_mse"], max(expected, 0.0))
+                self.assertEqual(result["gamma_mse"], max(-expected, 0.0))
+                self.assertEqual(result["delta_mse"], expected)
+                self.assertTrue(result["constant_target"])
+                self.assertIsNone(result["delta_r2"])
+                json.dumps(result, allow_nan=False)
+
+    def test_mse_overflow_constant_final_mean_refuses_both_predictors(self):
+        rows = [{"id": str(i), "patient": "p", "day": "d", "movement": 0.0}
+                for i in range(4)]
+        huge = {str(i): 2.0**512 for i in range(4)}
+        perfect = {str(i): 0.0 for i in range(4)}
+        for baseline, augmented, label in (
+                (huge, perfect, "baseline"), (perfect, huge, "gamma")):
+            with self.subTest(predictor=label):
+                with e.np.errstate(over="ignore", invalid="ignore"):
+                    with self.assertRaisesRegex(ValueError, label + " MSE is not representable"):
+                        e.score_predictions(rows, baseline, augmented)
+
+    def test_mse_overflow_nonconstant_final_mean_refuses_both_predictors(self):
+        rows = [{"id": str(i), "patient": "p", "day": "d", "movement": float(i)}
+                for i in range(4)]
+        huge = {str(i): 2.0**512 for i in range(4)}
+        perfect = {str(i): float(i) for i in range(4)}
+        for baseline, augmented, label in (
+                (huge, perfect, "baseline"), (perfect, huge, "gamma")):
+            with self.subTest(predictor=label):
+                with e.np.errstate(over="ignore", invalid="ignore"):
+                    with self.assertRaisesRegex(ValueError, label + " MSE is not representable"):
+                        e.score_predictions(rows, baseline, augmented)
 
 
 if __name__ == "__main__":

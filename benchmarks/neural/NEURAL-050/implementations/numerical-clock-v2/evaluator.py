@@ -366,20 +366,26 @@ def folds(rows, mode):
         yield f"{patient}/{day or 'all-days'}", train, test
 
 
-def _variance_fallback(y, baseline, augmented):
-    """Recover reportable ratios when the variance intermediate is out of range."""
+def _variance_fallback(y, baseline, augmented, *, constant_target=False):
+    """Recover reportable metrics when a floating-point intermediate is out of range."""
     observed = [Fraction(float(value)) for value in y]
     count = len(observed)
-    mean = sum(observed) / count
-    variance = sum((value - mean) ** 2 for value in observed) / count
-    require(variance > 0, "nonconstant target is not distinct in binary64")
+    variance = None
+    if not constant_target:
+        mean = sum(observed) / count
+        variance = sum((value - mean) ** 2 for value in observed) / count
+        require(variance > 0, "nonconstant target is not distinct in binary64")
     errors = [sum((target - Fraction(float(prediction))) ** 2
                   for target, prediction in zip(observed, values, strict=True)) / count
               for values in (baseline, augmented)]
     delta = errors[0] - errors[1]
+    delta_r2 = None if constant_target else delta / variance
     result = []
     for name, value in zip(("baseline MSE", "gamma MSE", "delta MSE", "delta R2"),
-                           (*errors, delta, delta / variance), strict=True):
+                           (*errors, delta, delta_r2), strict=True):
+        if value is None:
+            result.append(None)
+            continue
         try:
             rounded = float(value)
         except OverflowError as error:
@@ -404,13 +410,14 @@ def score_predictions(rows, baseline, augmented):
         a = np.array([augmented[r["id"]] for r in values])
         constant_target = bool(np.all(y == y[0]))
         denominator = float(np.mean((y - y.mean()) ** 2))
-        # Constancy is an exact property of the observed target, not an absolute
-        # threshold in pixel units. Keep the established arithmetic for ordinary
-        # variances; an under/overflowed intermediate need not invalidate a finite
-        # normalized score. The rare fallback uses the exact binary64 operands.
+        # Keep ordinary arithmetic, but recover finite metrics when variance or
+        # squared-error intermediates leave binary64 range. Constant targets still
+        # retain their MSE and an undefined R2. The rare fallback is exact on the
+        # observed binary64 operands and refuses unrepresentable final metrics.
         mb, ma = float(np.mean((y - b) ** 2)), float(np.mean((y - a) ** 2))
-        if not constant_target and (not math.isfinite(denominator) or denominator <= 0):
-            mb, ma, delta, delta_r2 = _variance_fallback(y, b, a)
+        if (not math.isfinite(mb) or not math.isfinite(ma)
+                or (not constant_target and (not math.isfinite(denominator) or denominator <= 0))):
+            mb, ma, delta, delta_r2 = _variance_fallback(y, b, a, constant_target=constant_target)
         else:
             delta = mb - ma
             delta_r2 = delta / denominator if not constant_target else None
