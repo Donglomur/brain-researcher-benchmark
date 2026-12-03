@@ -3140,6 +3140,19 @@ jobs:
           timeout --signal=TERM --kill-after=5s 90s python -I -B -m pip install --isolated --disable-pip-version-check --no-input --no-index --no-deps --only-binary=:all: --require-hashes --no-cache-dir --no-compile --find-links "$CURATION_STAGE/wheels" --target "$CURATION_STAGE/target" -r "$CURATION_STAGE/requirements.txt"
           timeout --signal=TERM --kill-after=5s 60s python -I -S -B "$CURATION_STAGE/check.py" test "$CURATION_STAGE" "$GITHUB_WORKSPACE"
           timeout --signal=TERM --kill-after=5s 60s python -I -S -B "$CURATION_STAGE/check.py" validate "$CURATION_STAGE" "$GITHUB_WORKSPACE"
+      - name: Preserve compact NumPy generated-control evidence
+        if: always() && matrix.group == 'numpy'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: parallel-source-evidence-${{ matrix.group }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: false
+          include-hidden-files: false
+          path: |
+            ${{ runner.temp }}/parallel-source-${{ matrix.group }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}/results.json
+            ${{ runner.temp }}/parallel-source-${{ matrix.group }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}/*.log
+            ${{ runner.temp }}/parallel-fixtures-${{ matrix.group }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}/acquisition-receipt.json
       - name: Preserve generated-control results and acquisition accounting
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
