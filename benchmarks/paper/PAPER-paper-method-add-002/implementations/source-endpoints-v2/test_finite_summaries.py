@@ -1,7 +1,11 @@
-"""New summary-arithmetic regressions only; no original observations or fitting."""
+"""Generated summary and mask-layout controls; no original observations or fitting."""
 import importlib.util
 import hashlib
 import math
+import json
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 import unittest
 import numpy as np
@@ -104,6 +108,67 @@ class FiniteSummaries(unittest.TestCase):
         expected_mean = math.fsum(map(float, occurrences)) / len(occurrences)
         np.testing.assert_allclose(mixed["trial_mean_r2"][0], expected_mean, rtol=1e-14, atol=0)
         np.testing.assert_allclose(mixed["trial_mean_r2"][1:] / -8e307, 1., rtol=1e-13)
+
+
+class ReconstructionMaskLayouts(unittest.TestCase):
+    def test_layout_independent_support_and_score(self):
+        values = np.broadcast_to([1, 0, 0, 0, 0, 0, 0, 1], (2, 2, 8))
+        prediction = np.broadcast_to([100., 10., 2., 3., 4., 5., 20., 100.], values.shape)
+        expected = np.broadcast_to([True, True, False, False, False, False, True, True], values.shape)
+        layouts = {
+            "C": np.array(values, order="C"),
+            "F": np.array(values, order="F"),
+            "transposed": np.array(values.transpose(1, 0, 2), order="C").transpose(1, 0, 2),
+            "strided": np.repeat(values, 2, axis=2)[:, :, ::2],
+        }
+        for name, mask in layouts.items():
+            with self.subTest(layout=name):
+                original = mask.copy()
+                np.testing.assert_array_equal(E.source_trimmed_mask(mask, 1), expected)
+                result = E.reconstruction_error(np.zeros(values.shape), prediction, mask, cut_bins=1)
+                # Four traces, each retaining errors 2,3,4,5: SSE=4*54, n=4*4.
+                self.assertEqual(result["heldout_entries_before_trim"], 24)
+                self.assertEqual(result["heldout_entries_after_trim"], 16)
+                self.assertEqual(result["heldout_sse"], 216.)
+                self.assertEqual(result["heldout_mse"], 13.5)
+                self.assertAlmostEqual(result["source_cv_root_error"], math.sqrt(13.5))
+                self.assertEqual(result["source_zero_filled_training_mse"], 2500.)
+                np.testing.assert_array_equal(mask, original)
+
+    def test_fragmented_holes_and_zero_cut_keep_source_semantics(self):
+        values = np.broadcast_to([1, 0, 0, 1, 0, 0, 1], (2, 3, 7))
+        expected = np.broadcast_to([True, True, False, True, False, True, True], values.shape)
+        for order in ("C", "F"):
+            with self.subTest(order=order):
+                mask = np.array(values, order=order)
+                np.testing.assert_array_equal(E.source_trimmed_mask(mask, 1), expected)
+                np.testing.assert_array_equal(E.source_trimmed_mask(mask, 0), values)
+                np.testing.assert_array_equal(mask, values)
+
+    def test_fortran_empty_support_is_refused_after_trimming(self):
+        # Every two-bin trace loses both endpoints. No evaluation entry remains.
+        mask = np.zeros((2, 2, 2), order="F")
+        with self.assertRaisesRegex(ValueError, "trimming leaves no held-out"):
+            E.reconstruction_error(np.zeros(mask.shape), np.zeros(mask.shape), mask, cut_bins=1)
+
+    def test_cli_scores_fortran_mask_from_npz(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            mask = np.array(np.broadcast_to([1, 0, 0, 0, 0, 0, 0, 1], (2, 2, 8)), order="F")
+            self.assertTrue(mask.flags.f_contiguous)
+            self.assertFalse(mask.flags.c_contiguous)
+            prediction = np.broadcast_to([100., 10., 2., 3., 4., 5., 20., 100.], mask.shape)
+            np.savez(root / "input.npz", target=np.zeros(mask.shape),
+                     prediction=prediction, training_mask=mask)
+            command = [sys.executable, "-I", "-B", str(HERE / "endpoints.py"),
+                       "score-reconstruction", "--input", str(root / "input.npz"),
+                       "--cut-bins", "1", "--summary", str(root / "summary.json")]
+            completed = subprocess.run(command, capture_output=True, text=True, timeout=30)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            result = json.loads((root / "summary.json").read_text())
+            self.assertEqual(result["heldout_entries_after_trim"], 16)
+            self.assertEqual(result["heldout_sse"], 216.)
+            self.assertEqual(result["heldout_mse"], 13.5)
 
 
 if __name__ == "__main__":

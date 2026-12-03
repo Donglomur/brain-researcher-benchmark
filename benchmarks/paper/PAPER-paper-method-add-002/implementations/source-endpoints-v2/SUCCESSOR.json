@@ -8,35 +8,41 @@
   },
   "changes": [
     "Scaled equal-weight mean and population standard deviation for finite per-trial R2.",
-    "Separate per-trial scaled aggregation before repeated-occurrence means; no cross-trial scale coupling."
+    "Separate per-trial scaled aggregation before repeated-occurrence means; no cross-trial scale coupling.",
+    "Make the mask working copy C contiguous so source edge trimming is applied for every accepted input storage layout."
   ],
   "unchanged": [
     "Source row/fold/repeat schedule",
     "Per-trial R2 arithmetic and undefined-support refusal",
     "Population ddof0 and occurrence weights",
-    "Original scientific endpoint and all qualification holds"
+    "Original scientific endpoint and all qualification holds",
+    "Source first/last-zero mask trimming, disconnected-hole behavior and empty-support refusal"
   ],
   "test_methods": [
     "FiniteSummaries.test_representable_extreme_mean_and_sd",
     "FiniteSummaries.test_ordinary_weights_and_unrepresentable_r2",
-    "FiniteSummaries.test_full_fold_and_trial_aggregation_stays_finite"
+    "FiniteSummaries.test_full_fold_and_trial_aggregation_stays_finite",
+    "ReconstructionMaskLayouts.test_layout_independent_support_and_score",
+    "ReconstructionMaskLayouts.test_fragmented_holes_and_zero_cut_keep_source_semantics",
+    "ReconstructionMaskLayouts.test_fortran_empty_support_is_refused_after_trimming",
+    "ReconstructionMaskLayouts.test_cli_scores_fortran_mask_from_npz"
   ],
   "tests_executed": false,
   "files": [
     {
       "path": "endpoints.py",
-      "bytes": 15340,
-      "sha256": "960bf79ff86b04c32740e622439e130b15394039e53fef6a88e214322dc6a919"
+      "bytes": 15537,
+      "sha256": "83da6cf9ad72cebb174950390e0a5d7a8979e633784cf0e4a9a60f9bb362fc79"
     },
     {
       "path": "test_finite_summaries.py",
-      "bytes": 6307,
-      "sha256": "da59edc18acfc034da7e0df4fdb94a4052e315c091fe0088fe842dad8a6ccf19"
+      "bytes": 10134,
+      "sha256": "796be9a9e4ad880f72a6780eb0d4f4e043424192f263d7fccf880353ecaaad9b"
     },
     {
       "path": "README.md",
-      "bytes": 2353,
-      "sha256": "4209ee0de2cea664c0d84d3b4894ebae43ca747265d221175f039811366d6c98"
+      "bytes": 3382,
+      "sha256": "24036e0c6e134a51ca698fa332f2ddd577a2ff96b2ce4f64c207bd8507bf602f"
     }
   ],
   "maintained_scoring_entrypoint": "endpoints.py",

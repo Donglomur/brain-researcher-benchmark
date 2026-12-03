@@ -1,9 +1,10 @@
-"""Finite-summary successor for Fig.2 and blocked-reconstruction scoring.
+"""Stable summaries and layout-independent source reconstruction scoring.
 
 No source fitting, data preparation, rank selection, or paper-win decision is
 performed here. Source definitions and scientific limits remain those of the
-preserved source-endpoints-v1. Only summary arithmetic is stabilized; no outcome
-or acceptance threshold changes. NumPy is the sole dependency.
+preserved source-endpoints-v1. Summary arithmetic and mask working-copy layout
+are stabilized; no outcome or acceptance threshold changes. NumPy is the sole
+dependency.
 """
 from __future__ import annotations
 
@@ -206,7 +207,9 @@ def source_trimmed_mask(training_mask, cut_bins):
         raise ValueError("mask values must be exactly 0 or 1")
     if isinstance(cut_bins, bool) or not isinstance(cut_bins, (int, np.integer)) or cut_bins < 0:
         raise ValueError("cut_bins must be a nonnegative integer")
-    trimmed = mask.astype(bool, copy=True)
+    # The row reshape below must be a view: preserving Fortran layout here can
+    # otherwise send edge edits to a temporary copy instead of the returned mask.
+    trimmed = mask.astype(bool, order="C", copy=True)
     if cut_bins:
         for trace in trimmed.reshape(-1, trimmed.shape[-1]):
             zeros = np.flatnonzero(~trace)
