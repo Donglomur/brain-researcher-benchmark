@@ -132,6 +132,83 @@ class NumericalControls(unittest.TestCase):
         self.assertEqual(result['constant_prediction_unit_positions'], [])
         self.assertEqual(result['constant_target_unit_positions'], [])
 
+    def test_three_level_affine_profiles_preserve_spacing_and_row_order(self):
+        # Three levels detect normalization rounding that binary controls miss.
+        target = np.repeat([0., 1., 2.], [20, 10, 20])
+        translated = 3 * 2**51 + target
+        x = np.column_stack([translated, -translated, target, 2 * translated])
+        y = np.broadcast_to(target[:, None], x.shape)
+        for order in (np.arange(50), np.arange(50)[::-1],
+                      (np.arange(50) + 20) % 50, np.arange(50) * 7 % 50):
+            with self.subTest(first_category=int(order[0])):
+                actual, pc, tc = core.column_pearson(x[order], y[order])
+                np.testing.assert_allclose(actual, [1., -1., 1., 1.],
+                                           rtol=0, atol=1e-14)
+                self.assertFalse(pc.any() or tc.any())
+
+    def test_offset_removal_handles_extremes_subnormals_and_constants(self):
+        largest = np.finfo(np.float64).max
+        smallest = np.nextafter(0., 1.)
+        x = np.column_stack([[-largest, 0., largest],
+                             3 * 2**51 + np.arange(3, dtype=float),
+                             [-smallest, 0., smallest], [largest] * 3])
+        y = np.broadcast_to(np.arange(3, dtype=float)[:, None], x.shape)
+        for order in ([0, 1, 2], [2, 1, 0]):
+            with np.errstate(over='raise', divide='raise', invalid='raise'):
+                actual, pc, tc = core.column_pearson(x[order], y[order])
+            np.testing.assert_allclose(actual[:3], [1., 1., 1.], rtol=0, atol=1e-14)
+            self.assertTrue(np.isnan(actual[3]))
+            self.assertEqual(pc.tolist(), [False, False, False, True])
+            self.assertFalse(tc.any())
+
+    def test_translated_three_level_feature_score_keeps_both_repeat_counts(self):
+        target = np.repeat([0., 1., 2.], [20, 10, 20])
+        bank = np.broadcast_to(target[:, None], (50, core.UNITS))
+        for repeats in (10, 35):
+            labels = np.repeat(np.arange(50), repeats)
+            values = 3 * 2**51 + target[labels]
+            predictions = np.broadcast_to(values[:, None], (len(labels), core.UNITS))
+            for order in (np.arange(len(labels)), np.arange(len(labels))[::-1]):
+                with self.subTest(repeats=repeats, reverse=bool(order[0])):
+                    result = core.feature_score(predictions[order], labels[order], bank, repeats)
+                    self.assertAlmostEqual(result['mean_r'], 1., places=14)
+                    self.assertEqual(result['defined_units'], core.UNITS)
+                    self.assertEqual(result['unit_count'], core.UNITS)
+                    self.assertEqual(result['constant_prediction_unit_positions'], [])
+                    self.assertEqual(result['constant_target_unit_positions'], [])
+
+    def test_translated_hvc_cnn7_preserves_zero_full_panel_interaction(self):
+        # Reuse two genuinely computed cells to isolate the complete summary.
+        # The separate dispatcher test still exercises every one of 650 blocks.
+        target = np.repeat([0., 1., 2.], [20, 10, 20])
+        labels = np.repeat(np.arange(50), 10)
+        bank = np.broadcast_to(target[:, None], (50, core.UNITS))
+        predictions = np.broadcast_to(target[labels, None], (500, core.UNITS))
+        baseline = core.feature_score(predictions, labels, bank, 10)
+        translated = core.feature_score(3 * 2**51 + predictions, labels, bank, 10)
+        matrix = {p: {s: {r: {f: baseline['mean_r'] for f in core.FAMILIES}
+                             for r in core.ROIS} for s in core.PHASES}
+                  for p in core.PEOPLE}
+        diagnostics = {}
+        for person in core.PEOPLE:
+            matrix[person]['imagery']['HVC']['cnn7'] = translated['mean_r']
+            for phase in core.PHASES:
+                for roi in core.ROIS:
+                    for family in core.FAMILIES:
+                        selected = translated if (phase, roi, family) == ('imagery', 'HVC', 'cnn7') else baseline
+                        diagnostics[f'{person}/{roi}/{family}/{phase}'] = selected
+        result = score.summarize(matrix, diagnostics)
+        self.assertEqual(result['status'], 'scored')
+        self.assertEqual(result['coverage']['contexts'], 650)
+        self.assertEqual(result['coverage']['phase_cells'], 1300)
+        self.assertEqual(len(result['cell_diagnostics']), 1300)
+        self.assertAlmostEqual(result['primary']['mean'], 0., places=14)
+        self.assertEqual(result['primary']['independent_participants'], 5)
+        self.assertEqual(result['primary']['undefined_participants'], [])
+        for value in result['primary']['per_person'].values():
+            self.assertAlmostEqual(value, 0., places=14)
+        json.dumps(result, allow_nan=False)
+
     def test_current_contrast_does_not_use_legacy_layer_average(self):
         cells = {s: {r: {f: 0. for f in core.FAMILIES} for r in core.ROIS} for s in core.PHASES}
         cells['imagery']['HVC']['cnn7'] = .8
