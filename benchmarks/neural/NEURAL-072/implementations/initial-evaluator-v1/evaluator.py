@@ -277,15 +277,33 @@ def prediction_arrays(protocol, cases, prediction):
     return out
 
 
+def run_centered_sst(y):
+    """Correct rounded-mean bias without changing first-pass SST admission."""
+    # Retain the original operations and the caller's underflow policy.
+    with np.errstate(over='ignore', invalid='ignore'):
+        centered = y - y.mean(axis=0)
+        sst = np.sum(centered ** 2, axis=0)
+    if not (np.isfinite(sst).all() and np.all(sst > 0)):
+        return sst
+    # Remove sum(centered)**2 / n, the squared mean-rounding correction.
+    # Divide before multiplying to avoid an unnecessary squared-sum overflow.
+    # Ignore underflow only in the new correction, not in the original pass.
+    with np.errstate(over='ignore', invalid='ignore', under='ignore'):
+        total = centered.sum(axis=0)
+        corrected = sst - (total / len(y)) * total
+    # Rounding or extreme range in the correction must not reject an
+    # originally accepted target; the existing constant check remains below.
+    return np.where(np.isfinite(corrected) & (corrected > 0), corrected, sst)
+
+
 def cell_metrics(cases, ys, predictions):
     sums = {}
     for r in cases['runs']:
         if r['split'] != 'test': continue
         y, p = ys[r['id']], predictions[r['id']]
-        with np.errstate(over='ignore', invalid='ignore'):
-            sst = np.sum((y-y.mean(axis=0))**2, axis=0)
+        sst = run_centered_sst(y)
         require(np.isfinite(sst).all(), 'nonfinite target variance')
-        # A rounded mean can give an exactly constant column a positive SST.
+        # Preserve exact constant rejection independently of variance arithmetic.
         require(not np.any(np.all(y == y[0], axis=0)) and np.all(sst > 0),
                 'constant target in a frozen run: reject; do not omit')
         key = (r['listener'],r['story_family'])
