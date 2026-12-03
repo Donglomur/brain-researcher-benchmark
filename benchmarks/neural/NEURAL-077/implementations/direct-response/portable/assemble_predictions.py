@@ -17,7 +17,8 @@ def main():
     a = p.parse_args()
     if a.out.suffix != ".npz":
         raise ValueError("An explicit .npz destination is required")
-    if a.responses.is_symlink() or a.responses.stat().st_size > 400 * 4096:
+    # The per-response limit excludes JSONL framing (up to CRLF per row).
+    if a.responses.is_symlink() or a.responses.stat().st_size > 400 * (4096 + 2):
         raise ValueError("Bounded complete responses required")
     manifest = json.loads(a.manifest.read_text())
     ids = manifest["development_ids"]
