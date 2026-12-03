@@ -746,18 +746,23 @@ jobs:
                             'complete_new_packages': len(packages), 'generated_controls_only': True,
                             'authentic_data_read': False, 'scientific_qualification': False}))
           PY
-  expansion-b-neural-015:
+  expansion-b-stdlib-31118-batch-01:
     needs: expansion-b-source-identities
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        id: checkout
         with:
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python
         with:
           python-version: '3.11.18'
       - name: Generated controls for NEURAL-015
+        id: expansion-b-neural-015
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
@@ -786,6 +791,180 @@ jobs:
                             'generated_controls_only': True, 'scientific_qualification': False}))
           sys.exit(0 if result.wasSuccessful() else 1)
           PY
+      - name: Generated controls for NEURAL-065
+        id: expansion-b-neural-065
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import json
+          import sys
+          import unittest
+          expected_ids = ['test_evaluator.MetricControls.test_asymmetric_person_sentence_support', 'test_evaluator.MetricControls.test_exact_class_identity_and_edit_operations', 'test_evaluator.MetricControls.test_independent_oracle_alias_and_two_level_weighting', 'test_evaluator.MetricControls.test_insertion_cer_not_clipped_and_constants_valid', 'test_evaluator.MetricControls.test_modality_qualified_aliases_and_exclusions', 'test_evaluator.MetricControls.test_query_allowlist_and_single_person_uncertainty', 'test_evaluator.MetricControls.test_reordering_predictions_does_not_change_score', 'test_evaluator.RejectionControls.test_alignment_loss_keystroke_order_and_residual', 'test_evaluator.RejectionControls.test_calibration_and_v1_target_gates', 'test_evaluator.RejectionControls.test_cli_success_and_duplicate_json_key_failure', 'test_evaluator.RejectionControls.test_documented_losses_are_accounted_not_silently_dropped', 'test_evaluator.RejectionControls.test_fixed_lm_separate_and_matching', 'test_evaluator.RejectionControls.test_grouped_template_variants_and_biological_session_aliases', 'test_evaluator.RejectionControls.test_missing_extra_duplicate_and_bound_submission', 'test_evaluator.RejectionControls.test_neural_asset_identity_leakage', 'test_evaluator.RejectionControls.test_person_alias_and_template_leakage', 'test_evaluator.RejectionControls.test_session_leakage']
+          suite = unittest.defaultTestLoader.discover('benchmarks/neural/NEURAL-065/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
+          def flatten(suite):
+              for item in suite:
+                  if isinstance(item, unittest.TestSuite):
+                      yield from flatten(item)
+                  else:
+                      yield item
+          actual_ids = sorted(case.id() for case in flatten(suite))
+          assert actual_ids == expected_ids, (actual_ids, expected_ids)
+          assert suite.countTestCases() == 17 > 0
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 17, result.testsRun
+          assert not result.skipped, result.skipped
+          assert not result.expectedFailures, result.expectedFailures
+          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
+          print(json.dumps({'task': 'NEURAL-065', 'tests_run': result.testsRun,
+                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
+                            'generated_controls_only': True, 'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: Generated controls for NEURAL-SCOPE-20261114-AASD-REPORT
+        id: expansion-b-neural-scope-20261114-aasd-report
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import json
+          import sys
+          import unittest
+          expected_ids = ['test_aasd_evaluator.FullPath.test_cli_and_duplicate_json_rejection', 'test_aasd_evaluator.FullPath.test_score_retains_passive_and_all_trial_coverage', 'test_aasd_evaluator.MetricOracles.test_counts_pool_before_balanced_accuracy', 'test_aasd_evaluator.MetricOracles.test_logloss_calibration_and_fixed_tie_rule', 'test_aasd_evaluator.MetricOracles.test_one_class_folds_and_participant_denominator', 'test_aasd_evaluator.MetricOracles.test_participant_bootstrap_and_exact_paired_null', 'test_aasd_evaluator.MetricOracles.test_prediction_contract_cannot_shrink_scoring_denominator', 'test_aasd_evaluator.PopulationAndSplits.test_double_holdout_excludes_whole_person_and_family_fold', 'test_aasd_evaluator.PopulationAndSplits.test_events_and_states_fail_closed', 'test_aasd_evaluator.PopulationAndSplits.test_full_cohort_grid_and_motor_guard', 'test_aasd_evaluator.PopulationAndSplits.test_inventory_rejects_silent_census_narrowing', 'test_aasd_evaluator.StateAndContext.test_complete_trial_has_exactly_58_common_context_windows', 'test_aasd_evaluator.StateAndContext.test_exact_duration_majority_and_tie', 'test_aasd_evaluator.StateAndContext.test_half_open_events_and_no_retroactive_initialization', 'test_aasd_evaluator.StateAndContext.test_missing_invalid_and_unaligned_context']
+          suite = unittest.defaultTestLoader.discover('benchmarks/neural/NEURAL-SCOPE-20261114-AASD-REPORT/implementations/initial-evaluator-v1/tests', pattern='test_aasd_evaluator.py')
+          def flatten(suite):
+              for item in suite:
+                  if isinstance(item, unittest.TestSuite):
+                      yield from flatten(item)
+                  else:
+                      yield item
+          actual_ids = sorted(case.id() for case in flatten(suite))
+          assert actual_ids == expected_ids, (actual_ids, expected_ids)
+          assert suite.countTestCases() == 15 > 0
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 15, result.testsRun
+          assert not result.skipped, result.skipped
+          assert not result.expectedFailures, result.expectedFailures
+          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
+          print(json.dumps({'task': 'NEURAL-SCOPE-20261114-AASD-REPORT', 'tests_run': result.testsRun,
+                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
+                            'generated_controls_only': True, 'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: Generated controls for PAPER-CANDIDATE-20261114-PLEXUS
+        id: expansion-b-paper-candidate-20261114-plexus
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import json
+          import sys
+          import unittest
+          expected_ids = ['test_evaluator.ContractTests.test_batch_leakage_and_lineage_leakage', 'test_evaluator.ContractTests.test_brier_comparison_includes_single_class_plates', 'test_evaluator.ContractTests.test_cli_real_path_and_duplicate_json_guard', 'test_evaluator.ContractTests.test_control_truth_and_duplicates', 'test_evaluator.ContractTests.test_end_to_end_complete_screen_and_paired_plate_estimates', 'test_evaluator.ContractTests.test_exact_52_gene_population_and_all_methods', 'test_evaluator.ContractTests.test_missing_gene_cannot_be_hidden_by_census', 'test_evaluator.ContractTests.test_nonfinite_boolean_probability_and_manifest_tamper', 'test_evaluator.ContractTests.test_physical_batch_cross_line_leakage', 'test_evaluator.ContractTests.test_unavailable_gene_retained_in_fdr_family', 'test_evaluator.ContractTests.test_version_and_checkpoint_rejection', 'test_evaluator.StatisticalTests.test_by_keeps_full_family_and_monotone', 'test_evaluator.StatisticalTests.test_calibration_closed_form', 'test_evaluator.StatisticalTests.test_cluster_interval_requires_biological_replication', 'test_evaluator.StatisticalTests.test_permutation_null_and_exchangeability_gate', 'test_evaluator.StatisticalTests.test_sign_direction_and_plus_one', 'test_evaluator.StatisticalTests.test_tie_aware_auc_and_degenerate_class']
+          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-CANDIDATE-20261114-PLEXUS/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
+          def flatten(suite):
+              for item in suite:
+                  if isinstance(item, unittest.TestSuite):
+                      yield from flatten(item)
+                  else:
+                      yield item
+          actual_ids = sorted(case.id() for case in flatten(suite))
+          assert actual_ids == expected_ids, (actual_ids, expected_ids)
+          assert suite.countTestCases() == 17 > 0
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 17, result.testsRun
+          assert not result.skipped, result.skipped
+          assert not result.expectedFailures, result.expectedFailures
+          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
+          print(json.dumps({'task': 'PAPER-CANDIDATE-20261114-PLEXUS', 'tests_run': result.testsRun,
+                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
+                            'generated_controls_only': True, 'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: Generated controls for PAPER-FIND-ADD-009
+        id: expansion-b-paper-find-add-009
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import json
+          import sys
+          import unittest
+          expected_ids = ['test_evaluator.AcousticTests.test_explicit_resource_budget', 'test_evaluator.AcousticTests.test_full_population_and_paired_conditions', 'test_evaluator.AcousticTests.test_independent_bandwise_oracle_and_exhaustive_path_cost', 'test_evaluator.AcousticTests.test_independent_silence_removal_and_repeated_time', 'test_evaluator.AcousticTests.test_manual_path_and_cost', 'test_evaluator.AcousticTests.test_matched_resource_exposure', 'test_evaluator.AcousticTests.test_pretrained_cannot_omit_training_provenance', 'test_evaluator.AcousticTests.test_reject_missing_extra_duplicate_trial_condition', 'test_evaluator.AcousticTests.test_reviewer_duplicate_physical_trials_and_invalid_profile', 'test_evaluator.AcousticTests.test_sessions_are_not_weighted_by_frame_or_trial_count', 'test_evaluator.AcousticTests.test_signed_correlation_and_not_flattened', 'test_evaluator.AcousticTests.test_source_session_roster_cannot_be_subsetted', 'test_evaluator.AcousticTests.test_train_selection_original_trial_and_session_leakage', 'test_evaluator.AcousticTests.test_undefined_and_nonfinite_bands_are_not_omitted', 'test_evaluator.CliTests.test_cli_input_pins_and_rejected_output_preservation', 'test_evaluator.CliTests.test_duplicate_json_keys_rejected', 'test_evaluator.CliTests.test_receipts_bind_bytes_read_before_evaluation', 'test_evaluator.ListeningTests.test_missing_listener_and_reused_pair_rejected', 'test_evaluator.ListeningTests.test_named_listening_cohort_count_is_not_relabeled', 'test_evaluator.ListeningTests.test_sentence_pair_then_seven_listener_median', 'test_evaluator.ListeningTests.test_token_edit_insertions_unbounded_empty_response']
+          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-FIND-ADD-009/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
+          def flatten(suite):
+              for item in suite:
+                  if isinstance(item, unittest.TestSuite):
+                      yield from flatten(item)
+                  else:
+                      yield item
+          actual_ids = sorted(case.id() for case in flatten(suite))
+          assert actual_ids == expected_ids, (actual_ids, expected_ids)
+          assert suite.countTestCases() == 21 > 0
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 21, result.testsRun
+          assert not result.skipped, result.skipped
+          assert not result.expectedFailures, result.expectedFailures
+          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
+          print(json.dumps({'task': 'PAPER-FIND-ADD-009', 'tests_run': result.testsRun,
+                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
+                            'generated_controls_only': True, 'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: Generated controls for PAPER-SCOPE-20261114-LATENTCIRCUIT
+        id: expansion-b-paper-scope-20261114-latentcircuit
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
+          import json
+          import sys
+          import unittest
+          expected_ids = ['test_evaluator.AnalyticControls.test_equal_animals_despite_units_and_trial_imbalance', 'test_evaluator.AnalyticControls.test_equal_condition_weight_not_trial_weight', 'test_evaluator.AnalyticControls.test_metadata_only_assessment_packet', 'test_evaluator.AnalyticControls.test_one_training_sd_error_is_one', 'test_evaluator.AnalyticControls.test_outer_packet_not_directly_filtered_by_correctness', 'test_evaluator.AnalyticControls.test_owner_condition_mean_control_is_exactly_recomputed', 'test_evaluator.AnalyticControls.test_perfect_predictions_and_analytic_baseline', 'test_evaluator.AnalyticControls.test_retains_excluded_unit_and_original_reason', 'test_evaluator.AnalyticControls.test_training_scale_and_baseline_never_use_validation_or_outer_values', 'test_evaluator.RejectionControls.test_all_eligible_rows_need_nested_train_validation_outer_support', 'test_evaluator.RejectionControls.test_candidate_supplied_scale_is_forbidden', 'test_evaluator.RejectionControls.test_census_binding_cannot_be_silently_mutated', 'test_evaluator.RejectionControls.test_cli_complete_owner_flow', 'test_evaluator.RejectionControls.test_cli_pin_duplicate_json_and_overwrite_guards', 'test_evaluator.RejectionControls.test_missing_duplicate_unknown_or_projected_coordinates', 'test_evaluator.RejectionControls.test_missing_monkey_or_condition_or_unit_rows', 'test_evaluator.RejectionControls.test_native_clock_cannot_be_self_certified', 'test_evaluator.RejectionControls.test_nonfinite_boolean_and_extreme_numbers_rejected', 'test_evaluator.RejectionControls.test_original_exclusion_note_cannot_drop_eligible_unit', 'test_evaluator.RejectionControls.test_shared_physical_trial_cannot_cross_partitions', 'test_evaluator.RejectionControls.test_wrong_artifact_bytes_are_not_silently_accepted', 'test_evaluator.RejectionControls.test_zero_scale_cannot_drop_unit_or_borrow_held_scale']
+          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-SCOPE-20261114-LATENTCIRCUIT/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
+          def flatten(suite):
+              for item in suite:
+                  if isinstance(item, unittest.TestSuite):
+                      yield from flatten(item)
+                  else:
+                      yield item
+          actual_ids = sorted(case.id() for case in flatten(suite))
+          assert actual_ids == expected_ids, (actual_ids, expected_ids)
+          assert suite.countTestCases() == 22 > 0
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.testsRun == 22, result.testsRun
+          assert not result.skipped, result.skipped
+          assert not result.expectedFailures, result.expectedFailures
+          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
+          print(json.dumps({'task': 'PAPER-SCOPE-20261114-LATENTCIRCUIT', 'tests_run': result.testsRun,
+                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
+                            'generated_controls_only': True, 'scientific_qualification': False}))
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: Require every grouped control to succeed
+        if: ${{ always() }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps['checkout'].outcome }}" = success
+          test "${{ steps['python'].outcome }}" = success
+          test "${{ steps['expansion-b-neural-015'].outcome }}" = success
+          test "${{ steps['expansion-b-neural-065'].outcome }}" = success
+          test "${{ steps['expansion-b-neural-scope-20261114-aasd-report'].outcome }}" = success
+          test "${{ steps['expansion-b-paper-candidate-20261114-plexus'].outcome }}" = success
+          test "${{ steps['expansion-b-paper-find-add-009'].outcome }}" = success
+          test "${{ steps['expansion-b-paper-scope-20261114-latentcircuit'].outcome }}" = success
 
   expansion-b-neural-028:
     needs: expansion-b-source-identities
@@ -848,129 +1027,6 @@ jobs:
           sys.exit(0 if result.wasSuccessful() else 1)
           PY
 
-  expansion-b-neural-065:
-    needs: expansion-b-source-identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Generated controls for NEURAL-065
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
-          import json
-          import sys
-          import unittest
-          expected_ids = ['test_evaluator.MetricControls.test_asymmetric_person_sentence_support', 'test_evaluator.MetricControls.test_exact_class_identity_and_edit_operations', 'test_evaluator.MetricControls.test_independent_oracle_alias_and_two_level_weighting', 'test_evaluator.MetricControls.test_insertion_cer_not_clipped_and_constants_valid', 'test_evaluator.MetricControls.test_modality_qualified_aliases_and_exclusions', 'test_evaluator.MetricControls.test_query_allowlist_and_single_person_uncertainty', 'test_evaluator.MetricControls.test_reordering_predictions_does_not_change_score', 'test_evaluator.RejectionControls.test_alignment_loss_keystroke_order_and_residual', 'test_evaluator.RejectionControls.test_calibration_and_v1_target_gates', 'test_evaluator.RejectionControls.test_cli_success_and_duplicate_json_key_failure', 'test_evaluator.RejectionControls.test_documented_losses_are_accounted_not_silently_dropped', 'test_evaluator.RejectionControls.test_fixed_lm_separate_and_matching', 'test_evaluator.RejectionControls.test_grouped_template_variants_and_biological_session_aliases', 'test_evaluator.RejectionControls.test_missing_extra_duplicate_and_bound_submission', 'test_evaluator.RejectionControls.test_neural_asset_identity_leakage', 'test_evaluator.RejectionControls.test_person_alias_and_template_leakage', 'test_evaluator.RejectionControls.test_session_leakage']
-          suite = unittest.defaultTestLoader.discover('benchmarks/neural/NEURAL-065/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
-          def flatten(suite):
-              for item in suite:
-                  if isinstance(item, unittest.TestSuite):
-                      yield from flatten(item)
-                  else:
-                      yield item
-          actual_ids = sorted(case.id() for case in flatten(suite))
-          assert actual_ids == expected_ids, (actual_ids, expected_ids)
-          assert suite.countTestCases() == 17 > 0
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 17, result.testsRun
-          assert not result.skipped, result.skipped
-          assert not result.expectedFailures, result.expectedFailures
-          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
-          print(json.dumps({'task': 'NEURAL-065', 'tests_run': result.testsRun,
-                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
-                            'generated_controls_only': True, 'scientific_qualification': False}))
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
-
-  expansion-b-neural-scope-20261114-aasd-report:
-    needs: expansion-b-source-identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Generated controls for NEURAL-SCOPE-20261114-AASD-REPORT
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
-          import json
-          import sys
-          import unittest
-          expected_ids = ['test_aasd_evaluator.FullPath.test_cli_and_duplicate_json_rejection', 'test_aasd_evaluator.FullPath.test_score_retains_passive_and_all_trial_coverage', 'test_aasd_evaluator.MetricOracles.test_counts_pool_before_balanced_accuracy', 'test_aasd_evaluator.MetricOracles.test_logloss_calibration_and_fixed_tie_rule', 'test_aasd_evaluator.MetricOracles.test_one_class_folds_and_participant_denominator', 'test_aasd_evaluator.MetricOracles.test_participant_bootstrap_and_exact_paired_null', 'test_aasd_evaluator.MetricOracles.test_prediction_contract_cannot_shrink_scoring_denominator', 'test_aasd_evaluator.PopulationAndSplits.test_double_holdout_excludes_whole_person_and_family_fold', 'test_aasd_evaluator.PopulationAndSplits.test_events_and_states_fail_closed', 'test_aasd_evaluator.PopulationAndSplits.test_full_cohort_grid_and_motor_guard', 'test_aasd_evaluator.PopulationAndSplits.test_inventory_rejects_silent_census_narrowing', 'test_aasd_evaluator.StateAndContext.test_complete_trial_has_exactly_58_common_context_windows', 'test_aasd_evaluator.StateAndContext.test_exact_duration_majority_and_tie', 'test_aasd_evaluator.StateAndContext.test_half_open_events_and_no_retroactive_initialization', 'test_aasd_evaluator.StateAndContext.test_missing_invalid_and_unaligned_context']
-          suite = unittest.defaultTestLoader.discover('benchmarks/neural/NEURAL-SCOPE-20261114-AASD-REPORT/implementations/initial-evaluator-v1/tests', pattern='test_aasd_evaluator.py')
-          def flatten(suite):
-              for item in suite:
-                  if isinstance(item, unittest.TestSuite):
-                      yield from flatten(item)
-                  else:
-                      yield item
-          actual_ids = sorted(case.id() for case in flatten(suite))
-          assert actual_ids == expected_ids, (actual_ids, expected_ids)
-          assert suite.countTestCases() == 15 > 0
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 15, result.testsRun
-          assert not result.skipped, result.skipped
-          assert not result.expectedFailures, result.expectedFailures
-          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
-          print(json.dumps({'task': 'NEURAL-SCOPE-20261114-AASD-REPORT', 'tests_run': result.testsRun,
-                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
-                            'generated_controls_only': True, 'scientific_qualification': False}))
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
-
-  expansion-b-paper-candidate-20261114-plexus:
-    needs: expansion-b-source-identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Generated controls for PAPER-CANDIDATE-20261114-PLEXUS
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
-          import json
-          import sys
-          import unittest
-          expected_ids = ['test_evaluator.ContractTests.test_batch_leakage_and_lineage_leakage', 'test_evaluator.ContractTests.test_brier_comparison_includes_single_class_plates', 'test_evaluator.ContractTests.test_cli_real_path_and_duplicate_json_guard', 'test_evaluator.ContractTests.test_control_truth_and_duplicates', 'test_evaluator.ContractTests.test_end_to_end_complete_screen_and_paired_plate_estimates', 'test_evaluator.ContractTests.test_exact_52_gene_population_and_all_methods', 'test_evaluator.ContractTests.test_missing_gene_cannot_be_hidden_by_census', 'test_evaluator.ContractTests.test_nonfinite_boolean_probability_and_manifest_tamper', 'test_evaluator.ContractTests.test_physical_batch_cross_line_leakage', 'test_evaluator.ContractTests.test_unavailable_gene_retained_in_fdr_family', 'test_evaluator.ContractTests.test_version_and_checkpoint_rejection', 'test_evaluator.StatisticalTests.test_by_keeps_full_family_and_monotone', 'test_evaluator.StatisticalTests.test_calibration_closed_form', 'test_evaluator.StatisticalTests.test_cluster_interval_requires_biological_replication', 'test_evaluator.StatisticalTests.test_permutation_null_and_exchangeability_gate', 'test_evaluator.StatisticalTests.test_sign_direction_and_plus_one', 'test_evaluator.StatisticalTests.test_tie_aware_auc_and_degenerate_class']
-          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-CANDIDATE-20261114-PLEXUS/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
-          def flatten(suite):
-              for item in suite:
-                  if isinstance(item, unittest.TestSuite):
-                      yield from flatten(item)
-                  else:
-                      yield item
-          actual_ids = sorted(case.id() for case in flatten(suite))
-          assert actual_ids == expected_ids, (actual_ids, expected_ids)
-          assert suite.countTestCases() == 17 > 0
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 17, result.testsRun
-          assert not result.skipped, result.skipped
-          assert not result.expectedFailures, result.expectedFailures
-          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
-          print(json.dumps({'task': 'PAPER-CANDIDATE-20261114-PLEXUS', 'tests_run': result.testsRun,
-                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
-                            'generated_controls_only': True, 'scientific_qualification': False}))
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
-
   expansion-b-paper-find-024:
     needs: expansion-b-source-identities
     runs-on: ubuntu-24.04
@@ -1027,47 +1083,6 @@ jobs:
           assert not result.expectedFailures, result.expectedFailures
           assert not result.unexpectedSuccesses, result.unexpectedSuccesses
           print(json.dumps({'task': 'PAPER-FIND-024', 'tests_run': result.testsRun,
-                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
-                            'generated_controls_only': True, 'scientific_qualification': False}))
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
-
-  expansion-b-paper-find-add-009:
-    needs: expansion-b-source-identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Generated controls for PAPER-FIND-ADD-009
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
-          import json
-          import sys
-          import unittest
-          expected_ids = ['test_evaluator.AcousticTests.test_explicit_resource_budget', 'test_evaluator.AcousticTests.test_full_population_and_paired_conditions', 'test_evaluator.AcousticTests.test_independent_bandwise_oracle_and_exhaustive_path_cost', 'test_evaluator.AcousticTests.test_independent_silence_removal_and_repeated_time', 'test_evaluator.AcousticTests.test_manual_path_and_cost', 'test_evaluator.AcousticTests.test_matched_resource_exposure', 'test_evaluator.AcousticTests.test_pretrained_cannot_omit_training_provenance', 'test_evaluator.AcousticTests.test_reject_missing_extra_duplicate_trial_condition', 'test_evaluator.AcousticTests.test_reviewer_duplicate_physical_trials_and_invalid_profile', 'test_evaluator.AcousticTests.test_sessions_are_not_weighted_by_frame_or_trial_count', 'test_evaluator.AcousticTests.test_signed_correlation_and_not_flattened', 'test_evaluator.AcousticTests.test_source_session_roster_cannot_be_subsetted', 'test_evaluator.AcousticTests.test_train_selection_original_trial_and_session_leakage', 'test_evaluator.AcousticTests.test_undefined_and_nonfinite_bands_are_not_omitted', 'test_evaluator.CliTests.test_cli_input_pins_and_rejected_output_preservation', 'test_evaluator.CliTests.test_duplicate_json_keys_rejected', 'test_evaluator.CliTests.test_receipts_bind_bytes_read_before_evaluation', 'test_evaluator.ListeningTests.test_missing_listener_and_reused_pair_rejected', 'test_evaluator.ListeningTests.test_named_listening_cohort_count_is_not_relabeled', 'test_evaluator.ListeningTests.test_sentence_pair_then_seven_listener_median', 'test_evaluator.ListeningTests.test_token_edit_insertions_unbounded_empty_response']
-          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-FIND-ADD-009/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
-          def flatten(suite):
-              for item in suite:
-                  if isinstance(item, unittest.TestSuite):
-                      yield from flatten(item)
-                  else:
-                      yield item
-          actual_ids = sorted(case.id() for case in flatten(suite))
-          assert actual_ids == expected_ids, (actual_ids, expected_ids)
-          assert suite.countTestCases() == 21 > 0
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 21, result.testsRun
-          assert not result.skipped, result.skipped
-          assert not result.expectedFailures, result.expectedFailures
-          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
-          print(json.dumps({'task': 'PAPER-FIND-ADD-009', 'tests_run': result.testsRun,
                             'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
                             'generated_controls_only': True, 'scientific_qualification': False}))
           sys.exit(0 if result.wasSuccessful() else 1)
@@ -1191,47 +1206,6 @@ jobs:
           assert not result.expectedFailures, result.expectedFailures
           assert not result.unexpectedSuccesses, result.unexpectedSuccesses
           print(json.dumps({'task': 'PAPER-ROOT-ADD-007', 'tests_run': result.testsRun,
-                            'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
-                            'generated_controls_only': True, 'scientific_qualification': False}))
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
-
-  expansion-b-paper-scope-20261114-latentcircuit:
-    needs: expansion-b-source-identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.11.18'
-      - name: Generated controls for PAPER-SCOPE-20261114-LATENTCIRCUIT
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'PY'
-          import json
-          import sys
-          import unittest
-          expected_ids = ['test_evaluator.AnalyticControls.test_equal_animals_despite_units_and_trial_imbalance', 'test_evaluator.AnalyticControls.test_equal_condition_weight_not_trial_weight', 'test_evaluator.AnalyticControls.test_metadata_only_assessment_packet', 'test_evaluator.AnalyticControls.test_one_training_sd_error_is_one', 'test_evaluator.AnalyticControls.test_outer_packet_not_directly_filtered_by_correctness', 'test_evaluator.AnalyticControls.test_owner_condition_mean_control_is_exactly_recomputed', 'test_evaluator.AnalyticControls.test_perfect_predictions_and_analytic_baseline', 'test_evaluator.AnalyticControls.test_retains_excluded_unit_and_original_reason', 'test_evaluator.AnalyticControls.test_training_scale_and_baseline_never_use_validation_or_outer_values', 'test_evaluator.RejectionControls.test_all_eligible_rows_need_nested_train_validation_outer_support', 'test_evaluator.RejectionControls.test_candidate_supplied_scale_is_forbidden', 'test_evaluator.RejectionControls.test_census_binding_cannot_be_silently_mutated', 'test_evaluator.RejectionControls.test_cli_complete_owner_flow', 'test_evaluator.RejectionControls.test_cli_pin_duplicate_json_and_overwrite_guards', 'test_evaluator.RejectionControls.test_missing_duplicate_unknown_or_projected_coordinates', 'test_evaluator.RejectionControls.test_missing_monkey_or_condition_or_unit_rows', 'test_evaluator.RejectionControls.test_native_clock_cannot_be_self_certified', 'test_evaluator.RejectionControls.test_nonfinite_boolean_and_extreme_numbers_rejected', 'test_evaluator.RejectionControls.test_original_exclusion_note_cannot_drop_eligible_unit', 'test_evaluator.RejectionControls.test_shared_physical_trial_cannot_cross_partitions', 'test_evaluator.RejectionControls.test_wrong_artifact_bytes_are_not_silently_accepted', 'test_evaluator.RejectionControls.test_zero_scale_cannot_drop_unit_or_borrow_held_scale']
-          suite = unittest.defaultTestLoader.discover('benchmarks/paper/PAPER-SCOPE-20261114-LATENTCIRCUIT/implementations/initial-evaluator-v1/tests', pattern='test_evaluator.py')
-          def flatten(suite):
-              for item in suite:
-                  if isinstance(item, unittest.TestSuite):
-                      yield from flatten(item)
-                  else:
-                      yield item
-          actual_ids = sorted(case.id() for case in flatten(suite))
-          assert actual_ids == expected_ids, (actual_ids, expected_ids)
-          assert suite.countTestCases() == 22 > 0
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          assert result.testsRun == 22, result.testsRun
-          assert not result.skipped, result.skipped
-          assert not result.expectedFailures, result.expectedFailures
-          assert not result.unexpectedSuccesses, result.unexpectedSuccesses
-          print(json.dumps({'task': 'PAPER-SCOPE-20261114-LATENTCIRCUIT', 'tests_run': result.testsRun,
                             'skipped': len(result.skipped), 'expected_failures': len(result.expectedFailures),
                             'generated_controls_only': True, 'scientific_qualification': False}))
           sys.exit(0 if result.wasSuccessful() else 1)
