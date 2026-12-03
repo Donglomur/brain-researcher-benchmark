@@ -8,7 +8,7 @@ from array import array
 from dataclasses import dataclass
 import math
 from .authority import require_live
-from .poisson_deviance import deviance_term as stable_deviance_term
+from .poisson_deviance import deviance_term as stable_deviance_term, finite_mean
 from .constants import MAX_UPDATES,LINE_ATTEMPTS,ARMIJO,GRADIENT_TOL
 
 class FitFailure(ArithmeticError):pass
@@ -128,9 +128,9 @@ def prediction_deviance(x,p,rows,y,beta,offset,host,calls):
     require_live(host,'validation loss for fixed model')
     calls.enter('validation_deviance')
     if not rows:raise FitFailure('complete validation rows required')
-    return sum(deviance_term(y(i),predicted_mean(x,p,row,beta,offset,calls),calls)for i,row in enumerate(rows))/len(rows)
+    return finite_mean((deviance_term(y(i),predicted_mean(x,p,row,beta,offset,calls),calls)for i,row in enumerate(rows)),len(rows))
 
 def frozen_deviance(counts,predictions,nrows,units,unit,host,calls):
     require_live(host,'private QUERY loss after genuine freeze')
     calls.enter('query_deviance')
-    return sum(deviance_term(counts[i*units+unit],predictions[i*units+unit],calls)for i in range(nrows))/nrows
+    return finite_mean((deviance_term(counts[i*units+unit],predictions[i*units+unit],calls)for i in range(nrows)),nrows)

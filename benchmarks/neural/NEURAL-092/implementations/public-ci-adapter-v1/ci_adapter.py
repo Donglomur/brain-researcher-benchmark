@@ -15,7 +15,7 @@ import sys
 import time
 
 RUNTIME = 'benchmarks/neural/NEURAL-092/implementations/registered-runtime-stable-deviance-v1'
-PINS_SHA256 = '65bb6b18feb624cbb3b06e6f26be26eb8ef27b3942e424085bd26b741c6147d8'
+PINS_SHA256 = '6278649900af498d8856d2ea9de15e4eb460cda3c7e7be1447912210c6b0f6db'
 CONTROL_IDS = ('inert_import', 'cli_inspection', 'cli_no_selection',
                'cli_exclusive_modes', 'unissued_selection_shadow_precedence',
                'unselected_import_cleanup')
@@ -94,7 +94,7 @@ def source_guard(repository, pins_path):
         need(len(body) == row['bytes'] and hashlib.sha256(body).hexdigest() == row['sha256'],
              'selected source identity mismatch: ' + name)
         total += len(body)
-    need(total == 429930, 'complete source byte extent required')
+    need(total == 431095, 'complete source byte extent required')
     return {'files': 69, 'bytes': total, 'descriptor_sha256': PINS_SHA256}
 
 

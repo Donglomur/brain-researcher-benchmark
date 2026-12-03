@@ -104,7 +104,7 @@ def run_controls(runtime, work, results):
     definition = json.loads(inspected.stdout)
     require(definition["id"] == "NEURAL-092" and
             definition["source_roles"] == 50 and
-            definition["source_bytes"] == 254609 and
+            definition["source_bytes"] == 255664 and
             definition["api_modules"] == 39 and definition["contracts"] == 4,
             "complete selected public source graph")
     require(all(definition[key] is False for key in (

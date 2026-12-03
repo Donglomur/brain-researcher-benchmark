@@ -1,6 +1,6 @@
 # NEURAL-092 inactive central source
 
-This engineering successor contains50 programme roles (254609 bytes), four norms and a39-module API. Its preserved V4 predecessor contained49 accepted source roles (250309 bytes) and a38-module API; that predecessor and its original completion history remain separately pinned in BUILD_MAP and SOURCE_MANIFEST. Original scientific support and inactive admission status remain unchanged. All programme source paths are retained, with the stable primitive added.
+This engineering successor contains50 programme roles (255664 bytes), four norms and a39-module API. Its preserved V4 predecessor contained49 accepted source roles (250309 bytes) and a38-module API; that predecessor and its original completion history remain separately pinned in BUILD_MAP and SOURCE_MANIFEST. Original scientific support and inactive admission status remain unchanged. All programme source paths are retained, with the stable primitive added.
 
 `python -I -B operator.py --inspect` authenticates ordinary source and prints inactive scope. It imports no scientific module and opens no neural data or native profile. Generic run, score and program_execution remain null.
 
