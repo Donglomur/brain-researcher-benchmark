@@ -97,6 +97,13 @@ def source_metrics(behavior, predictions, num_parameters):
                 residuals.append(difference * difference)
     raw_mse = (math.fsum(value / len(residuals) for value in residuals)
                if residuals else math.nan)
+    # Averaging must not erase or inflate representable subnormal residuals.
+    # Keep the original reduction for normal terms, true zero, NaN and inf.
+    if math.isfinite(raw_mse) and any(
+            value > 0 and value / len(residuals) < sys.float_info.min
+            for value in residuals):
+        raw_mse = float(sum((Fraction(value) for value in residuals),
+                            Fraction()) / len(residuals))
     log_mse = -math.inf if raw_mse == 0 else math.log(raw_mse)
     aic_k0 = count * log_mse
     aic = aic_k0 + 2 * num_parameters

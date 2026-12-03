@@ -55,7 +55,14 @@ Source `nAnimals` counts nonmissing behavioral cells. Raw MSE omits NaN
 residuals, including those caused by a missing model prediction. These counts
 can disagree: both are reported, and missing predictions produce infinite
 selection RSS and incomplete support. A perfect fit retains negative-infinite
-AIC. Nonfinite numbers are serialized as the strings `NaN`, `Infinity` and
+AIC. When division by the residual count enters the binary64 subnormal range,
+an exact-rational fallback averages the already-rounded finite squared
+residuals. This prevents a positive representable MSE from becoming a false
+perfect fit or being inflated by per-term rounding. Ordinary divided terms,
+true zero, missing predictions and infinite squared residuals retain their
+existing behavior. Squaring itself still follows binary64 arithmetic; this is
+not a native MATLAB parity claim.
+Nonfinite numbers are serialized as the strings `NaN`, `Infinity` and
 `-Infinity`; they are never substituted with zero. Corrected AIC's source value
 is retained even outside `n > k+1`, with an explicit sample-size flag.
 

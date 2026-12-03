@@ -119,6 +119,64 @@ class MetricsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             score.source_metrics([[1] * 5], [1] * 5, True)
 
+    def test_subnormal_raw_mse_is_not_a_perfect_fit(self):
+        difference = math.ldexp(1.0, -537)
+        # Every squared residual is exactly 2**-1074; its mean is unchanged.
+        got = score.source_metrics([[2 * difference] * 5], [difference] * 5, 0)
+        self.assertEqual(got["raw_scale_mse"], math.ulp(0.0))
+        self.assertAlmostEqual(got["AIC_k0"], -5 * 1074 * math.log(2))
+        self.assertTrue(math.isfinite(got["AIC_k0"]))
+        self.assertTrue(got["complete_prediction_support"])
+
+    def test_nonzero_subnormal_divided_terms_do_not_inflate_mse(self):
+        difference = math.ldexp(1.0, -536)
+        # Each square is four units; rounding 4/5 units first gives five units.
+        got = score.source_metrics([[2 * difference] * 5], [difference] * 5, 1)
+        self.assertEqual(got["raw_scale_mse"], 4 * math.ulp(0.0))
+        self.assertAlmostEqual(got["AIC_k0"], -5 * 1072 * math.log(2))
+        self.assertEqual(got["AIC_parameter_penalized"], got["AIC_k0"] + 2)
+
+    def test_subnormal_mse_retains_missing_prediction_counts(self):
+        difference = math.ldexp(1.0, -537)
+        got = score.source_metrics([[2 * difference] * 5],
+                                   [None] + [difference] * 4, 0)
+        self.assertEqual(got["raw_scale_mse"], math.ulp(0.0))
+        self.assertAlmostEqual(got["AIC_k0"], -5 * 1074 * math.log(2))
+        self.assertEqual(got["source_nAnimals"], 5)
+        self.assertEqual(got["raw_residual_count"], 4)
+        self.assertEqual(got["selection_log_rss"], math.inf)
+        self.assertFalse(got["complete_prediction_support"])
+
+    def test_infinite_raw_residual_bypasses_subnormal_fallback(self):
+        difference = math.ldexp(1.0, -537)
+        got = score.source_metrics([[1e308] + [2 * difference] * 4],
+                                   [1] + [difference] * 4, 0)
+        self.assertEqual(got["raw_scale_mse"], math.inf)
+        self.assertEqual(got["AIC_k0"], math.inf)
+        self.assertTrue(math.isfinite(got["selection_log_rss"]))
+        self.assertTrue(got["complete_prediction_support"])
+
+    def test_cli_subnormal_mse_keeps_finite_aic(self):
+        difference = math.ldexp(1.0, -537)
+        data = document()
+        data["behavior_trials_to_learn"] = [[2 * difference] * 5]
+        data["families"][0]["candidates"] = [candidate("tiny", [difference] * 5)]
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "generated.json"
+            source.write_text(json.dumps(data))
+            done = subprocess.run([sys.executable, "-B", str(Path(score.__file__)),
+                                   "--input", str(source)], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            result = json.loads(done.stdout)
+        family = result["families"][0]
+        got = family["candidates"][0]
+        self.assertEqual(family["selected_id"], "tiny")
+        self.assertEqual(got["raw_scale_mse"], math.ulp(0.0))
+        self.assertIsInstance(got["AIC_k0"], float)
+        self.assertAlmostEqual(got["AIC_k0"], -5 * 1074 * math.log(2))
+        self.assertFalse(result["source_preprocessing_authenticated"])
+        self.assertFalse(result["paper_improvement_claim"])
+
     def test_cli_and_input_binding(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "generated.json"
