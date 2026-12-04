@@ -4,6 +4,7 @@
 
 - [Browse the paper and neural tracks](../benchmarks/README.md).
 - [Inspect recorded evidence and current status](status/README.md).
+- [Review remaining work for every task and the 35 historical scoped passes](status/definition-audit-20261204/SUMMARY.md).
 - [Inspect EEG/sleep inputs, prepare packets and grade submissions](operator-routes.md).
 - [Prepare the original SMC-RNN, REVE and DeepCaImX endpoints](usage/implementations.md#prepare-original-paper-endpoints).
 - [Use the restricted EEG image transport](../benchmarks/neural/NEURAL-077/implementations/visual-transport-v1/README.md).
