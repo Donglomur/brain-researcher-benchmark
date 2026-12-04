@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 import sys
 import signal
+import subprocess
 from unittest.mock import patch
 import urllib.error
 import tempfile
@@ -149,6 +150,68 @@ class ManifestControls(unittest.TestCase):
           'cwd':'.','test_paths':[path],'timeout_seconds':5}]}
         manifest=root/'manifest.json';manifest.write_text(json.dumps(document))
         return source,manifest,document
+
+    def test_current_command_paths_have_artifact_ownership(self):
+        document=json.loads((ROOT/'benchmarks/integrity/parallel-source-controls.v1.json').read_text())
+        inventory=json.loads((ROOT/'benchmarks/integrity/source-ownership.json').read_text())
+        owned={record['path'] for record in inventory['files']}
+        invalid={row['id']:sorted(set(row['test_paths'])-owned) for row in document['commands']
+                 if set(row['test_paths'])-owned}
+        self.assertEqual(invalid,{})
+
+    def test_framework_selection_inputs_are_not_artifact_paths(self):
+        # Real top-level dispatcher, tiny stdlib-only source fixture. The registry
+        # has its own inventory pin; trusted framework code is not artifact source.
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp);root=base/'repo';root.mkdir()
+            source,manifest,document=self.fixture(root)
+            registry=root/'benchmarks/registry.json';registry.write_text('{"selected":"v2"}\n')
+            framework=root/'src/neurobench/cli.py';framework.parent.mkdir(parents=True)
+            framework.write_text('import json\nfrom pathlib import Path\n'
+                'def selected(root): return json.loads((root/"benchmarks/registry.json").read_text())["selected"]\n')
+            source.write_text('import importlib.util,unittest\nfrom pathlib import Path\n'
+                'root=Path.cwd()\n'
+                'spec=importlib.util.spec_from_file_location("generated_framework",root/"src/neurobench/cli.py")\n'
+                'framework=importlib.util.module_from_spec(spec);spec.loader.exec_module(framework)\n'
+                'class Checks(unittest.TestCase):\n'
+                ' def test_selected(self): self.assertEqual(framework.selected(root),"v2")\n'
+                'if __name__=="__main__": unittest.main()\n')
+            name=source.relative_to(root).as_posix();raw=source.read_bytes();registry_raw=registry.read_bytes()
+            inventory={'registry':{'path':'benchmarks/registry.json','bytes':len(registry_raw),
+                'sha256':hashlib.sha256(registry_raw).hexdigest()},'files':[
+                {'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}]}
+            inventory_path=root/'benchmarks/integrity/source-ownership.json'
+            inventory_path.write_text(json.dumps(inventory))
+            command=document['commands'][0]
+            def dispatch(label):
+                manifest.write_text(json.dumps(document));out=base/label
+                run=subprocess.run([sys.executable,'-I','-S','-B',str(ROOT/'scripts/maintenance/run_parallel_source_controls.py'),
+                    '--root',str(root),'--manifest',str(manifest),'--group','stdlib','--output',str(out)],
+                    capture_output=True,text=True,timeout=10)
+                return run,out
+            run,out=dispatch('positive')
+            self.assertEqual(run.returncode,0,run.stderr)
+            result=json.loads((out/'results.json').read_text())
+            self.assertEqual(result['status'],'passed')
+            self.assertEqual([(r['tests'],r['skips']) for r in result['completed']],[(1,0)])
+            for index,framework_path in enumerate(('benchmarks/registry.json','src/neurobench/cli.py')):
+                command['test_paths']=[name,framework_path]
+                run,out=dispatch('unowned%d'%index)
+                self.assertNotEqual(run.returncode,0)
+                self.assertIn('test lacks current source ownership: '+framework_path,run.stderr)
+                self.assertFalse(out.exists())  # No command log/process-output root was created.
+            command['test_paths']=[name]
+            inventory_path.write_text(json.dumps({**inventory,'files':[]}))
+            run,out=dispatch('missing-owned')
+            self.assertNotEqual(run.returncode,0)
+            self.assertIn('test lacks current source ownership: '+name,run.stderr)
+            self.assertFalse(out.exists())
+            inventory_path.write_text(json.dumps(inventory))
+            source.write_bytes(raw.replace(b'"v2"',b'"v3"'))
+            run,out=dispatch('changed-owned')
+            self.assertNotEqual(run.returncode,0)
+            self.assertIn('source pin mismatch',run.stderr)
+            self.assertFalse(out.exists())
 
     def test_complete_owned_source_control(self):
         with tempfile.TemporaryDirectory() as tmp:
