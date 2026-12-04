@@ -55,7 +55,7 @@ Each task folder contains its authoritative `task.json` and explicitly assigned 
 | [NEURAL-039](NEURAL-039/README.md) | Natural-movie parcel-response encoding | 4 | [manifest](NEURAL-039/implementations/registered-runtime/manifest.json) |
 | [NEURAL-040](NEURAL-040/README.md) | Audio, visual and language contributions to fMRI | 2 | not linked |
 | [NEURAL-041](NEURAL-041/README.md) | Working-memory load decoding | 4 | [manifest](NEURAL-041/implementations/registered-runtime/manifest.json) |
-| [NEURAL-042](NEURAL-042/README.md) | Load-dependent theta-gamma coupling | 5 | [manifest](NEURAL-042/implementations/registered-runtime/manifest.json) |
+| [NEURAL-042](NEURAL-042/README.md) | Load-dependent theta-gamma coupling | 6 | [manifest](NEURAL-042/implementations/programme-runtime-v2/manifest.json) |
 | [NEURAL-043](NEURAL-043/README.md) | Tongue-reach direction decoding from ALM | 3 | [manifest](NEURAL-043/implementations/registered-runtime/manifest.json) |
 | [NEURAL-044](NEURAL-044/README.md) | Tuning-dependent targeted perturbation responses | 3 | [manifest](NEURAL-044/implementations/registered-runtime/manifest.json) |
 | [NEURAL-045](NEURAL-045/README.md) | Released fluorescence trajectory prediction across reward spacing | 3 | [manifest](NEURAL-045/implementations/registered-runtime/manifest.json) |

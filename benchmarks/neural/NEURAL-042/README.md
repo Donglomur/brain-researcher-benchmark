@@ -32,8 +32,8 @@ Source availability does not establish a qualified runtime. A programme score ca
 
 - [Authoritative task specification](task.json)
 - Specification identity: 19242 bytes; SHA-256 `6f0e45e2014ceae735f66729543b3c7c840a2c8bb7b1f29a35dff5ec578246ec`.
-- [Preserved legacy runtime declaration](implementations/registered-runtime/manifest.json)
-- [Legacy declaration package](implementations/registered-runtime)
+- [Preserved legacy runtime declaration](implementations/programme-runtime-v2/manifest.json)
+- [Legacy declaration package](implementations/programme-runtime-v2)
 
 This preserved declaration is lineage, not current execution qualification. Its historical paths may describe the source snapshot.
 
@@ -44,7 +44,9 @@ This preserved declaration is lineage, not current execution qualification. Its 
 - [Original analysis source](implementations/original-analysis-source) — Task implementation.
   Scope: Keep mixed current/source-predecessor/context members together; this map does not select a new operative version or qualify execution.
 - [Registered runtime](implementations/registered-runtime) — Catalog registered source package.
-  Scope: This is the source package currently selected by the published catalog; current does not assert executable/scientific qualification.
+  Scope: Historical central source retained byte-for-byte; current parent-role source is programme-runtime-v2. Runtime and scientific qualification remain absent.
+- [Programme runtime v2](implementations/programme-runtime-v2) — Catalog registered source package.
+  Scope: Current protected parent grade-role source selects complete report comparison and preserves original primary metric and gates. Complete generated producer checks establish source behavior only, not native execution, central campaign or scientific qualification.
 - [Trial support preflight v1](implementations/trial-support-preflight-v1) — Reviewed source component.
   Scope: Reviewed additive source component for the existing task. The package documentation and source contracts define its scope; source enrollment does not establish authentic-data execution or scientific qualification.
 - [Report scoring v2](implementations/report-scoring-v2) — Reviewed source component.
