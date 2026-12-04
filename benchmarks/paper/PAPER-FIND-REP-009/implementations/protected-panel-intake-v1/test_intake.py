@@ -138,6 +138,43 @@ class ProtectedIntakeChecks(unittest.TestCase):
             replace_panel(args, "panel-0", lambda p: p["cells"][0]["probability_randomised"].__setitem__(0, value))
             self.rejected_before_private(args)
 
+    def test_probability_literals_above_one_cannot_round_into_domain(self):
+        for literal in (b"1.0000000000000001", b"1.0000000000000000000000000001",
+                        b"10000000000000001e-16"):
+            for panel_id in ("panel-0", "panel-3"):
+                with self.subTest(literal=literal, panel_id=panel_id):
+                    args = bundle(fixture())
+                    body = args[2][panel_id].replace(b"0.25", literal, 1)
+                    args[2][panel_id] = body
+                    args[3][panel_id]["output_sha256"] = intake.digest(body)
+                    self.rejected_before_private(args)
+                    # A failure in the later information arm must also block its callback.
+                    pair = condition_bundles()
+                    arm = pair["paper_data_author_code"]
+                    body = arm["panel_blobs"][panel_id].replace(b"0.25", literal, 1)
+                    arm["panel_blobs"][panel_id] = body
+                    arm["operator_closures"][panel_id]["output_sha256"] = intake.digest(body)
+                    calls = []
+                    with self.assertRaises(intake.IntakeError):
+                        intake.admit_matched_then_derive(pair, lambda matched: calls.append(matched))
+                    self.assertEqual(calls, [])
+
+    def test_valid_probability_literal_boundaries_remain_admitted(self):
+        for literal, expected in ((b"0", 0), (b"-0.0", 0.0), (b"1", 1),
+                                  (b"1.0", 1.0), (b"0.99999999999999999", 1.0),
+                                  (b"1e-300", 1e-300)):
+            with self.subTest(literal=literal):
+                args = bundle(fixture())
+                body = args[2]["panel-0"].replace(b"0.25", literal, 1)
+                args[2]["panel-0"] = body
+                args[3]["panel-0"]["output_sha256"] = intake.digest(body)
+                calls = []
+                result = intake.admit_then_derive(*args, lambda admitted: calls.append(admitted))
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(calls[0].panels[0][2][0][0], expected)
+                self.assertIn(type(calls[0].panels[0][2][0][0]), (int, float))
+                self.assertIsNone(result["intake"]["paper_win"])
+
     def test_nonfinite_underflow_and_duplicate_keys(self):
         for old, new in ((b"0.25", b"NaN"), (b"0.25", b"1e9999"),
                          (b"0.25", b"1e-9999"),
