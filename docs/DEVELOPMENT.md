@@ -177,6 +177,17 @@ provide authority. Metadata inspection remains available. Delivery exports are
 confined to the ignored `.neurobench/exports/` directory and are local generated
 artifacts, not new benchmark registrations.
 
+Campaign scoring, program execution and named conditions also authenticate the
+current neural target before verifying runtime qualification or reading candidate inputs.
+A historical adapter with a different target, no target evaluator or unresolved
+target fidelity cannot satisfy the revised task, even if its old qualification
+passed. Campaign commands have no calibration override; the public CLI's explicit
+`--calibration` route remains separate and retains its ordinary runtime checks.
+For example, NEURAL-082's alternate 21-person music/score programme cannot satisfy
+the original OpenMIIR matched-melody question. Its required different-composition
+matched support is absent in the authenticated stimulus metadata; adding a scorer
+does not repair that source-design limitation or authorize a replacement target.
+
 ## Tests and specialized authoring
 
 Framework tests are in `tests/framework/`, maintenance tests in

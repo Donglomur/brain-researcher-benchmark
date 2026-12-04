@@ -311,7 +311,9 @@ def score_command(task_id, submission, output, root=ROOT, *, review=None, other_
     _, canonical = specifications(root)
     if task_id not in canonical:
         raise ValueError('Unknown canonical task')
-    current_cli().require_paper_role(canonical[task_id], calibration=False)
+    current = current_cli()
+    current.require_paper_role(canonical[task_id], calibration=False)
+    current.require_neural_role(canonical[task_id], calibration=False, root=root)
     runtime = runtime_manifests(root)
     if task_id not in runtime:
         raise ValueError('No local scoring adapter is implemented for ' + task_id)
@@ -367,7 +369,9 @@ def run_command(task_id, program, output, root=ROOT, *, review=None, other_reser
     _, canonical = specifications(root)
     if task_id not in canonical:
         raise ValueError('Unknown canonical task')
-    current_cli().require_paper_role(canonical[task_id], calibration=False)
+    current = current_cli()
+    current.require_paper_role(canonical[task_id], calibration=False)
+    current.require_neural_role(canonical[task_id], calibration=False, root=root)
     runtime = runtime_manifests(root)
     if task_id not in runtime:
         raise ValueError('No local program runner is implemented for ' + task_id)

@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE_PIN = {'bytes': 25749, 'sha256': '489f6ea300dd007b6a8dadb6f8c99ae06450700c9b3563c22d108c3ab216ddc1'}
+BASE_PIN = {'bytes': 25957, 'sha256': '5988dd9495b3d2341f875e64d04e1eeb56e4e35c3ac3a8e03f1a06be9d6e896e'}
 
 def _base():
     path = ROOT / 'src/neurobench/campaign.py'
@@ -72,7 +72,9 @@ def run_command(task_id, condition, program, output, root=ROOT, *, review=None, 
     _, canonical = base.specifications(root)
     if task_id not in canonical:
         raise ValueError('Unknown canonical task')
-    base.current_cli().require_paper_role(canonical[task_id], calibration=False)
+    current = base.current_cli()
+    current.require_paper_role(canonical[task_id], calibration=False)
+    current.require_neural_role(canonical[task_id], calibration=False, root=root)
     runtime = base.runtime_manifests(root)
     if task_id not in runtime:
         raise ValueError('No local program runner is implemented for ' + task_id)
