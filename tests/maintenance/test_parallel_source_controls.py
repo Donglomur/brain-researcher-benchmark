@@ -87,15 +87,15 @@ class ProcessControls(unittest.TestCase):
 
 
 class ManifestControls(unittest.TestCase):
-    def test_command_capacity_766_accepts_and_767_refuses(self):
+    def test_command_capacity_767_accepts_and_768_refuses(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);_,_,document=self.fixture(root)
             template=document['commands'][0]
-            document['commands']=[{**template,'id':'control%d'%index} for index in range(766)]
+            document['commands']=[{**template,'id':'control%d'%index} for index in range(767)]
             _,selected=launcher.validate_document(document,'stdlib')
             self.assertEqual(selected,document['commands'])
-            self.assertEqual(len(selected),766)
-            document['commands'].append({**template,'id':'control766','group':'other'})
+            self.assertEqual(len(selected),767)
+            document['commands'].append({**template,'id':'control767','group':'other'})
             with self.assertRaisesRegex(ValueError,'bounded command list required'):
                 launcher.validate_document(document,'stdlib')
 
@@ -1055,7 +1055,7 @@ class ShardControls(unittest.TestCase):
         declared=[pin for pin in ast.literal_eval(pin_lines[0]) if pin['path']==manifest_path]
         self.assertEqual(declared,[{'path':manifest_path,**identity}])
         # Validate the exact source used by CI, not an older overlay manifest.
-        self.assertEqual(launcher.MAX_COMMANDS,766)
+        self.assertEqual(launcher.MAX_COMMANDS,767)
         self.assertEqual(len(document['commands']),launcher.MAX_COMMANDS)
         self.assertEqual(len(document['groups']),15)
         selected=[row for row in document['commands'] if row['id']=='PAPER-paper-method-029.command-04']
@@ -1475,8 +1475,8 @@ class Opener:
 
 
 class FixtureControls(unittest.TestCase):
-    def test_command_capacity_766_without_fixtures_and_767_refuses(self):
-        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(766)]}
+    def test_command_capacity_767_without_fixtures_and_768_refuses(self):
+        self.document={'fixtures':{},'commands':[{'group':'stdlib','fixtures':[]} for _ in range(767)]}
         result,opener,_=self.run_fetch([])
         self.assertEqual(result['status'],'succeeded')
         self.assertEqual(result['response_bytes_read'],0)
