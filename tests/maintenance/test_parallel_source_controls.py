@@ -1263,12 +1263,21 @@ class ShardControls(unittest.TestCase):
         self.assertGreater(len(direct),100)
         nomad='      - name: Check NoMAD candidate-role generated comparisons'
         self.assertEqual(sum(block.splitlines()[0]==nomad for block in direct),1)
+        n085='      - name: "Check NEURAL-085 complete numeric observation controls"'
+        self.assertEqual(sum(block.splitlines()[0]==n085 for block in direct),1)
+        self.assertEqual(workflow.count('benchmarks/neural/NEURAL-085/implementations/'
+                                        'released-summary-response-v1/test_response.py'),1)
         for block in direct:
             name=block.splitlines()[0]
             conditions=[line for line in block.splitlines() if line.startswith('        if:')]
             self.assertEqual(len(conditions),1,name)
             if name==nomad:
                 self.assertEqual(conditions[0],"        if: (matrix.group == 'numpy') && matrix.shard == 2")
+            elif name==n085:
+                self.assertEqual(conditions[0],"        if: (matrix.group == 'stdlib-b') && matrix.shard == 1")
+                self.assertIn('          timeout --signal=TERM --kill-after=5s 420s python -I -S -B '
+                              'benchmarks/neural/NEURAL-085/implementations/released-summary-response-v1/'
+                              'test_response.py --control-timeout-seconds 360',block.splitlines())
             else:
                 self.assertTrue(conditions[0].endswith(' && matrix.shard == 0'),name)
         return direct
@@ -1281,6 +1290,30 @@ class ShardControls(unittest.TestCase):
         self.assertIn('if: always() && matrix.group == \'stdlib-b\'',workflow)
         self.assertIn('parallel-source-${{ matrix.group }}-${{ matrix.shard }}-',workflow)
         self.assertIn('parallel-fixtures-${{ matrix.group }}-${{ matrix.shard }}-',workflow)
+
+    def test_n085_shard_contract_refuses_missing_duplicate_and_misrouted_step(self):
+        workflow=(ROOT/'.github/workflows/parallel-source-controls.yml').read_text()
+        direct=self.assert_standalone_shard_contract(workflow)
+        n085=next(block for block in direct if block.splitlines()[0]==
+                  '      - name: "Check NEURAL-085 complete numeric observation controls"')
+        condition="        if: (matrix.group == 'stdlib-b') && matrix.shard == 1"
+        defects=[('missing',workflow.replace(n085,'')),
+                 ('duplicate',workflow.replace(n085,n085+n085)),
+                 ('renamed',workflow.replace(n085,n085.replace(
+                     'Check NEURAL-085 complete numeric observation controls','Run renamed N085 controls',1))),
+                 ('duplicate-renamed',workflow.replace(n085,n085+n085.replace(
+                     'Check NEURAL-085 complete numeric observation controls','Run duplicate N085 controls',1))),
+                 ('wrong-group',workflow.replace(n085,n085.replace("matrix.group == 'stdlib-b'","matrix.group == 'stdlib-a'",1)))]
+        n085_path='benchmarks/neural/NEURAL-085/implementations/released-summary-response-v1/test_response.py'
+        n075_path='benchmarks/neural/NEURAL-075/implementations/numeric-observation-v1/test_numeric_observation.py'
+        self.assertEqual(workflow.count(n075_path),1)
+        defects.append(('swapped-invocation',workflow.replace(n085_path,'N085_SWAP_PLACEHOLDER').replace(
+            n075_path,n085_path).replace('N085_SWAP_PLACEHOLDER',n075_path)))
+        defects.extend(('wrong-shard-'+str(shard),workflow.replace(n085,n085.replace(
+            condition,condition[:-1]+str(shard),1))) for shard in (0,2,3))
+        for defect,mutated in defects:
+            with self.subTest(defect=defect),self.assertRaises(AssertionError):
+                self.assert_standalone_shard_contract(mutated)
 
     def test_standalone_shard_contract_refuses_missing_duplicate_and_misrouted_steps(self):
         workflow=(ROOT/'.github/workflows/parallel-source-controls.yml').read_text()
