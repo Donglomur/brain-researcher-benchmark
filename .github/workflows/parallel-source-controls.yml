@@ -20,6 +20,10 @@ jobs:
   generated-controls:
     name: Generated controls (${{ matrix.group }}, shard ${{ matrix.shard }}/${{ matrix.shards }})
     needs: source-preflight
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -116,12 +120,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Authenticate launcher, controls, and manifest before execution
         shell: bash
         run: |
           python3 -I -S -B - <<'PY'
           import hashlib, os, stat
-          pins = [{'path': 'scripts/maintenance/run_parallel_source_controls.py', 'bytes': 29993, 'sha256': 'b7cdf9cefeab31580021f570c3ecc8611cf52f6123223050f3e41e62c7592180'}, {'path': 'tests/maintenance/test_parallel_source_controls.py', 'bytes': 124981, 'sha256': '7ec51445ca8e25a6cb2d57ae8064e41f55c28f6684bfce69c779b77bf0879fb6'}, {'path': 'benchmarks/integrity/parallel-source-controls.v1.json', 'bytes': 790287, 'sha256': 'f3ba959ac1c4ce7f4183e2799a8bfafcd2120c82de078d162366f94632b8486c'}]
+          pins = [{'path': 'scripts/maintenance/run_parallel_source_controls.py', 'bytes': 32534, 'sha256': '3607d4f3b66b9c785e3ed53711db27cee97069aacbfcfbab2acaaa053bfc3c8e'}, {'path': 'tests/maintenance/test_parallel_source_controls.py', 'bytes': 124981, 'sha256': '7ec51445ca8e25a6cb2d57ae8064e41f55c28f6684bfce69c779b77bf0879fb6'}, {'path': 'benchmarks/integrity/parallel-source-controls.v1.json', 'bytes': 790287, 'sha256': 'f3ba959ac1c4ce7f4183e2799a8bfafcd2120c82de078d162366f94632b8486c'}, {'path': 'scripts/maintenance/source_control_reuse_live.py', 'bytes': 34403, 'sha256': '6b3e149e0410d99a435dd3b6bb5f37376ffadd868cd7de4e2b7d4d67c97b8248'}, {'path': 'scripts/maintenance/source_control_reuse_core.py', 'bytes': 22196, 'sha256': 'b56594c653e8b14332e7eede3ea51d1930650ce65217732e5867d87e0b0d7c32'}, {'path': 'tests/maintenance/test_source_control_reuse_live.py', 'bytes': 40189, 'sha256': '7e390fe75d5c1e8ff8de4b81769466a097f4dc3813e28c33aee0dc4816c1d8ff'}, {'path': 'scripts/maintenance/github_source_evidence.py', 'bytes': 17943, 'sha256': 'cee486745344996b8666e46de6508578c3359bdcc16915e4750a24c5c4a25b4d'}, {'path': 'tests/maintenance/test_github_source_evidence.py', 'bytes': 13382, 'sha256': '3dc477b253f319a5b7bc463dd22630591078390c51b9c3e94e093aefb77a065c'}, {'path': 'scripts/maintenance/source_control_reuse_ci.py', 'bytes': 30001, 'sha256': '25da0d5f8418f1279dd97930c886956e6062e28c5fc53a15ca2723f69f40768f'}, {'path': 'scripts/maintenance/source_control_reuse_ci_profile.json', 'bytes': 16778, 'sha256': '4950e5c26565570950b3523aa27641b1df549220382409fe96fdf394541b972b'}, {'path': 'tests/maintenance/test_source_control_reuse_ci.py', 'bytes': 20623, 'sha256': 'c3dfa2dde89d7ce96206ed446e1e4c9fd89e2a8ad758ff275292fa268091191a'}]
           for pin in pins:
               path, size, digest = pin['path'], pin['bytes'], pin['sha256']
               with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
@@ -354,6 +359,18 @@ jobs:
         if: (matrix.group == 'stdlib-a' || matrix.group == 'legacy-pandas') && matrix.shard == 0
         shell: bash
         run: timeout --signal=TERM --kill-after=5s 60s python -I -S -B tests/maintenance/test_parallel_source_controls.py
+      - name: Verify opt-in source-control reuse with generated fixtures
+        if: matrix.group == 'stdlib-a' && matrix.shard == 0
+        shell: bash
+        run: timeout --signal=TERM --kill-after=5s 60s python -I -S -B tests/maintenance/test_source_control_reuse_live.py
+      - name: Verify authenticated source-evidence delivery with mocked responses
+        if: matrix.group == 'stdlib-a' && matrix.shard == 0
+        shell: bash
+        run: timeout --signal=TERM --kill-after=5s 60s python -I -S -B tests/maintenance/test_github_source_evidence.py
+      - name: Verify automatic source-reuse routing with generated fixtures
+        if: matrix.group == 'stdlib-a' && matrix.shard == 0
+        shell: bash
+        run: timeout --signal=TERM --kill-after=5s 60s python -I -S -B tests/maintenance/test_source_control_reuse_ci.py
       - name: Check fixed-image ERP payload preparation with generated PNGs
         if: (matrix.group == 'stdlib-a') && matrix.shard == 0
         shell: bash
@@ -2688,12 +2705,37 @@ jobs:
                             'declared_ram_bytes': 268435456, 'ram_limit_enforced': False,
                             'generated_only': True, 'scientific_qualification': False}, sort_keys=True))
           PY_ICNET_CUSTODY
-      - name: Run every required generated control with zero skips
+      - name: Prepare tokenless HEAD source-control witness
+        id: source_reuse_head
+        if: matrix.group == 'stdlib-b' && matrix.shard == 0 && github.repository == 'Donglomur/brain-researcher-benchmark' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'publish/neuroscience-200'
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          timeout --signal=TERM --kill-after=5s 1200s python -I -B scripts/maintenance/run_parallel_source_controls.py --manifest benchmarks/integrity/parallel-source-controls.v1.json --group "$PARALLEL_CONTROL_GROUP" --shard-index "$PARALLEL_CONTROL_SHARD" --shard-count "$PARALLEL_CONTROL_SHARDS" --fixtures "${RUNNER_TEMP}/parallel-fixtures-${PARALLEL_CONTROL_GROUP}-${PARALLEL_CONTROL_SHARD}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --output "${RUNNER_TEMP}/parallel-source-${PARALLEL_CONTROL_GROUP}-${PARALLEL_CONTROL_SHARD}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python -I -S -B scripts/maintenance/source_control_reuse_ci.py prepare --root . --work "${RUNNER_TEMP}/parallel-source-reuse-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --config scripts/maintenance/source_control_reuse_ci_profile.json --config-sha256 4950e5c26565570950b3523aa27641b1df549220382409fe96fdf394541b972b
+      - name: Prepare authenticated ACTUAL source-control reuse
+        id: source_reuse_actual
+        if: matrix.group == 'stdlib-b' && matrix.shard == 0 && github.repository == 'Donglomur/brain-researcher-benchmark' && github.event_name == 'push' && github.ref == 'refs/heads/publish/neuroscience-200'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -S -B scripts/maintenance/source_control_reuse_ci.py prepare --root . --work "${RUNNER_TEMP}/parallel-source-reuse-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --config scripts/maintenance/source_control_reuse_ci_profile.json --config-sha256 4950e5c26565570950b3523aa27641b1df549220382409fe96fdf394541b972b
+      - name: Run every required generated control with zero skips
+        shell: bash
+        env:
+          SOURCE_REUSE_ROUTE: ${{ steps.source_reuse_head.outputs.route_path || steps.source_reuse_actual.outputs.route_path }}
+          SOURCE_REUSE_ROUTE_SHA256: ${{ steps.source_reuse_head.outputs.route_sha256 || steps.source_reuse_actual.outputs.route_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -n "$SOURCE_REUSE_ROUTE" || -n "$SOURCE_REUSE_ROUTE_SHA256" ]]; then
+            python -I -S -B scripts/maintenance/source_control_reuse_ci.py execute --root . --output "${RUNNER_TEMP}/parallel-source-${PARALLEL_CONTROL_GROUP}-${PARALLEL_CONTROL_SHARD}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --fixtures "${RUNNER_TEMP}/parallel-fixtures-${PARALLEL_CONTROL_GROUP}-${PARALLEL_CONTROL_SHARD}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --config scripts/maintenance/source_control_reuse_ci_profile.json --config-sha256 4950e5c26565570950b3523aa27641b1df549220382409fe96fdf394541b972b --route "$SOURCE_REUSE_ROUTE" --route-sha256 "$SOURCE_REUSE_ROUTE_SHA256"
+          else
+            timeout --signal=TERM --kill-after=5s 1200s python -I -B scripts/maintenance/run_parallel_source_controls.py --manifest benchmarks/integrity/parallel-source-controls.v1.json --group "$PARALLEL_CONTROL_GROUP" --shard-index "$PARALLEL_CONTROL_SHARD" --shard-count "$PARALLEL_CONTROL_SHARDS" --fixtures "${RUNNER_TEMP}/parallel-fixtures-${PARALLEL_CONTROL_GROUP}-${PARALLEL_CONTROL_SHARD}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --output "${RUNNER_TEMP}/parallel-source-${PARALLEL_CONTROL_GROUP}-${PARALLEL_CONTROL_SHARD}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          fi
       - name: Check NEURAL-010 paired-condition comparison
         if: (matrix.group == 'stdlib-b') && matrix.shard == 0
         shell: bash
