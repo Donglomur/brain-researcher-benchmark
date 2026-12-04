@@ -60,6 +60,7 @@ def _trial_projection(interpolated, selected, reference_trials):
         "nonfinite_scale_cells": int(np.count_nonzero(~np.isfinite(denominator))),
         "nonfinite_center_cells": int(np.count_nonzero(~np.isfinite(center))),
         "nonfinite_normalized_values": int(np.count_nonzero(~np.isfinite(normalized))),
+        "nonfinite_population_values": int(np.count_nonzero(~np.isfinite(current))),
         "gray_centers": INITIAL.finite_json(center),
         "reference_population_sd": [INITIAL.finite_json(v) for v in scales],
     }
@@ -151,7 +152,9 @@ def coding_direction(bundle, reference_ids=(2, 0)):
                 population_status = ("undefined_normalization" if normalization["zero_scale_cells"]
                                      or normalization["nonfinite_scale_cells"]
                                      or normalization["nonfinite_center_cells"]
-                                     or normalization["nonfinite_normalized_values"] else "source_variant_evaluated")
+                                     or normalization["nonfinite_normalized_values"] else
+                                     "undefined_population_projection" if normalization["nonfinite_population_values"] else
+                                     "source_variant_evaluated")
             else:
                 projected = np.full((ntrial, 60 + PREVIOUS_POSITIONS), np.nan)
                 normalization = None

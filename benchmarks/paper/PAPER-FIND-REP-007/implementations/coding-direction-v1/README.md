@@ -35,6 +35,10 @@ trial has no preceding tail: those ten positions remain null with an explicit
 missing-history flag. Absent stimuli retain empty, labeled slots. Empty areas,
 nonfinite d-prime thresholds, centers, scales or normalized values retain undefined states;
 the component does not invent a value or remove inconvenient trials/cells.
+Finite cell values can also overflow when their population mean is reduced. Such
+current-trial values are counted separately and receive
+`undefined_population_projection`; the expected missing first-trial tail does not
+trigger that status. The source arithmetic and null serialization are preserved.
 Undefined-state reporting is an engineering policy, not verified byte-for-byte
 behavior of the author runtime. Projection averaging and previous-tail assembly
 are reordered to avoid a second full cell-by-trial-by-position tensor; their
@@ -49,12 +53,13 @@ No result from this module can make a biological contrast into an improvement
 criterion. Reports explicitly retain `scientific_qualification: "unknown"`,
 `full_contract_complete: false` and `scientific_improvement_assessed: false`.
 
-Fourteen generated controls cover an analytic normalized-trace oracle, both
+Fifteen generated controls cover an analytic normalized-trace oracle, both
 populations, source trial roles, inclusive percentile ties, missing previous
 history, undefined normalization/selection, source alignment failures, immutable
 inputs and dependency tampering, plus nonfinite gray centers and trial-varying
 history that distinguishes the preceding original trial from the preceding
-same-stimulus trial. They use no original observations. Run through
+same-stimulus trial, and finite cell values whose population mean overflows with
+either sign. They use no original observations. Run through
 the repository's authorized test process, for example:
 
 ```sh

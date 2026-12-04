@@ -93,7 +93,10 @@ class CodingDirectionControls(unittest.TestCase):
     def test_first_trial_missing_tail_is_explicit_not_zero_filled(self):
         data = session(novel_first=True)
         result = cd.coding_direction(data)
-        out = result["areas"]["V1"]["populations"]["first_reference"]["stimuli"]["3"]
+        population = result["areas"]["V1"]["populations"]["first_reference"]
+        self.assertEqual(population["status"], "source_variant_evaluated")
+        self.assertEqual(population["normalization_diagnostics"]["nonfinite_population_values"], 0)
+        out = population["stimuli"]["3"]
         self.assertEqual(out["trial_indices"], [0, 1, 6, 7])
         self.assertEqual(out["previous_trial_unavailable"], [True, False, False, False])
         self.assertEqual(out["values"][0][:10], [None] * 10)
@@ -120,6 +123,36 @@ class CodingDirectionControls(unittest.TestCase):
                 self.assertGreater(population["normalization_diagnostics"]["nonfinite_normalized_values"], 0)
                 self.assertEqual(population["status"], "undefined_normalization")
                 self.assertEqual(population["stimuli"]["2"]["values"], [[None] * 70] * 2)
+
+    def test_finite_cell_values_overflowing_population_mean_are_undefined(self):
+        for sign in (1., -1.):
+            with self.subTest(sign=sign):
+                data = session()
+                # Three tied cells are selected in both populations. Each reference
+                # SD is exactly one and gray center zero, so each novel response
+                # normalizes to sign*8e307. Their sum exceeds float64 range even
+                # though each normalized cell value and the exact mean are finite.
+                data["spks"][1:3] = data["spks"][0]
+                data["interp_spks"][:] = 0
+                data["interp_spks"][:, :, :40] = np.tile([-1., 1.], 20)
+                data["interp_spks"][:3, data["trial_wall"] == "leaf2", 5] = sign * 8e307
+                result = cd.coding_direction(data)
+                for population in result["areas"]["V1"]["populations"].values():
+                    self.assertEqual(population["selected_cell_indices"], [0, 1, 2])
+                    diagnostics = population["normalization_diagnostics"]
+                    for key in ("zero_scale_cells", "nonfinite_scale_cells",
+                                "nonfinite_center_cells", "nonfinite_normalized_values"):
+                        self.assertEqual(diagnostics[key], 0)
+                    self.assertEqual(population["status"], "undefined_population_projection")
+                    self.assertEqual(diagnostics["nonfinite_population_values"], 4)
+                    novel = population["stimuli"]["3"]
+                    self.assertEqual(novel["trial_indices"], [4, 5, 10, 11])
+                    self.assertEqual(novel["status"], "undefined_population_projection")
+                    self.assertEqual([row[15] for row in novel["values"]], [None] * 4)
+                    self.assertEqual([row[14] for row in novel["values"]], [-1.] * 4)
+                    infinity = "positive_infinity" if sign > 0 else "negative_infinity"
+                    self.assertEqual(novel["value_diagnostics"][infinity], 4)
+                json.dumps(result, allow_nan=False)
 
     def test_history_uses_previous_original_trial_before_stimulus_filtering(self):
         data = session()
