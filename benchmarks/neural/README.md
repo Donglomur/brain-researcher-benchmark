@@ -75,7 +75,7 @@ Each task folder contains its authoritative `task.json` and explicitly assigned 
 | [NEURAL-059](NEURAL-059/README.md) | Retrospective pre-movement left-choice probability from brain-wide spikes | 4 | [manifest](NEURAL-059/implementations/registered-runtime/manifest.json) |
 | [NEURAL-060](NEURAL-060/README.md) | Retrospective wheel-speed decoding beyond context and neural alignment controls | 4 | not linked |
 | [NEURAL-061](NEURAL-061/README.md) | Matched regional replacement effects in held-animal wheel decoding | 3 | not linked |
-| [NEURAL-062](NEURAL-062/README.md) | Known-image identity from calcium population summaries in held-out mice | 4 | [manifest](NEURAL-062/implementations/registered-runtime/manifest.json) |
+| [NEURAL-062](NEURAL-062/README.md) | Known-image identity from calcium population summaries in held-out mice | 5 | [manifest](NEURAL-062/implementations/current-runtime-v2/manifest.json) |
 | [NEURAL-063](NEURAL-063/README.md) | Omission-conditional calcium population trajectory prediction | 7 | not linked |
 | [NEURAL-064](NEURAL-064/README.md) | Predictive novelty contrasts with pre-state matching and explicit support limits | 2 | not linked |
 | [NEURAL-065](NEURAL-065/README.md) | Neural typing character reconstruction | 3 | not linked |
