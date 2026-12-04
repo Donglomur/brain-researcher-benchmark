@@ -24,7 +24,7 @@ R&K technician hypnogram labels mapped to W,N1,N2,N3,R with source stages3/4 mer
 | Direct observation | not\_delivered | Potential direct sleep interpretation from prespecified scaled waveforms/numeric samples with fixed surrounding epochs. No tools or decoder caches; same authenticated target epochs and fixed context for all participants. | No complete direct sleep transport or response collector is delivered. |
 | Typed viewer | not\_delivered | Source-registered typed channel/time/scale waveform viewer for EEG/EOG, retaining calibrated time/amplitude axes and epoch context; restrictive participant transport and a separately scoped epoch-isolated implementation are linked. Rendered views only; no raw-array export, masks, labels or cached stage predictions. | Source registration for the linked whole-night-viewer-v1, viewer-transport-v1 and epoch-isolated-pair-v1 implementations does not establish authentic full-model participation, provider delivery, participant isolation or current runtime qualification. |
 | Tool assisted | source\_available | Whole-night programme source supports case-adaptive numerical investigation and separately declared reference/tool conditions. Matched allowed views/tool opportunities, finite cumulative cost and fresh person state; supplied model outputs are explicit model assistance. | Qualified authentic complete-cohort execution; fresh external investigator model context not proven by file exchange. |
-| Frozen program | source\_available | Finite precommitted program with separate person processes and complete5,450-epoch output; full153 programme is separately scoped. Commit complete source/configuration before development dispatch; no cross-person mutable state or private labels. Shared-host audit is not hostile-code isolation. | Authentic hard-memory path requires qualified Linux runtime and exact dependency closure; old trials remain historical. |
+| Frozen program | source\_available | Finite precommitted feature/model-assisted and separately selected cache-free raw programmes use separate person processes and complete5450-epoch outputs; the full153 programme remains separately scoped. Commit complete source/configuration before development dispatch; no cross-person mutable state or private labels. Shared-host audit is not hostile-code isolation. | Authentic hard-memory path requires qualified Linux runtime and exact dependency closure; old trials remain historical. |
 
 Source availability does not establish a qualified runtime. A programme score cannot be reported as direct or viewer interpretation, and unsupported conditions cannot be inferred from a nearby implementation.
 
@@ -42,11 +42,15 @@ Inspect conditions, metrics and limits with `python3 scripts/neurobench.py evide
 ## Specification and implementation
 
 - [Authoritative task specification](task.json)
-- Specification identity: 18749 bytes; SHA-256 `53412d25b94ec7cef38ed3c10559dd074b2fb8baec3aeaec2e6d0892c775a5e8`.
+- Specification identity: 18944 bytes; SHA-256 `c4ab56ba6c86ee3f5dbce8387296d15e9df59a52dd732650d81a4436a0a5e685`.
 - [Preserved legacy runtime declaration](implementations/registered-runtime/manifest.json)
 - [Legacy declaration package](implementations/registered-runtime)
 
 This preserved declaration is lineage, not current execution qualification. Its historical paths may describe the source snapshot.
+
+## Task documentation
+
+- [Cache-free raw finite programme: source, operator entry and limits](docs/raw-finite-programme-v1.md)
 
 ## Implementation artifacts
 
@@ -72,6 +76,8 @@ This preserved declaration is lineage, not current execution qualification. Its 
   Scope: Reviewed finite workflow and exact fixed-uniform5450-epoch/two-exposed-person construction receipt with historical scripted-viewer reuse. Explicitly binds the additive Provider package; no canonical runtime change, full78-person/153-night result, arbitrary hostile-programme, recovery, AI/provider or scientific-improvement qualification.
 - [Portable grading](implementations/portable-grading) — Operator provisioned external artifact grader.
   Scope: Authenticates the complete 5450-epoch exposed-development roster before private scoring, using explicit external artifact roots and the existing sleep worker in its pinned Docker image. Complete predictions and target IDs are joined before equal-person fixed-five-class macro-F1, balanced accuracy and signed reference differences. Operator preparation, source checks, authentic-input controls, programme lifecycle audit and model evaluation remain separate evidence; no untouched holdout, direct signal interpretation or complete scientific qualification is established.
+- [Raw finite programme v1](implementations/raw-finite-programme-v1) — Reviewed source component.
+  Scope: Actual cache-free raw finite caller source for six training people and two exposed query people, all5450 query epochs. Separate from feature/model-cache, viewer and full78-person/153-night programmes. Restored original scientific bodies plus explicit reviewed endpoint/current source bindings. Generated controls do not transfer historical native acceptance; authentic inputs, external evidence, fresh resources and independent current native qualification remain required.
 - [Registered programme v1](implementations/registered-programme-v1) — Reviewed source component.
   Scope: Source-only recovery of the finite six-training/two-development-person engineered-feature programme caller. It retains 41 original bodies and four explicit adaptations, with six historical metadata prerequisites and all scientific operands external. Registration and generated controls do not redirect the existing runtime selector, authorize a fresh attempt, qualify native execution or establish raw-signal understanding, model performance or scientific readiness.
 - [Whole night viewer v1](implementations/whole-night-viewer-v1) — Whole person waveform viewer and response collection source.
