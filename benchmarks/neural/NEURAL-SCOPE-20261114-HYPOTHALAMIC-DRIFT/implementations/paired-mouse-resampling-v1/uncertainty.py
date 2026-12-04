@@ -4,6 +4,7 @@ This is not a confidence procedure for the fitted learning algorithm. It does
 not refit overlapping cross-validation folds or establish source qualification.
 """
 import argparse
+from fractions import Fraction
 import hashlib
 import importlib.util
 import json
@@ -164,10 +165,12 @@ def resample(report, *, seed, replicates=10000, interval_mass=0.95):
         return out
     rng = random.Random(seed)
     effects = sorted(_draw_paired_effect(grouped, rng) for _ in range(replicates))
-    alpha = (1.0 - interval_mass) / 2.0
+    # Preserve decimal tail ranks: 0.95 means exactly 1/40 in each tail,
+    # without binary64 subtraction moving an integer rank upward.
+    alpha = (1 - Fraction(str(interval_mass))) / 2
     out.update(replicates_completed=replicates,
                interval={'lower': nearest_rank(effects, alpha),
-                         'upper': nearest_rank(effects, 1.0 - alpha)})
+                         'upper': nearest_rank(effects, 1 - alpha)})
     return out
 
 
