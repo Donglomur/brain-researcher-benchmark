@@ -1,6 +1,8 @@
-"""Generated relocation/admission controls; no data, candidate, runtime or scorer run."""
+"""Generated relocation/admission/scoring controls; no authentic data or native runs."""
 import argparse
+import csv
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -10,6 +12,53 @@ import sys
 import tempfile
 import types
 import unittest
+
+def invented_files(schema, lengths):
+    """Complete invented wire products, never authentic morphology or answers.
+
+    Each tree has one branch so a sparse error reaches equal-cell aggregation.
+    The fixture is intentionally small; it tests the public numerical contract,
+    not reconstruction of the released 21,116-branch morphology.
+    """
+    rows = {name: [] for name in schema.TABLES}
+    for cell, length in zip(schema.CELLS, lengths):
+        cell_row = {key: "0" for key in schema.TABLES["cells.csv"]["columns"]}
+        cell_row.update(cell_id=cell, species="mouse" if cell.startswith("Mse_") else "human",
+                        n_nodes="2", n_components="1", n_tips="1", n_segments="1",
+                        max_order="1", analysis_eligible="1", has_author_sections="1")
+        rows["cells.csv"].append(cell_row)
+        rows["branches.csv"].append(dict(cell_id=cell, start_id="1", end_id="2",
+            component_root="1", order="1", terminal="1", n_edges="1",
+            length_um=str(length), mean_edge_diameter_um="1"))
+        rows["author_sections.csv"].append(dict(cell_id=cell, section_id="1", original_nodes="2",
+            length_um="1", declared_diameter_um="1", reloaded_size_um="0.5", order="1"))
+        rows["components.csv"].append(dict(cell_id=cell, root_id="1", n_nodes="2",
+                                            length_um="1", n_tips="1"))
+    out = {}
+    for name, spec in schema.TABLES.items():
+        buffer = io.StringIO(newline="")
+        writer = csv.DictWriter(buffer, fieldnames=spec["columns"], lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows[name])
+        out[name] = buffer.getvalue().encode()
+    thresholds = ["edge_thin_fraction_1.0", "edge_thin_fraction_1.310202", "edge_thin_fraction_1.6"]
+    species = {key: 0 for key in ["mean_length_um", "sd_length_um", "mean_segments",
+                                  "sd_segments", "mean_max_order"] + thresholds}
+    species["n_cells"] = 5
+    section = dict(n_cells=5, mean_declared_diameter_thin_fraction=1,
+        sd_declared_diameter_thin_fraction=0, mean_reloaded_size_thin_fraction=1,
+        sd_reloaded_size_thin_fraction=0)
+    matched = {"n_cells": 5, **{key: 0 for key in thresholds}}
+    summary = {
+        "schema_version": 1, "analysis_scope": "post_inspection_source_consistent_subset_descriptive",
+        "species": {key: species for key in ("human", "mouse")}, "human_mouse_length_ratio": 1,
+        "leave_one_cell_out": [{"omitted_cell": cell, "length_ratio": 1, "edge_thin_difference": 0}
+                               for cell in sorted(schema.CELLS)],
+        "section_estimator_conventions": {key: section for key in ("human", "mouse")},
+        "matched_annotated_edge_estimator": {key: matched for key in ("human", "mouse")},
+        "excluded_from_subset": [], "paper_reported_n_individuals": {"human": 3, "mouse": 2}}
+    out["summary.json"] = json.dumps(summary, sort_keys=True).encode()
+    return out
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -108,10 +157,75 @@ def main():
             self.assertEqual((len(provider),len(refs)),(15,5))
             self.assertFalse(value["execution_selected"])
             self.assertTrue(value["template_only"])
+        def score_invented(self, candidate_lengths, reference_lengths):
+            executor = self.load()
+            artifact = executor.paired.a
+            schema, scorer = executor.paired.schema, executor.paired.scorer
+            submission = self.base / "invented submission"
+            reference = self.base / "invented reference"
+            submission.mkdir(); reference.mkdir()
+            for name, body in invented_files(schema, candidate_lengths).items():
+                (submission / name).write_bytes(body)
+            references = invented_files(schema, reference_lengths)
+            for name, body in references.items():
+                (reference / name).write_bytes(body)
+            attempt = self.base / "captured attempt"
+            receipt = artifact.freeze(submission, attempt, schema, scorer, producer_stopped=True)
+            assets = {"references": {name: {"path": name, **artifact.pin(body)}
+                                      for name, body in references.items()}}
+            output = self.base / "private generated grade.json"
+            try:
+                result = artifact.score(reference, attempt, receipt["receipt"], output,
+                                        schema, scorer, assets)
+                grade = json.loads(output.read_bytes())["grade"]
+                self.assertEqual(result["status"], grade["status"])
+                self.assertEqual(grade["private_numeric_reference_loads"], 1)
+                self.assertIsNone(grade["scientific_success"])
+                self.assertFalse(grade["full_paper_reproduction"])
+                self.assertFalse(executor.used)
+                return grade
+            finally:
+                # freeze seals its generated output. Reopen only test-owned files
+                # so temporary-directory cleanup does not depend on root access.
+                attempt.chmod(0o700)
+                for path in attempt.iterdir(): path.chmod(0o600)
+                shutil.rmtree(attempt); shutil.rmtree(submission); shutil.rmtree(reference)
+                if output.exists(): output.unlink()
+        def test_portable_artifact_refuses_sparse_nonzero_underflow(self):
+            tiny = float.fromhex("0x0.0000000000001p-1022")
+            zero = [0.] * 10
+            for nonzero in (tiny, 2*tiny):
+                # The second case has representable RMSE but underflowed MAE.
+                sparse = [nonzero] + [0.] * 9
+                for candidate, reference in ((sparse, zero), (zero, sparse)):
+                    with self.subTest(nonzero=nonzero, positive=candidate is sparse):
+                        grade = self.score_invented(candidate, reference)
+                        self.assertEqual(grade["status"], "unsupported_derived_numerics")
+                        self.assertEqual(grade["reason"], "Nonzero error aggregate underflow")
+                        self.assertIsNone(grade["comparison"])
+                        self.assertTrue(grade["submission_valid"])
+        def test_portable_artifact_preserves_exact_zero_and_subnormal_scores(self):
+            tiny = float.fromhex("0x0.0000000000001p-1022")
+            for candidate, reference, expected in (([0.]*10, [0.]*10, 0.),
+                    ([tiny]*10, [0.]*10, tiny), ([0.]*10, [tiny]*10, tiny),
+                    ([4*tiny]*10, [0.]*10, 4*tiny)):
+                with self.subTest(candidate=candidate[0], reference=reference[0]):
+                    grade = self.score_invented(candidate, reference)
+                    self.assertEqual(grade["status"], "scored")
+                    metrics = grade["comparison"]["metrics"]
+                    self.assertEqual(metrics["primary_equal_cell_branch_length_rmse_um"], expected)
+                    cells = metrics["tables"]["branches.csv"]["fields"]["length_um"]["per_cell"]
+                    self.assertEqual(len(cells), 10)
+                    for value in cells.values():
+                        self.assertEqual(value["mae"], expected)
+                        self.assertEqual(value["rmse"], expected)
+            grade = self.score_invented([10*tiny]+[0.]*9, [0.]*10)
+            self.assertEqual(grade["status"], "scored")
+            self.assertEqual(grade["comparison"]["metrics"]["primary_equal_cell_branch_length_rmse_um"], 3*tiny)
 
     result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(Controls))
-    print(json.dumps({"relocation_controls":result.testsRun,"authentic_data_reads":0,
-                      "candidate_executions":0,"native_runs":0,"scorer_runs":0,"count_delta":0},sort_keys=True))
+    print(json.dumps({"generated_controls":result.testsRun,"authentic_data_reads":0,
+                      "candidate_executions":0,"native_runs":0,"authentic_scorer_runs":0,"count_delta":0},sort_keys=True))
     return 0 if result.wasSuccessful() else 1
 
 if __name__ == "__main__":

@@ -5106,7 +5106,7 @@ jobs:
               main()
           HYBRID_PUBLIC
 
-      - name: Authenticate complete Purkinje source and run generated relocation controls
+      - name: Authenticate complete Purkinje source and run generated relocation and scoring controls
         id: rep013-purkinje-portable-source
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.python.outcome == 'success' }}
         timeout-minutes: 4
@@ -5117,7 +5117,7 @@ jobs:
           ulimit -t 90
           ulimit -v 131072
           /usr/bin/timeout --signal=TERM --kill-after=5s 120s python -I -S -B - <<'REP013_PUBLIC'
-          """Authenticate the complete Purkinje source before relocation-only controls."""
+          """Authenticate the complete Purkinje source before generated controls."""
           import hashlib
           import json
           import os
@@ -5201,7 +5201,7 @@ jobs:
                       raise ValueError('public member digest shape differs')
                   seen.add(name)
                   total += row['bytes']
-              if seen != NAMES or total != 196593 or total > 2097152:
+              if seen != NAMES or total != 204671 or total > 2097152:
                   raise ValueError('complete bounded source selection required')
               allowed_dirs = {str(parent) for name in NAMES for parent in PurePosixPath(name).parents
                               if str(parent) != '.'}
@@ -5233,11 +5233,11 @@ jobs:
 
 
           def run_generated_checks(bodies, root):
-              """Dispatch only the accepted authenticated relocation controls."""
+              """Dispatch only the accepted authenticated generated controls."""
               path = root / 'test_portable.py'
               previous = sys.argv
               sys.argv = [str(path), '--manifest-sha256',
-                          '1e1398a2430b32ecc1fc7aefe622ad123dfe8a5c85eed604dcdfc91a9bb526f8']
+                          '622c5319708695ecc2e5a64ea12b6aea0ebc88b7f111e05d2687f9433bcb8113']
               try:
                   namespace = {'__name__': '__main__', '__file__': str(path)}
                   exec(compile(bodies['test_portable.py'], str(path), 'exec'), namespace)
@@ -5249,7 +5249,7 @@ jobs:
               if not __debug__:
                   raise ValueError('optimized execution is not selected')
               root = Path.cwd() if root is None else Path(root).absolute()
-              bodies = verify_public(root, 6102, '1e1398a2430b32ecc1fc7aefe622ad123dfe8a5c85eed604dcdfc91a9bb526f8')
+              bodies = verify_public(root, 6104, '622c5319708695ecc2e5a64ea12b6aea0ebc88b7f111e05d2687f9433bcb8113')
               run_generated_checks(bodies, root)
 
 
