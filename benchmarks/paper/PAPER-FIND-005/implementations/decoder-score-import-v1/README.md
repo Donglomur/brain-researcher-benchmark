@@ -111,7 +111,11 @@ with one value per binary trial or all original wheel bins per trial. The origin
 
 Export must use a trusted source reader separately; this tool intentionally does
 not deserialize arbitrary pickles. Real targets, identity rosters and folds are
-checked across runs. All candidate training history, inner folds and feature
+checked across runs. Target comparison uses exact validated numeric values: binary boolean/zero-one labels, integer/float spelling, and signed zero
+may differ between runs without changing target identity. Actual numeric changes
+are rejected even when float conversion or the score tolerance hides them. Wheel
+boolean targets remain invalid. Raw operator file and bundle digests still bind
+the original serialization. All candidate training history, inner folds and feature
 construction are outside this scorer's verification scope. Null masks may differ
 from real masks in the source, so real trial membership is never incorrectly
 imposed on the null scalar records.

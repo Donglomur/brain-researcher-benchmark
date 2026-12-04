@@ -202,6 +202,68 @@ class CompleteImport(unittest.TestCase):
             with self.assertRaises(ValueError): s.read_pinned(roster, "0"*64)
 
 
+class NumericTargetIdentity(unittest.TestCase):
+    """CV target identity follows validated numeric values, not JSON spelling."""
+
+    def test_binary_label_encodings_can_differ_between_runs(self):
+        roster, bundle = fixture()
+        baseline = s.evaluate(roster, bundle, include_indexed=True)
+        for row in bundle["records"]:
+            if row["pseudo_id"] == -1 and s.ENDPOINTS[row["endpoint"]][0] == 10:
+                encoding = row["run_id"] % 3
+                if encoding == 0:
+                    row["targets"] = [[bool(v[0])] for v in row["targets"]]
+                elif encoding == 1:
+                    row["targets"] = [[float(v[0]) if v[0] else -0.0] for v in row["targets"]]
+        report = s.evaluate(roster, bundle, include_indexed=True)
+        for field in ("sessions", "regions", "indexed_collections"):
+            self.assertEqual(report[field], baseline[field])
+        # The raw operator bundle pin remains sensitive to serialization changes.
+        self.assertNotEqual(report["bundle_digest"], baseline["bundle_digest"])
+
+    def test_wheel_numeric_encodings_can_differ_between_runs(self):
+        roster, bundle = fixture()
+        baseline = s.evaluate(roster, bundle, include_indexed=True)
+        for row in bundle["records"]:
+            if row["pseudo_id"] == -1 and row["endpoint"].startswith("wheel_") and row["run_id"] == 1:
+                row["targets"] = [[float(v) if v else -0.0 for v in trial] for trial in row["targets"]]
+        report = s.evaluate(roster, bundle, include_indexed=True)
+        for field in ("sessions", "regions", "indexed_collections"):
+            self.assertEqual(report[field], baseline[field])
+
+    def test_wheel_target_change_is_not_hidden_by_score_tolerance(self):
+        roster, bundle = fixture()
+        row = next(row for row in bundle["records"]
+                   if row["endpoint"] == "wheel_speed" and row["pseudo_id"] == -1)
+        # This changes one target without materially changing the perfect R2.
+        # Targets must still agree exactly across repetitions.
+        row["targets"][0][0] = 1e-8
+        for include_indexed in (False, True):
+            with self.subTest(include_indexed=include_indexed), self.assertRaisesRegex(
+                    ValueError, "real targets changed across CV repetitions"):
+                s.evaluate(roster, bundle, include_indexed=include_indexed)
+
+    def test_integer_target_changes_beyond_float_precision_remain_invalid(self):
+        roster, bundle = fixture()
+        for row in bundle["records"]:
+            if row["endpoint"] == "wheel_speed" and row["pseudo_id"] == -1:
+                row["targets"][0][0] = 2**53
+                row["predictions"][0][0] = 2**53
+                if row["run_id"] == 1:
+                    row["targets"][0][0] += 1
+        # These integers round to one scoring float but are distinct inputs.
+        with self.assertRaisesRegex(ValueError, "real targets changed across CV repetitions"):
+            s.evaluate(roster, bundle)
+
+    def test_boolean_wheel_targets_remain_invalid(self):
+        roster, bundle = fixture()
+        for row in bundle["records"]:
+            if row["endpoint"] == "wheel_speed" and row["pseudo_id"] == -1:
+                row["targets"][0][0] = False
+        with self.assertRaisesRegex(ValueError, "finite numeric value required"):
+            s.evaluate(roster, bundle)
+
+
 class ProbeSessionOwnership(unittest.TestCase):
     """A probe insertion belongs to one session, across its endpoint/region cells."""
 
