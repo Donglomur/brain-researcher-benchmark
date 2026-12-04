@@ -16,6 +16,12 @@ tasks**; see the [retained audit dispositions](benchmarks/catalog/paper.md).
 Current task pages describe supported and unsupported conditions, available
 source and remaining requirements.
 
+The [December 4 definition audit](docs/status/definition-audit-20261204/SUMMARY.md)
+lists the remaining work for every registration and explains what the **35
+historical scoped passes** established. It confirms no current whole-task
+completion from the inspected evidence. Original questions remain intact;
+documented data/design blocks are listed with their exact unblocking requirements.
+
 The [fixed-image EEG pilot](benchmarks/neural/NEURAL-077/docs/exploratory32-fixed-image-pilot-20261122.md)
 compared **32 fresh direct-image episodes with one generated programme** on the
 same 32 queries and four demonstrations. Balanced accuracy was **57.1% versus

@@ -6,6 +6,22 @@ population, access condition, comparator and evaluation boundary. Registration,
 source availability, software verification and model performance are reported
 separately.
 
+The [December 4 audit of all 235 definitions](definition-audit-20261204/SUMMARY.md)
+traces contracts to implementation source at commit `07a4f42`. Its
+[task-by-task index](definition-audit-20261204/ALL_235_COMPACT_INDEX.md) separates
+implemented but unverified, partial and blocked scopes. The
+[35-pass table](definition-audit-20261204/STRICT_35_PASS_SCOPE_TABLE.md) records
+what each historical pass covered and what remains before whole-task completion.
+The [data/design blockers](definition-audit-20261204/DATA_DESIGN_BLOCKERS.md)
+preserve original definitions and distinguish an unavailable outcome or source
+route from an impossible whole research question. This dated source audit adds
+no scientific results and does not replace later implementation evidence.
+
+After that snapshot, [PR #389](https://github.com/Donglomur/brain-researcher-benchmark/pull/389)
+closed the campaign target-admission gap and the Purkinje portable scorer's
+aggregate-underflow bug. Those repairs do not supply missing source contrasts,
+original anatomical references or whole-task qualification.
+
 The current goal has [four first-class outcomes](../design/four-outcomes.md): paper
 reproduction, paper improvement, native neural interpretation and neural tool/model
 building. The evidence below keeps these outcomes separate. This design change
