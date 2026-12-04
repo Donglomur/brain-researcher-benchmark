@@ -32,19 +32,21 @@ Source availability does not establish a qualified runtime. A programme score ca
 
 - [Authoritative task specification](task.json)
 - Specification identity: 20450 bytes; SHA-256 `a718f22aac9c2f6cc62436d8b4eb0421456ad09925aa6e93eba3f3a6a63f48b3`.
-- [Preserved legacy runtime declaration](implementations/registered-runtime/manifest.json)
-- [Legacy declaration package](implementations/registered-runtime)
+- [Preserved legacy runtime declaration](implementations/current-runtime-v2/manifest.json)
+- [Legacy declaration package](implementations/current-runtime-v2)
 
 This preserved declaration is lineage, not current execution qualification. Its historical paths may describe the source snapshot.
 
 ## Implementation artifacts
 
 - [Registered runtime](implementations/registered-runtime) — Catalog registered source package.
-  Scope: This is the source package currently selected by the published catalog; current does not assert executable/scientific qualification.
+  Scope: Retained immutable predecessor source and evidence. Current runtime selection is current-runtime-v2; no execution or scientific qualification is implied.
 - [Direct numeric response v1](implementations/direct-numeric-response-v1) — Reviewed source component.
   Scope: Source-only complete lossless separate FIT/INFER numerical packet projection and first-response custody over the original 136 held cases and four feature panels, with 24 generated controls. Preserves the declared 107 mice, 73/15/19 split, all 544 cells including empty INFER cells, original eight-class target, feature widths, weights and exclusions. Only the current cell participant-produced bounded sealed FIT response is carried to fresh query-only INFER; no automatic training matrix or prior transcript. Whole-condition admission reserves worst permitted serialized state and complete response capacity before exposure. Original prediction grammar is reused; all cells must succeed before complete export. Source controls do not establish authentic data, native execution, provider capacity, actual fresh-context isolation, model performance, programme retirement/barrier receipts, or scientific readiness. Task and scientific benchmark counts are unchanged. The source\_commit is a derivation base only; new component files were absent there.
 - [Phase access v1](implementations/phase-access-v1) — Reviewed source component.
   Scope: Public FIT/INFER phase access joins declared training rows to opaque mice, streams full observations and preflights complete target-free predictions. It provides no fitted decoder, direct-viewer condition, authentic preparation or scientific qualification.
+- [Current runtime v2](implementations/current-runtime-v2) — Current full condition source package.
+  Scope: Selected original full-condition operator, cross-table extraction and v2 preparation. Unknown interval domains fail whole-source admission without dropping cohort members. Authentic source, authority, environment and scientific qualification remain required; central run/score stay unavailable.
 - [Presentation timeline v2](implementations/presentation-timeline-v2) — Reviewed source component.
   Scope: NEURAL-062 cross-table presentation boundary. This registration records the reviewed source scope and its generated controls only; it does not activate a runtime or establish authentic-data execution, native interpretation, model performance or scientific qualification.
 
