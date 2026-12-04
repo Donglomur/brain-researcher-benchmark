@@ -110,7 +110,10 @@ def score_real(row, cell):
     score = metric(target, predicted)
     require(math.isclose(score, number(row["score"]), rel_tol=1e-9, abs_tol=1e-10),
             "stored score disagrees with concatenated out-of-fold predictions")
-    return score, digest(row["targets"])
+    # Compare exact validated numeric values independently of JSON spelling.
+    # Retain integer distinctions even where scoring float conversion rounds.
+    values = (Fraction(value) for trial in row["targets"] for value in trial)
+    return score, digest([(value.numerator, value.denominator) for value in values])
 
 
 def fisher(pvalues):
