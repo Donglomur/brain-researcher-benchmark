@@ -16,7 +16,12 @@ mouse loss. Thus the 7-mouse MCH group does not outweigh a 6-mouse group.
 
 The diagnostic reports the lower and upper empirical percentile order
 statistics. At probability `p`, it takes sorted index `ceil(n*p)-1`, bounded to
-the available endpoints. The seed, replicate count, interval mass, method,
+the available endpoints. Tail probabilities use exact rational arithmetic from
+the admitted interval mass's round-trip decimal spelling. Thus the default
+0.95 mass selects ranks 250 and 9750 out of 10,000 replicates, without a
+floating-point subtraction shifting the lower rank to 251. The sampled
+losses and point estimate retain their existing binary64 arithmetic.
+The seed, replicate count, interval mass, method,
 required mouse-summary hash, pinned scorer identity and report identity are
 recorded. The seed gives reproducibility for the same Python implementation;
 cross-version PRNG identity is not asserted. Choose these settings before

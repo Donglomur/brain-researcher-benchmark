@@ -134,6 +134,24 @@ class ResamplingControls(unittest.TestCase):
         self.assertEqual(u.nearest_rank(list(range(100)), .025), 2)
         self.assertEqual(u.nearest_rank(list(range(100)), .975), 97)
 
+    def test_decimal_interval_mass_preserves_exact_order_statistics(self):
+        # Draw values equal their zero-based ranks, so the expected endpoints
+        # follow directly from ceil(n * p) - 1, independently of the sampler.
+        cases = [({}, 10000, 249, 9749),
+                 ({'replicates': 100}, 100, 2, 97),
+                 ({'replicates': 1000, 'interval_mass': 0.9}, 1000, 49, 949),
+                 ({'replicates': 1000, 'interval_mass': 0.949}, 1000, 25, 974),
+                 ({'replicates': 1000, 'interval_mass': 0.999}, 1000, 0, 999)]
+        for options, count, lower, upper in cases:
+            with self.subTest(options=options):
+                with patch.object(u, '_draw_paired_effect',
+                                  side_effect=range(count)) as draw:
+                    out = u.resample(self.report(), seed=73, **options)
+                self.assertEqual(out['interval'], {'lower': lower, 'upper': upper})
+                self.assertEqual(out['replicates_completed'], count)
+                self.assertEqual(draw.call_count, count)
+                self.assertEqual(out['point_paired_loss_reduction'], 1.0)
+
     def test_draw_uses_exactly_one_shared_index_per_mouse(self):
         grouped, _, _ = u.admit_summary(self.actual_scorer_report)
         class Fixed:
