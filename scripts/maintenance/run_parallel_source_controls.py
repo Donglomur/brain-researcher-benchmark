@@ -281,7 +281,23 @@ def bind_fixtures(document, selected, fixtures):
     return paths
 
 
-def run(root, manifest, group, output, fixtures=None, *, shard_index=0, shard_count=1):
+def source_reuse_module(root):
+    """Opt-in helper only; authenticate bytes directly without a pyc loader."""
+    import types
+    path = root / 'scripts/maintenance/source_control_reuse_live.py'
+    raw = path.read_bytes()
+    need(len(raw) == 34403 and hashlib.sha256(raw).hexdigest() ==
+         '6b3e149e0410d99a435dd3b6bb5f37376ffadd868cd7de4e2b7d4d67c97b8248',
+         'source reuse helper differs')
+    module = types.ModuleType('source_control_reuse_live')
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), 'exec'), module.__dict__)
+    module.AUTHENTICATED_SOURCE_SHA256 = hashlib.sha256(raw).hexdigest()
+    return module
+
+
+def run(root, manifest, group, output, fixtures=None, *, shard_index=0, shard_count=1,
+        source_reuse_inputs=None, source_reuse_sha256=None):
     root = root.resolve()
     document, manifest_identity = bounded_json(manifest, with_identity=True)
     profile, selected = validate_document(document, group)
@@ -320,6 +336,16 @@ def run(root, manifest, group, output, fixtures=None, *, shard_index=0, shard_co
     environment.update({name:'1' for name in THREAD_ENV})
     environment.update({'PYTHONNOUSERSITE':'1','PYTHONDONTWRITEBYTECODE':'1',
                         'PYTEST_DISABLE_PLUGIN_AUTOLOAD':'1'})
+    reuse = None
+    if source_reuse_inputs is not None:
+        try:
+            module = source_reuse_module(root)
+        except (OSError, ValueError):
+            print('source reuse unavailable; executing all original controls', file=sys.stderr)
+        else:
+            reuse = module.Session(root, output, source_reuse_inputs, source_reuse_sha256,
+                producer_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
+            reuse.configure(manifest_identity, shard, selected)
     results = []
     failures = []
     for row in selected:
@@ -336,6 +362,14 @@ def run(root, manifest, group, output, fixtures=None, *, shard_index=0, shard_co
         argv = [sys.executable, '-u'] + [substitutions.get(x, x) for x in row['argv'][1:]]
         child_env = dict(environment)
         child_env.update({k:substitutions.get(v, v) for k,v in row.get('environment', {}).items()})
+        if reuse is not None:
+            reused = reuse.before(row, argv, working_directories[row['id']], child_env)
+            if reused is not None:
+                coverage = reuse.report(group, manifest_identity, shard, results, failures)
+                (output/'source-reuse-coverage.json').write_text(json.dumps(coverage,indent=2)+'\n')
+                (output/'results.json').write_text(json.dumps(coverage,indent=2)+'\n')
+                print(json.dumps(reused),flush=True)
+                continue
         started = time.monotonic()
         problem = None
         try:
@@ -351,6 +385,8 @@ def run(root, manifest, group, output, fixtures=None, *, shard_index=0, shard_co
         if problem is None:
             record = {'id':row['id'],'task_id':row['task_id'],**result,'wall_seconds':elapsed}
             results.append(record)
+            if reuse is not None:
+                reuse.after(row, record, output/(row['id']+'.log'))
         else:
             record = {'id':row['id'],'task_id':row['task_id'],'status':'failed',
                       'error':str(problem),'log':row['id']+'.log',
@@ -360,12 +396,20 @@ def run(root, manifest, group, output, fixtures=None, *, shard_index=0, shard_co
             record['artifact_directory'] = artifact.name
         attempted = len(results)+len(failures)
         status = 'failed' if failures else ('passed' if attempted == len(selected) else 'running')
-        (output/'results.json').write_text(json.dumps({'scope':'generated_software_controls_only',
+        report = {'scope':'generated_software_controls_only',
             'scientific_qualification':False,'group':group,'status':status,
             'manifest':manifest_identity,'shard':shard,
-            'attempted':attempted,'completed':results,'failed':failures},indent=2)+'\n')
+            'attempted':attempted,'completed':results,'failed':failures}
+        if reuse is not None:
+            coverage = reuse.report(group, manifest_identity, shard, results, failures)
+            (output/'source-reuse-coverage.json').write_text(json.dumps(coverage,indent=2)+'\n')
+            if reuse.reused:
+                report = coverage  # Distinct success token: old consumers must not see a fresh PASS.
+        (output/'results.json').write_text(json.dumps(report,indent=2)+'\n')
         print(json.dumps(record),flush=True)
     need(not failures, '%d of %d authenticated commands failed; see results.json' % (len(failures),len(selected)))
+    if reuse is not None:
+        reuse.finish(results, failures)
     return results
 
 
@@ -584,6 +628,8 @@ def main():
     parser.add_argument('--output',type=Path)
     parser.add_argument('--fixtures',type=Path)
     parser.add_argument('--prepare-fixtures',action='store_true')
+    parser.add_argument('--source-reuse-inputs',type=Path)
+    parser.add_argument('--source-reuse-sha256',help='independently trusted publisher invocation digest')
     args=parser.parse_args()
     try:
         if args.prepare_fixtures:
@@ -595,7 +641,8 @@ def main():
         else:
             need(args.output is not None, 'output destination required')
             run(args.root,args.manifest,args.group,args.output,args.fixtures,
-                shard_index=args.shard_index,shard_count=args.shard_count)
+                shard_index=args.shard_index,shard_count=args.shard_count,
+                source_reuse_inputs=args.source_reuse_inputs,source_reuse_sha256=args.source_reuse_sha256)
     except (ValueError,OSError,KeyError,TypeError,json.JSONDecodeError) as error:
         print('parallel controls refused: '+str(error),file=sys.stderr)
         return 1
