@@ -12,7 +12,7 @@ import re
 
 TASK = "PAPER-paper-method-replacement-009"
 REGIONS = frozenset(("PO", "LP", "DG", "CA1", "VISa"))
-METRICS_SHA256 = "babce8d4b10837d6d9b0307adc10e0ab35d83f5c57bd1e8f8580d0aba7543a4d"
+METRICS_SHA256 = "f8c977b153b902104004d97b3deb0fc494db5d05ab44c067b0f42da9d43eb57b"
 MAX_DOCUMENT_BYTES = 64 * 1024 * 1024
 
 
