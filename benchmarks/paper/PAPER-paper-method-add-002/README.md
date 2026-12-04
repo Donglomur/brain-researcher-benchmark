@@ -73,8 +73,8 @@ Within the existing improvement contract, historical graders and pilot scores re
 
 - [Authoritative task specification](task.json)
 - Specification identity: 38632 bytes; SHA-256 `0d7fe5e231b21a2a3220ec082949babd2fa2f700563a63fd26eb1a159c4e6f67`.
-- [Preserved legacy runtime declaration](implementations/registered-runtime/manifest.json)
-- [Legacy declaration package](implementations/registered-runtime)
+- [Preserved legacy runtime declaration](implementations/source-interface-v2/manifest.json)
+- [Legacy declaration package](implementations/source-interface-v2)
 
 This preserved declaration is lineage, not current execution qualification. Its historical paths may describe the source snapshot.
 
@@ -86,6 +86,8 @@ This preserved declaration is lineage, not current execution qualification. Its 
   Scope: Reviewed decoder-audit source. Full-dimensional fitting, LFADS/reference execution, masks/ranks/seeds, gauge/window choices and protected paired runtime remain separately unqualified.
 - [Source endpoints v2](implementations/source-endpoints-v2) — Stable summary successor not scientific qualification.
   Scope: Use scaled mean/population-SD calculations and independent per-trial scales while retaining original endpoint, weights and ddof 0. Preserve frozen predecessor.
+- [Source interface v2](implementations/source-interface-v2) — Selected original source interface numerical successor.
+  Scope: Explicit selected operator producer/bridge binds corrected source-endpoints-v2. Original mask trim, weights, scope and frozen predecessors retained; generic runtime and scientific qualification remain unavailable.
 - [Source endpoints v1](implementations/source-endpoints-v1) — Reviewed source component.
   Scope: Original source endpoint components. This registration records the reviewed source scope and its generated controls only; it does not activate a runtime or establish authentic-data execution, native interpretation, model performance or scientific qualification.
 - [Submission bridge v1](implementations/submission-bridge-v1) — Reviewed source component.
