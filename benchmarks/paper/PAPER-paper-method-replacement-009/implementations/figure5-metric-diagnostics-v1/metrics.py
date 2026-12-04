@@ -115,19 +115,28 @@ def _auc(truth, prediction):
                    (positives * negatives))
 
 
+def _centered_scaled(values):
+    # Remove a safe range midpoint before scaling so a large common offset
+    # cannot round away the mean of small, representable differences. This
+    # origin also keeps subtraction finite across the full binary64 range.
+    origin = _finite_mean([min(values), max(values)])
+    shifted = [value - origin for value in values]
+    scale = max(map(abs, shifted))
+    if scale == 0:
+        return None
+    scaled = [value / scale for value in shifted]
+    center = fsum(scaled) / len(scaled)
+    return [value - center for value in scaled]
+
+
 def _pearson(truth, prediction):
     if len(truth) < 2:
         return _result(reason="fewer_than_two_trials")
-    # Pearson is invariant to independent positive scaling. Scale BEFORE
-    # centering/squaring so finite large values cannot overflow the covariance
-    # or the means. In particular, do not clamp NaN into a fabricated +1.
-    a_scale, b_scale = max(map(abs, truth)), max(map(abs, prediction))
-    if a_scale == 0 or b_scale == 0:
+    # Translation and independent positive scaling preserve Pearson while
+    # avoiding offset cancellation and overflow in the squared reductions.
+    a, b = _centered_scaled(truth), _centered_scaled(prediction)
+    if a is None or b is None:
         return _result(reason="constant_truth_or_prediction")
-    a_scaled, b_scaled = [v / a_scale for v in truth], [v / b_scale for v in prediction]
-    a_mean, b_mean = fsum(a_scaled) / len(truth), fsum(b_scaled) / len(prediction)
-    a = [v - a_mean for v in a_scaled]
-    b = [v - b_mean for v in b_scaled]
     aa, bb = fsum(v * v for v in a), fsum(v * v for v in b)
     if aa == 0 or bb == 0:
         return _result(reason="constant_truth_or_prediction")
